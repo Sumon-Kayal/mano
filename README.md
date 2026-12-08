@@ -55,7 +55,7 @@ Download published builds from the [Releases page](https://github.com/Sumon-Kaya
 
 ### Manual platform builds
 
-In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Use the branch selector to choose your source and the platform input to choose `ubuntu`, `debian`, `termux` or `all`.
+In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Use the branch selector to choose your source and the platform input to choose `Ubuntu` (default), `Debian`, `Termux` or `All`. The Termux architecture selector is used only for `Termux` and `All`.
 
 | Platform | Manual build artifact |
 | --- | --- |

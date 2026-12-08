@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Target platform (manual runs upload artifacts)
+        description: 'Select build target: Ubuntu, Debian, Termux or all platforms'
         type: choice
         required: true
-        default: all
+        default: Ubuntu
         options:
-          - all
-          - ubuntu
-          - debian
-          - termux
+          - Ubuntu
+          - Debian
+          - Termux
+          - All
       termux_arch:
-        description: Termux Android architecture
+        description: 'Android architecture (used only for Termux or All)'
         type: choice
         required: true
         default: aarch64
@@ -39,7 +39,7 @@ concurrency:
 jobs:
   build:
     name: Build mano for Ubuntu (x86-64)
-    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ubuntu'
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -100,7 +100,7 @@ jobs:
 
   compatibility:
     name: Build on Ubuntu 24.04 (Linux Mint 22 base)
-    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ubuntu'
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -127,7 +127,7 @@ jobs:
 
   debian:
     name: Build on Debian 13 (x86-64)
-    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'debian')
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Debian')
     runs-on: ubuntu-latest
     container: debian:13
     timeout-minutes: 40
@@ -176,7 +176,7 @@ jobs:
 
   termux:
     name: Build Termux package (${{ inputs.termux_arch }})
-    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'all' || inputs.platform == 'termux')
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
