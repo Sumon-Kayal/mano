@@ -91,19 +91,15 @@
   <p>In February 2001, nano was declared an official GNU program by Richard Stallman. nano also reached its first production release on March 22, 2001.</p></blockquote>
 <h3 id="1.3">1.3. Why the name change from TIP?</h3>
 <blockquote><p>On January 10, 2000, TIP was officially renamed to nano because of a namespace conflict with another program called 'tip'. The original 'tip' program &quot;establishes a full duplex terminal connection to a remote host&quot;, and was included with many older Unix systems (and newer ones like Solaris). The conflict was not noticed at first because there is no 'tip' utility included with most GNU/Linux distributions (where nano was developed).</p></blockquote>
-<h3 id="1.4">1.4. What is the current version of nano?</h3>
-<blockquote><p>The current version of nano <i>should</i> be <b>9.3</b>.  Of course, you should always check the <a href="https://nano-editor.org/">nano homepage</a> to see what the latest and greatest version is.</p></blockquote>
-<h3 id="1.5">1.5. I want to read the man page without having to download the program!</h3>
-<blockquote><p>Jeez, demanding, aren't we? Okay, look <a href="https://nano-editor.org/dist/latest/nano.1.html">here</a>.</p></blockquote>
+<h3 id="1.4">1.4. What is the current version?</h3>
+<blockquote><p>See the <a href="https://github.com/Sumon-Kayal/mano/releases">project releases</a>.</p></blockquote>
+<h3 id="1.5">1.5. Where is the manual?</h3>
+<blockquote><p>Use <code>man nano</code> or <code>info nano</code> after installation.</p></blockquote>
 <hr width="100%">
 
 <h1 id="2">2. Where to get GNU nano.</h1>
 <h3 id="2.1">2.1. Web sites that carry nano.</h3>
-<blockquote><p>The nano source tarballs can be downloaded from the following web sites:</p>
-  <ul>
-    <li><a href="https://nano-editor.org/dist/latest/">https://nano-editor.org/dist/latest/</a></li>
-    <li><a href="https://ftpmirror.gnu.org/gnu/nano/">https://ftpmirror.gnu.org/gnu/nano/</a></li>
-  </ul>
+<blockquote><p>Source archives are available from the <a href="https://github.com/Sumon-Kayal/mano/releases">fork's releases</a>.</p>
 </blockquote>
 <h3 id="2.2">2.2. RPM packages (RedHat, OpenSuse, and derivatives).</h3>
 <blockquote>
@@ -122,7 +118,7 @@
   <p>You can also have a look at the <a href="http://ftp.debian.org/debian/pool/main/n/nano/">Package Pool</a> to see all the available binary and source packages.</p>
 </blockquote>
 <h3 id="2.4">2.4. By git (for the brave).</h3>
-<blockquote><p>For the "bleeding edge" current version of nano, you can use <b>git</b> to download the current source code. <i>Note:</i> believe it or not, by downloading code that has not yet stabilized into an official release, there could quite possibly be bugs, in fact the code may not even compile! Anyway, see <a href="http://git.savannah.gnu.org/cgit/nano.git/tree/README.hacking">the hacking document</a> for info on getting and building nano from git.</p></blockquote>
+<blockquote><p>Clone the <a href="https://github.com/Sumon-Kayal/mano">project repository</a>, install the build dependencies and run <code>sh ./autogen.sh</code>, <code>./configure</code> and <code>make</code>.</p></blockquote>
 <hr width="100%">
 
 <h1 id="3">3. Installation and Configuration</h1>
@@ -257,14 +253,10 @@
 <hr width="100%">
 
 <h1 id="5">5. Internationalization</h1>
-<h3 id="5.1">5.1. There's no translation for my language!</h3>
-<blockquote><p>In June 2001, GNU nano entered the <a href="https://translationproject.org/html/welcome.html">Translation Project</a> and since then, translations should be managed from there.</p>
-  <p>If there isn't a translation for your language, you could ask <a href="https://translationproject.org/team/">your language team</a> to translate nano, or better still, join that team and do it yourself. Joining a team is easy. You just need to ask the team leader to add you, and then send a <a href="https://translationproject.org/disclaim.txt">translation disclaimer to the FSF</a> (this is necessary as nano is an official GNU package, but it does <b>not</b> mean that you transfer the rights of your work to the FSF, it's just so the FSF can legally manage them).</p>
-  <p>In any case, translating nano is easy. Just grab the latest <b>nano.pot</b> file listed on <a href="https://translationproject.org/domain/nano.html">nano's page</a> at the TP, and translate each <b>msgid</b> line into your native language on the <b>msgstr</b> line. When you're done, you should send it to the TP's central PO-file repository.</p></blockquote>
-<h3 id="5.2">5.2. I don't like the translation for &lt;x&gt; in my language. How can I fix it?</h3>
-<blockquote><p>The best way is to send an e-mail with your suggested corrections to the team's mailing list. The address is mentioned in the <code>Language-Team:</code> field in the relevant PO file. The team leader or the assigned translator can then make the changes reach the nano-devel list.</p></blockquote>
-<h3 id="5.3">5.3. What is the status of Unicode support?</h3>
-<blockquote><p>Unicode should be fully usable nowadays. When the encoding of your terminal is set to UTF-8, and your locale (mainly the LANG environment variable) is UTF-8 too, then you should be able to read, enter and save Unicode text.</p></blockquote>
+<h3 id="5.1">5.1. How do I add a translation?</h3>
+<blockquote><p>Translations are maintained manually using MTL. Edit the local PO catalogs in <code>po/</code> using <code>nano.pot</code> as the template. Validate changes with <code>msgfmt --check --check-format</code> and submit them to this repository.</p></blockquote>
+<h3 id="5.2">5.2. How do I correct a translation?</h3>
+<blockquote><p>Update the relevant local PO file and submit a pull request. Existing translator attribution is retained.</p></blockquote>
 <hr width="100%">
 
 <h1 id="6">6. Advocacy and Licensing</h1>
@@ -281,21 +273,12 @@
 
 <h1 id="7">7. Miscellaneous</h1>
 <h3 id="7.1">7.1. Where can I ask questions or send suggestions?</h3>
-<blockquote><p>There are three mailing lists for nano hosted at <a href="https://savannah.gnu.org/">Savannah</a>: info-nano, help-nano and nano-devel. info-nano is a very low traffic list where new versions of nano are announced (surprise!). help-nano is for getting help with the editor without needing to hear all of the development issues surrounding it. nano-devel is a normally low, sometimes high traffic list for discussing the present and future development of nano. Here are links to where you can sign up for a given list:</p>
-  <p>info-nano - <a href="https://lists.gnu.org/mailman/listinfo/info-nano/">https://lists.gnu.org/mailman/listinfo/info-nano/</a><br>
-  help-nano - <a href="https://lists.gnu.org/mailman/listinfo/help-nano/">https://lists.gnu.org/mailman/listinfo/help-nano/</a><br>
-  nano-devel - <a href="https://lists.gnu.org/mailman/listinfo/nano-devel/">https://lists.gnu.org/mailman/listinfo/nano-devel/</a></p></blockquote>
-<h3 id="7.2">7.3. How do I submit a bug report or patch?</h3>
-<blockquote>
-  <p>The best way to submit bugs is through the <a href="https://savannah.gnu.org/bugs/?group=nano">Savannah bug tracker</a>, as you can check whether the bug you are reporting has already been submitted, and it makes it easier for the maintainers to keep track of them.
-  <p>You can submit patches for nano via <a href="https://savannah.gnu.org/patch/?group=nano">Savannah's patch manager</a>.</p></blockquote>
-<h3 id="7.3">7.3. I want to send the development team a big load of cash (or just a thank you).</h3>
-<blockquote><p>That's fine. Send it <a href="mailto:nano-devel@gnu.org">our way</a>! Better yet, fix a <a href="https://savannah.gnu.org/bugs/?group=nano">bug</a> in the program or implement a <a href="https://nano-editor.org/dist/latest/TODO">cool feature</a> and send us that instead (though cash is fine too).</p></blockquote>
-<h3 id="7.4">7.4. How do I join the development team?</h3>
-<blockquote><p>The easiest way is to consistently send in good patches that add some needed functionality, fix a bug or two, and/or make the program more optimized/efficient. Then ask nicely and you will probably be added to the Savannah development list and be given write access after a while. There is a lot of responsibility that goes along with being a team member, so don't think it's just something to add to your resume.</p></blockquote>
-<h3 id="7.5">7.5. Can I have write access to the git tree?</h3>
-<blockquote><p>Re-read section <a href="#7.4">7.4</a> and you should know the answer.</p></blockquote>
-<hr width="100%">
-
+<blockquote><p>Use the <a href="https://github.com/Sumon-Kayal/mano/issues">project issue tracker</a>.</p></blockquote>
+<h3 id="7.2">7.2. How do I submit a bug report or patch?</h3>
+<blockquote><p>Open an issue or a pull request in the <a href="https://github.com/Sumon-Kayal/mano">fork repository</a>.</p></blockquote>
+<h3 id="7.3">7.3. How can I support development?</h3>
+<blockquote><p>Report bugs, test releases, and contribute improvements.</p></blockquote>
+<h3 id="7.4">7.4. How do I contribute?</h3>
+<blockquote><p>Submit focused pull requests for review.</p></blockquote>
 </body>
 </html>
