@@ -1,8 +1,7 @@
 #!/bin/sh
 # Generate configure & friends for GIT users.
 
-gnulib_url="git://git.sv.gnu.org/gnulib.git"
-gnulib_hash="d89ea630c1318a1a595aa3aff169586f4e626274"
+set -eu
 
 modules="
 	canonicalize-lgpl
@@ -32,23 +31,14 @@ modules="
 	windows-stat-timespec
 "
 
-# Make sure the local gnulib git repo is up-to-date.
-if [ ! -d "gnulib" ]; then
-	git clone --depth=2222 ${gnulib_url}
+# Use only a locally installed Gnulib or previously imported sources.
+if [ ! -f lib/Makefile.am ] || [ ! -f m4/gnulib-comp.m4 ]; then
+	command -v gnulib-tool >/dev/null 2>&1 || {
+		echo "Install Gnulib locally before bootstrapping." >&2
+		exit 1
+	}
+	gnulib-tool --import ${modules}
 fi
-cd gnulib >/dev/null || exit 1
-curr_hash=$(git log -1 --format=%H)
-if [ "${gnulib_hash}" != "${curr_hash}" ]; then
-	echo "Pulling..."
-	git pull
-	git checkout --force ${gnulib_hash}
-fi
-cd .. >/dev/null || exit 1
-
-rm -rf lib
-echo "Gnulib-tool..."
-./gnulib/gnulib-tool --import ${modules}
-echo
 
 echo "Autoreconf..."
 autoreconf --install --symlink --force
