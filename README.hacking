@@ -1,7 +1,7 @@
 INSTRUCTIONS FOR COMPILING AND INSTALLING NANO FROM GIT
 =======================================================
 
-The latest changes and fixes for GNU nano are available via git, but
+The latest changes and fixes for this independent nano fork are available via git, but
 building this needs a bit more care than the official tarballs.
 
 
@@ -16,6 +16,7 @@ To successfully compile GNU nano from git, you'll need the following:
     gcc         (version >= 5.0)
     gettext     (version >= 0.21)
     git         (version >= 2.7.4)
+    gnulib      (local distribution package)
     groff       (version >= 1.12)
     make        (any version)
     pkg-config  (version >= 0.22)
@@ -25,7 +26,7 @@ You will also need to have the header files for ncurses installed,
 from libncurses-dev on Debian, ncurses-devel on Fedora, or similar.
 
 These should all be available in your distro's package manager or
-software center, or otherwise on any GNU mirror.
+software center. Bootstrapping does not fetch upstream source.
 
 
 Clone the source
@@ -33,17 +34,17 @@ Clone the source
 
 To obtain the current nano development branch (called 'master'), use the
 following command.  It will create in your current working directory a
-subdirectory called 'nano' containing a copy of all of the files:
+subdirectory called 'mano' containing a copy of all of the files:
 
-    $ git clone git://git.git.savannah.gnu.org/nano.git
+    $ git clone https://github.com/Sumon-Kayal/mano.git
 
 
 Generate the configure script
 -----------------------------
 
-Once you have the sources in the "nano" directory,
+Once you have the sources in the "mano" directory,
 
-    $ cd nano
+    $ cd mano
     $ ./autogen.sh
 
 This will set up a configure script and a Makefile.in file.
@@ -83,8 +84,7 @@ you'll need to run that "make install" command with root privileges.
 Problems?
 ---------
 
-Please submit any bugs you find in the code in git via the bug tracker
-on Savannah (https://savannah.gnu.org/bugs/?group=nano).
+Report bugs in this fork at https://github.com/Sumon-Kayal/mano/issues.
 
 
 Contributing something
@@ -103,12 +103,7 @@ with your Sign-off:
 In the commit message (after the one-line summary) give a rationale
 for the change.  With your Signed-off-by you declare that the code is
 yours, or that you are free to reuse it, and that you submit it under
-the license that covers nano.  Then create a patch (or patches):
-
-    $ git format-patch master
-
-Send that patch (or patches) to <nano-devel@gnu.org>, as an attachment
-or with git send-email.
+the license that covers nano.  Push your branch to your own repository and open a pull request here.
 
 To keep most lines of nano's source code within a width of 80 characters,
 a tab size of four should be used.  So in your nanorc file you may want
