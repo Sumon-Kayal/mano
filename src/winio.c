@@ -3362,6 +3362,75 @@ void edit_redraw(linestruct *old_current, update_type manner)
 		update_line(openfile->current, openfile->current_x);
 }
 
+/* A cell-based portrait derived from doc/mano-background.svg.  Plain ASCII
+ * keeps it usable on text consoles and terminals without image protocols. */
+#define CAT_WIDTH  40
+#define CAT_HEIGHT  23
+static const char cat_portrait[CAT_HEIGHT][CAT_WIDTH + 1] = {
+	"                                        ",
+	"                  :=++=                 ",
+	"                 -*#*===                ",
+	"  ***+=-:   :===++**=--+                ",
+	"   +####**#*%####**#+-=#-               ",
+	"    =####*=*%########*+#=               ",
+	"     *%#*+*%%%%%######%#=               ",
+	"     *####%%%%%%%######*=               ",
+	"     %#*%%%%%%*+*%**+++++:              ",
+	"     %#*%%%%%%%%%%####***:              ",
+	"     +%%%%%%%%%%%######**               ",
+	"      #%%%%%%%%%%###***+=               ",
+	"     *%%%**%%%%%#*+++++**               ",
+	"     #%%%%#****+++*++*###-              ",
+	"    :%%%%%%#**+++**######:              ",
+	"    :%%%%%%%%%%%%%%%####+               ",
+	"     %%%%%%%%%%%%%%####+                ",
+	"     =%%%%%%%%%%%%#####                 ",
+	"      =%%%%%%%%%%#*#%%%%###++=          ",
+	"       =%%%%%%%%%##%%%%%%%%%%%%%#+++    ",
+	"        -*%%%%%%%%#%%%%%%%%%%%%%%%%%%-  ",
+	"           :=====+++++++++###%%#%%%%%=  ",
+	"                                ::::    "
+};
+
+/* Never paint over editable text, the cursor row, or other editor menus. */
+bool cat_background_enabled(void)
+{
+	return getenv("MANO_NO_CAT_BACKGROUND") == NULL && !inhelp &&
+			currmenu == MMAIN && openfile != NULL &&
+			openfile->filetop == openfile->filebot &&
+			openfile->filetop->data[0] == '\0' &&
+			editwinrows >= 12 && editwincols >= 18;
+}
+
+/* Center and scale the portrait using ordinary single-column characters. */
+static void draw_cat_background(void)
+{
+	int width = CAT_WIDTH, height = CAT_HEIGHT;
+	int top, left;
+
+	if (height > editwinrows - 3) {
+		height = editwinrows - 3;
+		width = height * CAT_WIDTH / CAT_HEIGHT;
+	}
+	if (width > editwincols - 2) {
+		width = editwincols - 2;
+		height = width * CAT_HEIGHT / CAT_WIDTH;
+	}
+	if (height < 8 || width < 14)
+		return;
+
+	top = 1 + (editwinrows - 2 - height) / 2;
+	left = margin + (editwincols - width) / 2;
+	wattron(midwin, A_DIM);
+	for (int y = 0; y < height; y++)
+		for (int x = 0; x < width; x++) {
+			char cell = cat_portrait[y * CAT_HEIGHT / height][x * CAT_WIDTH / width];
+			if (cell != ' ')
+				mvwaddch(midwin, top + y, left + x, (unsigned char)cell);
+		}
+	wattroff(midwin, A_DIM);
+}
+
 /* Refresh the screen without changing the position of lines.  Use this
  * if we've moved and changed text. */
 void edit_refresh(void)
@@ -3419,6 +3488,9 @@ void edit_refresh(void)
 #endif
 		row++;
 	}
+
+	if (cat_background_enabled())
+		draw_cat_background();
 
 #ifdef TIMEREFRESH
 	statusline(NOTICE, "Refresh: %.1f ms", 1000 * (double)(clock() - start) / CLOCKS_PER_SEC);

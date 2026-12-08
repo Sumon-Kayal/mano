@@ -2,7 +2,7 @@ INSTRUCTIONS FOR COMPILING AND INSTALLING MANO FROM GIT
 =======================================================
 
 The latest changes and fixes for this independent fork of GNU nano are available via git, but
-building this needs a bit more care than the official tarballs.
+building a Git checkout requires a bootstrap step that generated release tarballs do not need.
 
 
 Prerequisites
@@ -26,7 +26,9 @@ You will also need to have the header files for ncurses installed,
 from libncurses-dev on Debian, ncurses-devel on Fedora, or similar.
 
 These should all be available in your distro's package manager or
-software center. Bootstrapping does not fetch upstream source.
+software center. Bootstrapping does not fetch upstream source. When importing Gnulib sources, the script
+checks the local Gnulib module list, accepts legacy stdarg and wchar names
+when needed, and stops before importing if any required module is missing.
 
 
 Clone the source
@@ -45,7 +47,7 @@ Generate the configure script
 Once you have the sources in the "mano" directory,
 
     $ cd mano
-    $ ./autogen.sh
+    $ sh ./autogen.sh
 
 This will set up a configure script and a Makefile.in file.
 
@@ -56,7 +58,7 @@ Configure your build
 To configure your build, run the configure script from the mano source
 directory:
 
-    $ ./configure [--add-options-here]
+    $ ./configure --prefix=/usr/local --sysconfdir=/etc
 
 Use --sysconfdir=/etc when you want your self-compiled mano to read
 /etc/manorc instead of /usr/local/etc/manorc.
@@ -67,11 +69,13 @@ Build and install
 
 From the mano source directory, build the code with:
 
-    $ make
+    $ make -j"$(nproc)"
+    $ make check
+    $ ./src/mano --version
 
 Then, once it's done compiling, run:
 
-    $ make install
+    $ sudo make install
 
 which should copy various files (i.e. the mano executable, the info and
 man pages, and syntax highlighting pattern files) to their appropriate
@@ -79,6 +83,7 @@ directories.
 
 If you're installing into the default install directory (/usr/local),
 you'll need to run that "make install" command with root privileges.
+If you are already in a root shell, use "make install" without sudo.
 
 
 Problems?

@@ -2,6 +2,27 @@ name: Mano Release
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Select build target: Ubuntu, Debian, Termux or all platforms'
+        type: choice
+        required: true
+        default: Ubuntu
+        options:
+          - Ubuntu
+          - Debian
+          - Termux
+          - All
+      termux_arch:
+        description: 'Android architecture (used only for Termux or All)'
+        type: choice
+        required: true
+        default: aarch64
+        options:
+          - aarch64
+          - arm
+          - x86_64
+          - i686
   pull_request:
     branches: [master]
   push:
@@ -18,6 +39,7 @@ concurrency:
 jobs:
   build:
     name: Build mano for Ubuntu (x86-64)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,7 +54,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+
+      - name: Test Gnulib module selection
+        run: sh .github/scripts/test-bootstrap.sh
 
       - name: Bootstrap without upstream Git synchronization
         shell: bash
@@ -49,6 +74,7 @@ jobs:
         run: |
           make check
           ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
 
       - name: Package binaries and source
         shell: bash
@@ -73,10 +99,175 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  compatibility:
+    name: Build on Ubuntu 24.04 (Linux Mint 22 base)
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install distribution build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+
+      - name: Bootstrap, compile and test
+        run: |
+          set -e
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
+
+  debian:
+    name: Build on Debian 13 (x86-64)
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Debian')
+    runs-on: ubuntu-latest
+    container: debian:13
+    timeout-minutes: 40
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential autoconf automake autopoint gettext \
+            pkg-config gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Bootstrap, build and test
+        run: |
+          sh .github/scripts/test-bootstrap.sh
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
+
+      - name: Package Debian installation archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          make DESTDIR="$stage" install
+          test -x "$stage/usr/local/bin/mano"
+          test "$(readlink "$stage/usr/local/bin/rmano")" = mano
+          tar -C "$stage" -czf release/mano-debian-13-x86_64.tar.gz .
+          (cd release && sha256sum -- *.tar.gz > SHA256SUMS)
+
+      - name: Upload Debian artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mano-debian-13-x86_64
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  termux:
+    name: Build Termux package (${{ inputs.termux_arch }})
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out Mano
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+
+      - name: Generate Mano source distribution
+        run: |
+          sh .github/scripts/test-bootstrap.sh
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          make dist-gzip
+
+      - name: Prepare local Termux package recipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/termux/termux-packages.git "$RUNNER_TEMP/termux-packages"
+          builder="$RUNNER_TEMP/termux-packages"
+          mkdir -p "$builder/sources" "$builder/packages/mano"
+          shopt -s nullglob
+          archives=(mano-*.tar.gz)
+          test "${#archives[@]}" -eq 1
+          archive="${archives[0]}"
+          version="${archive#mano-}"
+          version="${version%.tar.gz}"
+          version="${version%-mano}"
+          [[ "$version" =~ ^[0-9]+([.][0-9]+)*$ ]]
+          cp "$archive" "$builder/sources/mano.tar.gz"
+          checksum="$(sha256sum "$builder/sources/mano.tar.gz" | cut -d' ' -f1)"
+          sed -e "s/@VERSION@/$version/g" -e "s/@SHA256@/$checksum/g" \
+            .github/termux/build.sh.in > "$builder/packages/mano/build.sh"
+          git -C "$builder" rev-parse HEAD
+
+      - name: Cross-compile Android package
+        env:
+          TARGET_ARCH: ${{ inputs.termux_arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$TARGET_ARCH" in
+            aarch64|arm|x86_64|i686) ;;
+            *) exit 1 ;;
+          esac
+          cd "$RUNNER_TEMP/termux-packages"
+          ./scripts/run-docker.sh ./build-package.sh -I -a "$TARGET_ARCH" mano
+
+      - name: Verify and collect Termux artifacts
+        env:
+          TARGET_ARCH: ${{ inputs.termux_arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          shopt -s nullglob
+          packages=("$RUNNER_TEMP"/termux-packages/output/mano_*_"$TARGET_ARCH".deb)
+          test "${#packages[@]}" -eq 1
+          package="${packages[0]}"
+          test "$(dpkg-deb -f "$package" Package)" = mano
+          test "$(dpkg-deb -f "$package" Architecture)" = "$TARGET_ARCH"
+          dpkg-deb -c "$package" > "$RUNNER_TEMP/mano-package-contents.txt"
+          grep -F '/data/data/com.termux/files/usr/bin/mano' "$RUNNER_TEMP/mano-package-contents.txt"
+          cp "$package" release/
+          (cd release && sha256sum -- *.deb > SHA256SUMS)
+
+      - name: Upload Termux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mano-termux-${{ inputs.termux_arch }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Publish tagged release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, compatibility]
     runs-on: ubuntu-latest
     permissions:
       contents: write

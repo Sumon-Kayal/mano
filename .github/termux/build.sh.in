@@ -1,0 +1,21 @@
+TERMUX_PKG_HOMEPAGE=https://github.com/Sumon-Kayal/mano
+TERMUX_PKG_DESCRIPTION="Independent GNU nano fork"
+TERMUX_PKG_LICENSE="GPL-3.0"
+TERMUX_PKG_MAINTAINER="@Sumon-Kayal"
+TERMUX_PKG_VERSION="@VERSION@"
+TERMUX_PKG_SRCURL="file:///home/builder/termux-packages/sources/mano.tar.gz"
+TERMUX_PKG_SHA256="@SHA256@"
+TERMUX_PKG_DEPENDS="libandroid-support, ncurses, libmagic"
+TERMUX_PKG_EXTRA_CONFIGURE_ARGS="
+ac_cv_header_glob_h=no
+ac_cv_header_pwd_h=no
+gl_cv_func_strcasecmp_works=yes
+--enable-utf8
+--with-wordbounds
+"
+TERMUX_PKG_CONFFILES="etc/manorc"
+
+termux_step_post_make_install() {
+	mkdir -p "$TERMUX_PREFIX/etc"
+	printf 'include "%s/share/mano/*.manorc"\n' "$TERMUX_PREFIX" > "$TERMUX_PREFIX/etc/manorc"
+}

@@ -922,7 +922,7 @@ without using command-line options.  During startup @command{mano}
 normally reads two files: first the system-wide file, @file{/etc/manorc}
 (the exact path may be different on your system), and then the user-specific
 file, either @file{~/.manorc} or @file{$XDG_CONFIG_HOME/mano/manorc} or
-@file{.config/mano/manorc}, whichever exists first.
+@file{~/.config/mano/manorc}, whichever exists first.
 However, if @option{--rcfile} is given, @command{mano} skips the
 above files and reads just the specified settings file.
 
@@ -1361,7 +1361,7 @@ powerful enough to fully parse a file.  Nevertheless, regular
 expressions can do a lot and are easy to make, so they are a
 good fit for a small editor like @command{mano}.
 
-See @file{/usr/share/mano/} and @file{/usr/share/mano/extra/}
+See @file{/usr/local/share/mano/} and @file{/usr/local/share/mano/extra/} (or the corresponding directories under your configured installation prefix)
 for the syntax-coloring definitions that are available out of the box.
 
 All regular expressions in @command{mano} are POSIX extended regular expressions
