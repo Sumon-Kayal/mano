@@ -7,7 +7,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: GNU nano 9.3\n"
-"Report-Msgid-Bugs-To: nano-devel@gnu.org\n"
+"Report-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\n"
 "POT-Creation-Date: 2026-10-21 08:38+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
