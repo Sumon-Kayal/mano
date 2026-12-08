@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [master]
-    paths:
-      - '.github/workflows/nano-release.yml'
   push:
     tags:
       - 'v*'
@@ -40,15 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! -f lib/Makefile.am || ! -f m4/gnulib-comp.m4 ]]; then
-            gnulib-tool --import \
-              canonicalize-lgpl futimens getdelim getline getopt-gnu glob \
-              isblank iswblank lstat mkstemps nl_langinfo regex rewinddir \
-              sigaction snprintf-posix stdarg-h strcase strcasestr-simple \
-              strnlen sys_wait vsnprintf-posix wchar-h wctype-h wcwidth \
-              windows-stat-timespec
-          fi
-          autoreconf --install --force
+          sh ./autogen.sh
 
       - name: Configure and compile release
         run: |
