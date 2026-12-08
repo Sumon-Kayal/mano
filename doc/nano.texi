@@ -62,7 +62,7 @@ You may contact the original author by e-mail: @email{chrisa@@asty.org}
 Or contact the current maintainer: @email{bensberg@@coevern.nl}
 
 @sp 1
-For suggesting improvements: @email{nano-devel@@gnu.org}
+For suggesting improvements: @url{https://github.com/Sumon-Kayal/mano/issues}
 
 @end titlepage
 
@@ -142,13 +142,13 @@ If you want those keystrokes to do what they did before version 9.0,
 see the rebindings in the sample nanorc file.
 
 @blankline
-Please report bugs via @url{https://savannah.gnu.org/bugs/?group=nano}.
+Please report bugs via @url{https://github.com/Sumon-Kayal/mano/issues}.
 
 @blankline
-Questions about using nano you can ask at @email{help-nano@@gnu.org}.
+Questions about this fork can be raised in its issue tracker.
 
 @blankline
-For background information see @url{https://nano-editor.org/}.
+For project information see @url{https://github.com/Sumon-Kayal/mano}.
 
 
 @node Invoking
@@ -1747,7 +1747,7 @@ Scrolls the viewport up one row (meaning that the text slides down)
 while keeping the cursor in the same text position, if possible.
 (This function is bound by default to @kbd{M-Up}.
 If @kbd{Alt+Up} does nothing on your Linux console, see the FAQ:
-@url{https://nano-editor.org/dist/latest/faq.html#4.1}.)
+section 4.1 of the included FAQ.)
 
 @item scrolldown
 Scrolls the viewport down one row (meaning that the text slides up)
