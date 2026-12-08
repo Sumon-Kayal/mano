@@ -1,24 +1,24 @@
 \input texinfo
 
 @c %**start of header
-@setfilename nano.info
-@settitle The GNU nano text editor
+@setfilename mano.info
+@settitle The Mano text editor
 @c %**end of header
 
 @documentencoding UTF-8
 
 @documentdescription
-The complete manual for the GNU nano text editor.
+The complete manual for the Mano text editor.
 @end documentdescription
 
 @smallbook
 @set EDITION 0.9
-@set VERSION 9.3
+@set VERSION 9.3-mano
 @set UPDATED October 2026
 
 @dircategory Editors
 @direntry
-* nano: (nano).                 Small and friendly text editor.
+* mano: (mano).                 Small and friendly text editor.
 @end direntry
 
 @comment Prevent the black square at the end of an overlong line.
@@ -27,17 +27,17 @@ The complete manual for the GNU nano text editor.
 
 @titlepage
 
-@title GNU @command{nano}
+@title @command{mano}
 @subtitle a small and friendly text editor
-@subtitle version 9.3
+@subtitle version 9.3-mano
 
 @author Chris Allegretta
 
 @page
 
-This manual documents the GNU @command{nano} text editor.
+This manual documents the @command{mano} text editor.
 @sp 1
-The contents of this manual are part of the GNU @command{nano} distribution.
+The contents of this manual are part of the @command{mano} distribution.
 
 @sp 5
 Copyright @copyright{} 1999-2009, 2014-2026 Free Software Foundation, Inc.
@@ -57,12 +57,10 @@ under the terms of either of the following licenses:
   along with this program.  If not, see @url{https://www.gnu.org/licenses/}.
 
 @sp 5
-You may contact the original author by e-mail: @email{chrisa@@asty.org}
-
-Or contact the current maintainer: @email{bensberg@@coevern.nl}
+Mano is an independent fork of GNU nano. Original author attribution is retained above.
 
 @sp 1
-For suggesting improvements: @email{nano-devel@@gnu.org}
+For suggesting improvements: @url{https://github.com/Sumon-Kayal/mano/issues}
 
 @end titlepage
 
@@ -79,7 +77,7 @@ For suggesting improvements: @email{nano-devel@@gnu.org}
 @node Top
 @top
 
-This manual documents GNU @command{nano}, version 9.3.
+This manual documents @command{mano}, version 9.3-mano.
 
 @menu
 * Introduction::
@@ -89,7 +87,7 @@ This manual documents GNU @command{nano}, version 9.3.
 * The file browser::
 * Command-line options::
 * Feature toggles::
-* Nanorc files::
+* Manorc files::
 * Pico compatibility::
 * Building and its options::
 @end menu
@@ -100,20 +98,20 @@ This manual documents GNU @command{nano}, version 9.3.
 @node Introduction
 @chapter Introduction
 
-GNU @command{nano} is a small and friendly text editor.  Besides
-basic text editing, @command{nano} offers features like undo/redo,
+@command{mano} is a small and friendly text editor.  Besides
+basic text editing, @command{mano} offers features like undo/redo,
 syntax coloring, interactive search-and-replace, auto-indentation,
 line numbers, word completion, file locking, backup files, and
 internationalization support.
 
-The original goal for @command{nano} was to be a complete bug-for-bug
+The original goal for @command{mano} was to be a complete bug-for-bug
 emulation of Pico.  But currently the goal is to be as compatible
 as is reasonable while offering a superset of Pico's functionality.
-@xref{Pico compatibility} for more details on how @command{nano} and
+@xref{Pico compatibility} for more details on how @command{mano} and
 Pico differ.
 
 @blankline
-Since version 4.0, @command{nano} no longer hard-wraps overlong
+Since version 4.0, @command{mano} no longer hard-wraps overlong
 lines by default.  It also by default uses linewise scrolling, and by
 default includes the line below the title bar in the editing area.
 In case you want the old, Pico behavior back, you can use the
@@ -126,39 +124,39 @@ Since version 8.0, @kbd{^F} starts a forward search, @kbd{^B} starts
 a backward search, @kbd{M-F} searches the next occurrence forward,
 and @kbd{M-B} searches the next occurrence backward.  If you want
 those keystrokes to do what they did before version 8.0, see the
-rebindings in the sample nanorc file.
+rebindings in the sample manorc file.
 
 @blankline
 Since version 9.0, all lines are scrolled horizontally together
 (when the cursor approaches the edge), by just the amount needed,
 instead of scrolling only the current line by a large step.
 If you prefer the old behavior, you can use @code{--solo} on the
-command line or @code{set solosidescroll} in your nanorc.
+command line or @code{set solosidescroll} in your manorc.
 
 @blankline
 Also since version 9.0, keystrokes @kbd{M-<} and @kbd{M->} have been
 reassigned to the @code{scrollleft} and @code{scrollright} functions.
 If you want those keystrokes to do what they did before version 9.0,
-see the rebindings in the sample nanorc file.
+see the rebindings in the sample manorc file.
 
 @blankline
-Please report bugs via @url{https://savannah.gnu.org/bugs/?group=nano}.
+Please report bugs via @url{https://github.com/Sumon-Kayal/mano/issues}.
 
 @blankline
-Questions about using nano you can ask at @email{help-nano@@gnu.org}.
+Questions about this fork can be raised in its issue tracker.
 
 @blankline
-For background information see @url{https://nano-editor.org/}.
+For project information see @url{https://github.com/Sumon-Kayal/mano}.
 
 
 @node Invoking
 @chapter Invoking
 
-The usual way to invoke @command{nano} is:
+The usual way to invoke @command{mano} is:
 
 @blankline
 @example
-@code{nano [FILE]}
+@code{mano [FILE]}
 @end example
 @blankline
 
@@ -181,16 +179,16 @@ A more complete command synopsis thus is:
 
 @blankline
 @example
-@code{nano [OPTION]@dots{} [[+LINE[,COLUMN]|+[crCR]@{/|?@}STRING] FILE]@dots{}}
+@code{mano [OPTION]@dots{} [[+LINE[,COLUMN]|+[crCR]@{/|?@}STRING] FILE]@dots{}}
 @end example
 @blankline
 
-Normally, however, you set your preferred options in a @file{nanorc}
-file (@pxref{Nanorc files}).  And when using @code{set positionlog}
-(making @command{nano} remember the cursor position when you close a file),
+Normally, however, you set your preferred options in a @file{manorc}
+file (@pxref{Manorc files}).  And when using @code{set positionlog}
+(making @command{mano} remember the cursor position when you close a file),
 you will rarely need to specify a line number.
 
-As a special case: when instead of a filename a dash is given, @command{nano}
+As a special case: when instead of a filename a dash is given, @command{mano}
 will read data from standard input.  This means you can pipe the output of
 a command straight into a buffer, and then edit it.
 
@@ -214,13 +212,13 @@ a command straight into a buffer, and then edit it.
 @node Screen layout
 @section Screen layout
 
-The default screen of @command{nano} consists of four areas.
+The default screen of @command{mano} consists of four areas.
 From top to bottom these are: the title bar, the edit window,
 the status bar, and two help lines.
 
 The title bar consists of
 three sections: left, center and right.  The section on the left
-displays the version of @command{nano} being used.  The center section
+displays the version of @command{mano} being used.  The center section
 displays the current filename, or "New Buffer" if the file has not yet
 been named.  The section on the right displays "Modified" if the
 file has been modified since it was last saved or opened.
@@ -237,7 +235,7 @@ essential functions of the editor.
 @node Entering text
 @section Entering text
 
-@command{nano} is a "modeless" editor.  This means that all keystrokes,
+@command{mano} is a "modeless" editor.  This means that all keystrokes,
 with the exception of Control and Meta sequences, enter text into the
 file being edited.
 
@@ -247,7 +245,7 @@ Characters not present on the keyboard can be entered in two ways:
 @item
 For characters with a single-byte code,
 pressing the Esc key twice and then typing a three-digit decimal number
-(from @kbd{000} to @kbd{255}) makes @command{nano} behave as if you
+(from @kbd{000} to @kbd{255}) makes @command{mano} behave as if you
 typed the key with that value.
 
 @item
@@ -405,7 +403,7 @@ does not by default distinguish modified from unmodified cursor keys.
 @node Exit status
 @section Exit status
 
-The exit status is @code{0} when @command{nano} finished normally,
+The exit status is @code{0} when @command{mano} finished normally,
 @code{1} when an invalid option or option argument was given,
 and @code{2} when the last open buffer was discarded
 (with @kbd{^O^Q} or @kbd{^X^Q}).
@@ -414,7 +412,7 @@ and @code{2} when the last open buffer was discarded
 @node The help viewer
 @chapter The help viewer
 
-The built-in help in @command{nano} is available by pressing @kbd{^G}.
+The built-in help in @command{mano} is available by pressing @kbd{^G}.
 It is fairly self-explanatory.  It documents the various parts of the
 editor and the available keystrokes.  Navigation is via the @kbd{^Y} (Page Up)
 and @kbd{^V} (Page Down) keys.  @kbd{^X} exits from the help viewer.
@@ -442,7 +440,7 @@ browser exits.
 @node Command-line options
 @chapter Command-line options
 
-@command{nano} accepts the following options from the command line:
+@command{mano} accepts the following options from the command line:
 
 @table @option
 
@@ -471,7 +469,7 @@ This can be overridden for specific elements
 by setting the options @code{titlecolor}, @code{statuscolor},
 @code{promptcolor}, @code{minicolor}, @code{keycolor},
 @code{numbercolor}, and/or @code{selectedcolor} in your
-nanorc file.  @xref{@code{set keycolor}} for details.
+manorc file.  @xref{@code{set keycolor}} for details.
 
 @item -E
 @itemx --tabstospaces
@@ -495,13 +493,13 @@ executed commands, so they can be easily reused in later sessions.
 
 @item -I
 @itemx --ignorercfiles
-Don't look at the system's nanorc file nor at the user's nanorc.
+Don't look at the system's manorc file nor at the user's manorc.
 
 @item -J
 @itemx --guidestripe
 Draw a vertical stripe at the given column, to help judge the width of the
 text.  (The color of the stripe can be changed with @code{set stripecolor}
-in your nanorc file.)
+in your manorc file.)
 
 @item -K
 @itemx --rawsequences
@@ -510,7 +508,7 @@ to translate them.  (If you need this option to get some keys to work
 properly, it means that the terminfo terminal description that is used
 does not fully match the actual behavior of your terminal.  This can
 happen when you ssh into a BSD machine, for example.)
-Using this option disables @command{nano}'s mouse support.
+Using this option disables @command{mano}'s mouse support.
 
 @item -L
 @itemx --nonewlines
@@ -553,7 +551,7 @@ don't allow spell checking; don't allow executing any command in the shell;
 don't allow the current buffer to be saved under a different name; don't
 allow appending or prepending to any file; and don't make backup files.
 
-As an exception, before the specified file or files, the nanorc files are
+As an exception, before the specified file or files, the manorc files are
 read, to allow customization.  If customization should not be allowed,
 use option @option{-I} (@option{--ignorercfiles}) as well.
 
@@ -563,8 +561,8 @@ under any name, except that existing files may not be overwritten.
 If the places where this new file may be created should be limited,
 then use option @option{-o} (@option{--operatingdir}) as well.
 
-Restricted mode can also be activated by invoking @command{nano} with
-a name beginning with @code{r} (for example: @command{rnano}).
+Restricted mode can also be activated by invoking @command{mano} with
+a name beginning with @code{r} (for example: @command{rmano}).
 
 @item -S
 @itemx --softwrap
@@ -642,8 +640,8 @@ Do not use the line below the title bar, leaving it entirely blank.
 
 @item -f @var{file}
 @itemx --rcfile=@var{file}
-Read only this @var{file} for setting nano's options, instead of reading
-both the system-wide and the user's nanorc files.
+Read only this @var{file} for setting mano's options, instead of reading
+both the system-wide and the user's manorc files.
 
 @item -g
 @itemx --showcursor
@@ -690,9 +688,9 @@ the Shift key.)
 @item -n
 @itemx --noread
 Treat any name given on the command line as a new file.  This allows
-@command{nano} to write to named pipes: it starts with a blank buffer,
+@command{mano} to write to named pipes: it starts with a blank buffer,
 and writes to the pipe when the user saves the “file”.  This way
-@command{nano} can be used as an editor in combination with for instance
+@command{mano} can be used as an editor in combination with for instance
 @command{gpg} without having to write sensitive data to disk first.
 
 @item -o @var{directory}
@@ -724,21 +722,21 @@ The default value is @t{-8}.
 @item -s "@var{program} [@var{argument} @dots{}]"
 @itemx --speller="@var{program} [@var{argument} @dots{}]"
 Use the given program to do spell checking and correcting.  By default,
-@command{nano} uses the command specified in the @env{SPELL} environment
+@command{mano} uses the command specified in the @env{SPELL} environment
 variable.  If @env{SPELL} is not set, and @option{--speller} is
-not specified either, then @command{nano} uses its own interactive spell
+not specified either, then @command{mano} uses its own interactive spell
 corrector, which requires either @command{hunspell} or GNU @command{spell}
 to be installed.
 
 @item -t
 @itemx --saveonexit
 Save a changed buffer without prompting (when exiting with @kbd{^X}).
-This can be handy when @command{nano} is used as the composer of an
+This can be handy when @command{mano} is used as the composer of an
 email program.
 
 @item -u
 @item --unix
-Save a file by default in Unix format.  This overrides nano's
+Save a file by default in Unix format.  This overrides mano's
 default behavior of saving a file in the format that it had.
 (This option has no effect when you also use @option{--noconvert}.)
 
@@ -834,7 +832,7 @@ current line sideways by a large amount, instead of scrolling all visible lines
 sideways by just the amount needed to keep the cursor in view.
 This latter whole-window smooth sideways scrolling is the new default behavior.
 The single-line jerky sideways scrolling enabled by this option was the old
-behavior --- the only behavior that @command{nano} knew.
+behavior --- the only behavior that @command{mano} knew.
 
 @item -/
 @itemx --modernbindings
@@ -854,8 +852,8 @@ Note that this overrides option @option{-p} (@option{--preserve}).
 
 @sp 1
 Suspension is enabled by default, reachable via @kbd{^T^Z}.
-(If you want a plain @kbd{^Z} to suspend nano, add
-@code{bind ^Z suspend main} to your nanorc.)
+(If you want a plain @kbd{^Z} to suspend mano, add
+@code{bind ^Z suspend main} to your manorc.)
 
 
 @node Feature toggles
@@ -863,7 +861,7 @@ Suspension is enabled by default, reachable via @kbd{^T^Z}.
 
 Toggles allow you to change certain aspects of the editor while you are
 editing, aspects that you would normally specify via command-line options
-or nanorc options.  Each toggle can be flicked via a Meta-key combination
+or manorc options.  Each toggle can be flicked via a Meta-key combination
 --- the @kbd{Meta} key is normally the @kbd{Alt} key (@pxref{Commands}
 for more details).  The following global toggles are available:
 
@@ -904,7 +902,7 @@ for more details).  The following global toggles are available:
 @kbd{M-X} toggles the @option{-x} (@option{--nohelp}) command-line option.
 
 @item Syntax Coloring
-@kbd{M-Y} toggles syntax coloring, when your nanorc defines syntaxes
+@kbd{M-Y} toggles syntax coloring, when your manorc defines syntaxes
 (@pxref{Syntax highlighting}).
 
 @item Hidden Interface
@@ -916,19 +914,19 @@ not the help lines.  The latter are toggled with @kbd{M-X}.
 @end table
 
 
-@node Nanorc files
-@chapter Nanorc files
+@node Manorc files
+@chapter Manorc files
 
-Nanorc files can be used to configure @command{nano} to your liking
-without using command-line options.  During startup @command{nano}
-normally reads two files: first the system-wide file, @file{/etc/nanorc}
+Manorc files can be used to configure @command{mano} to your liking
+without using command-line options.  During startup @command{mano}
+normally reads two files: first the system-wide file, @file{/etc/manorc}
 (the exact path may be different on your system), and then the user-specific
-file, either @file{~/.nanorc} or @file{$XDG_CONFIG_HOME/nano/nanorc} or
-@file{.config/nano/nanorc}, whichever exists first.
-However, if @option{--rcfile} is given, @command{nano} skips the
+file, either @file{~/.manorc} or @file{$XDG_CONFIG_HOME/mano/manorc} or
+@file{.config/mano/manorc}, whichever exists first.
+However, if @option{--rcfile} is given, @command{mano} skips the
 above files and reads just the specified settings file.
 
-A nanorc file can contain @command{set} and @command{unset} commands for
+A manorc file can contain @command{set} and @command{unset} commands for
 various options (@pxref{Settings}).  It can also contain commands that
 define syntax highlighting (@pxref{Syntax highlighting}) and commands
 that rebind keys (@ref{Rebinding keys}).  Each command should be on a
@@ -936,10 +934,10 @@ separate line, and all commands should be written in lowercase.
 
 Options that do not take an argument are unset by default.  So using
 the @code{unset} command is only needed when wanting to override a
-setting from the system's nanorc file in your own nanorc.  Options that
+setting from the system's manorc file in your own manorc.  Options that
 take an argument cannot be unset, but can be assigned the empty string.
 
-Any command-line option overrides its nanorc setting, of course.
+Any command-line option overrides its manorc setting, of course.
 
 Quotes inside the @var{characters} parameters below should not be escaped.
 The last double quote on the line will be seen as the closing quote.
@@ -953,7 +951,7 @@ The last double quote on the line will be seen as the closing quote.
 @node Settings
 @section Settings
 
-The supported settings in a nanorc file are:
+The supported settings in a manorc file are:
 
 @table @code
 
@@ -1096,7 +1094,7 @@ other valid (but unprefixable) color names are:
 --- where @code{normal} means the default foreground or background color.
 On such emulators, the color may also be specified as a three-digit hexadecimal
 number prefixed with @code{#}, with the digits representing the amounts of red,
-green, and blue, respectively.  This tells @command{nano} to select from the
+green, and blue, respectively.  This tells @command{mano} to select from the
 available palette the color that approximates the given values.
 
 Either @var{fgcolor} or ,@var{bgcolor} may be left out,
@@ -1158,7 +1156,7 @@ Furthermore, @kbd{^A} sets the mark, @kbd{^B} searches backward,
 @kbd{^P} shows the position, @kbd{^T} goes to a line,
 @kbd{^W} writes out a file, and @kbd{^E} executes a command.
 When used, this option must be put near the beginning of
-your @file{nanorc} file, before any @code{bind} command.
+your @file{manorc} file, before any @code{bind} command.
 (Note that this overrides option @option{preserve}.)
 
 @item set mouse
@@ -1188,7 +1186,7 @@ Use this color combination for line numbers.
 @xref{@code{set keycolor}} for valid color names.
 
 @item set operatingdir "@var{directory}"
-At startup, make @command{nano} change to the given @var{directory}, and
+At startup, make @command{mano} change to the given @var{directory}, and
 allow reading and writing files only in this directory and its subdirectories.
 
 @item set positionlog
@@ -1231,7 +1229,7 @@ to translate them.  (If you need this option to get some keys to work
 properly, it means that the terminfo terminal description that is used
 does not fully match the actual behavior of your terminal.  This can
 happen when you ssh into a BSD machine, for example.)
-Using this option disables @command{nano}'s mouse support.
+Using this option disables @command{mano}'s mouse support.
 
 @item set rebinddelete
 Interpret the @kbd{Delete} and @kbd{Backspace} keys differently so that
@@ -1240,7 +1238,7 @@ either @kbd{Backspace} acts like Delete or @kbd{Delete} acts like Backspace.
 
 @item set regexp
 Do regular-expression searches by default.
-Regular expressions in @command{nano} are of the extended type (ERE).
+Regular expressions in @command{mano} are of the extended type (ERE).
 
 @item set saveonexit
 Save a changed buffer automatically on exit (@kbd{^X}); don't prompt.
@@ -1275,7 +1273,7 @@ current line sideways by a large amount, instead of scrolling all visible lines
 sideways by just the amount needed to keep the cursor in view.
 This latter whole-window smooth sideways scrolling is the new default behavior.
 The single-line jerky sideways scrolling enabled by this option was the old
-behavior --- the only behavior that @command{nano} knew.
+behavior --- the only behavior that @command{mano} knew.
 
 @item set speller "@var{program} [@var{argument} @dots{}]"
 Use the given program to do spell checking and correcting.
@@ -1320,7 +1318,7 @@ Remove trailing whitespace from wrapped lines when automatic
 hard-wrapping occurs or when text is justified.
 
 @item set unix
-Save a file by default in Unix format.  This overrides nano's
+Save a file by default in Unix format.  This overrides mano's
 default behavior of saving a file in the format that it had.
 (This option has no effect when you also use @code{set noconvert}.)
 
@@ -1361,12 +1359,12 @@ is done via regular expressions (see the @code{color} command below).
 This is inherently imperfect, because regular expressions are not
 powerful enough to fully parse a file.  Nevertheless, regular
 expressions can do a lot and are easy to make, so they are a
-good fit for a small editor like @command{nano}.
+good fit for a small editor like @command{mano}.
 
-See @file{/usr/share/nano/} and @file{/usr/share/nano/extra/}
+See @file{/usr/share/mano/} and @file{/usr/share/mano/extra/}
 for the syntax-coloring definitions that are available out of the box.
 
-All regular expressions in @command{nano} are POSIX extended regular expressions
+All regular expressions in @command{mano} are POSIX extended regular expressions
 (ERE).  This means that @code{.}, @code{?}, @code{*}, @code{+}, @code{^},
 @code{$}, and several other characters are special.
 The period @code{.} matches any single character,
@@ -1380,7 +1378,7 @@ It also means that lookahead and lookbehind are not possible.
 A complete explanation can be found in the manual of GNU grep:
 @code{info grep regular}.
 
-Each regular expression in a @file{nanorc} file should be wrapped in
+Each regular expression in a @file{manorc} file should be wrapped in
 double quotes (@code{""}).  Multiple regular expressions can follow
 each other on a line by separating them with blanks.  This means that
 a regular expression cannot contain a double quote followed by a blank.
@@ -1389,7 +1387,7 @@ then either the double quote or the blank should be put
 between square brackets (@code{[]}).
 
 A separate syntax can be defined for each kind of file
-via the following commands in a nanorc file:
+via the following commands in a manorc file:
 
 @table @code
 
@@ -1399,7 +1397,7 @@ All subsequent @code{color} and other such commands
 are added to this syntax, until a new @code{syntax}
 command is encountered.
 
-When @command{nano} is run, this syntax is automatically
+When @command{mano} is run, this syntax is automatically
 activated (for the relevant buffer) if the absolute filename
 matches the extended regular expression @var{fileregex}.
 Or the syntax can be explicitly activated (for all buffers)
@@ -1472,7 +1470,7 @@ other valid (but unprefixable) color names are:
 --- where @code{normal} means the default foreground or background color.
 On such emulators, the color may also be specified as a three-digit hexadecimal
 number prefixed with @code{#}, with the digits representing the amounts of red,
-green, and blue, respectively.  This tells @command{nano} to select from the
+green, and blue, respectively.  This tells @command{mano} to select from the
 available palette the color that approximates the given values.
 
 The color pair may be preceded by @code{bold} and/or @code{italic}
@@ -1515,7 +1513,7 @@ in one of the system-installed files (which normally are not writable).
 @section Rebinding keys
 
 Key bindings can be changed via the following three commands in a
-nanorc file:
+manorc file:
 
 @table @code
 
@@ -1538,9 +1536,9 @@ Unbinds @code{key} from @code{menu}
 
 Note that @code{bind key "@{function@}" menu} is equivalent to
 @code{bind key function menu}, except that for the latter form
-@command{nano} checks the availability of the @code{function}
+@command{mano} checks the availability of the @code{function}
 in the given @code{menu} at startup time (and reports an error if
-it does not exist there), whereas for the first form @command{nano}
+it does not exist there), whereas for the first form @command{mano}
 checks at execution time that the @code{function} exists but not
 whether it makes any sense in the current menu. The user has to take
 care that a function name between braces (or any sequence of them)
@@ -1747,7 +1745,7 @@ Scrolls the viewport up one row (meaning that the text slides down)
 while keeping the cursor in the same text position, if possible.
 (This function is bound by default to @kbd{M-Up}.
 If @kbd{Alt+Up} does nothing on your Linux console, see the FAQ:
-@url{https://nano-editor.org/dist/latest/faq.html#4.1}.)
+section 4.1 of the included FAQ.)
 
 @item scrolldown
 Scrolls the viewport down one row (meaning that the text slides up)
@@ -1914,7 +1912,7 @@ When writing a file, creates a backup of the current file.
 
 @item discardbuffer
 Discards the current buffer without saving (when in the Write Out menu).
-When it was the last buffer, then @command{nano} exits with error status 2.
+When it was the last buffer, then @command{mano} exits with error status 2.
 
 @item browser
 Starts the file browser (in the Read File and Write Out menus),
@@ -2041,44 +2039,44 @@ it means all menus where the specified @code{key} exists.
 @node Pico compatibility
 @chapter Pico compatibility
 
-@command{nano} emulates Pico quite closely, but there
+@command{mano} emulates Pico quite closely, but there
 are some differences between the two editors:
 
 @table @code
 
 @item Hard-Wrapping
-Unlike Pico, @command{nano} does not automatically hard-wrap the current
+Unlike Pico, @command{mano} does not automatically hard-wrap the current
 line when it becomes overlong during typing.  This hard-wrapping can be
 switched on with the @option{--breaklonglines} option.  With that option,
-@command{nano} by default breaks lines at screen width minus eight columns,
+@command{mano} by default breaks lines at screen width minus eight columns,
 whereas Pico does it at screen width minus six columns. You can make
-@command{nano} do as Pico by using @option{--fill=-6}.
+@command{mano} do as Pico by using @option{--fill=-6}.
 
 @item Scrolling
-By default, @command{nano} scrolls just one line (instead of half
+By default, @command{mano} scrolls just one line (instead of half
 a screen) when the cursor is moved to a line that is just out of view.
-And when paging up or down, @command{nano} keeps the cursor in the same
+And when paging up or down, @command{mano} keeps the cursor in the same
 screen position as much as possible, instead of always placing it on the
 first line of the viewport.  The Pico-like behavior can be obtained
 with the @option{--jumpyscrolling} option.
 
 @item Edit Area
 Pico never uses the line directly below the title bar, leaving it always
-blank.  @command{nano} includes this line in the editing area, in order
+blank.  @command{mano} includes this line in the editing area, in order
 to not waste space, and because in this way it is slightly clearer where
 the text starts.  If you are accustomed to this line being empty, you can
 get it back with the @option{--emptyline} option.
 
 @item Interactive Replace
 Instead of allowing you to replace either just one occurrence of a search
-string or all of them, @command{nano}'s replace function is interactive:
+string or all of them, @command{mano}'s replace function is interactive:
 it pauses at each found search string and asks whether to replace this
 instance.  You can then choose Yes, or No (skip this one), or All (don't
 ask any more), or Cancel (stop with replacing).
 
 @item Search and Replace History
 When the option @option{-H} or @option{--historylog} is given (or set in
-a nanorc file), text entered as search or replace strings is stored.
+a manorc file), text entered as search or replace strings is stored.
 These strings can be accessed with the up/down arrow keys at their
 respective prompts, or you can
 type the first few characters and then use @kbd{Tab} to cycle through the
@@ -2086,7 +2084,7 @@ matching strings.  A retrieved string can subsequently be edited.
 
 @item Position History
 When the option @option{-P} or @option{--positionlog} is given (or set in
-a nanorc file), @command{nano} will store the position of the cursor
+a manorc file), @command{mano} will store the position of the cursor
 when you close a file, and will place the cursor in that position
 again when you later reopen the file.
 
@@ -2106,19 +2104,19 @@ marking key (@kbd{^^}) can not just be written out to a new (or existing) file,
 it can also be appended or prepended to an existing file.
 
 @item Reading Text from a Command
-When using the Read-File key (@kbd{^R}), @command{nano} can not just read a file,
+When using the Read-File key (@kbd{^R}), @command{mano} can not just read a file,
 it can also read the output of a command to be run (@kbd{^X}).
 
 @item Reading from Working Directory
 By default, Pico reads files from the user's home directory (when
 using @kbd{^R}), but it writes files to the current working directory
-(when using @kbd{^O}).  @command{nano} makes this symmetrical: always reading
+(when using @kbd{^O}).  @command{mano} makes this symmetrical: always reading
 from and writing to the current working directory --- the directory
-that @command{nano} was started in.
+that @command{mano} was started in.
 
 @item File Browser
-In the file browser, @command{nano} does not implement the Add, Copy,
-Rename, and Delete commands that Pico provides.  In @command{nano} the
+In the file browser, @command{mano} does not implement the Add, Copy,
+Rename, and Delete commands that Pico provides.  In @command{mano} the
 browser is just a file browser, not a file manager.
 
 @item Toggles
@@ -2134,13 +2132,13 @@ Or see the list at the end of the main internal help text (@kbd{^G}) instead.
 @node Building and its options
 @chapter Building and its options
 
-Building @command{nano} from source is straightforward if you are
+Building @command{mano} from source is straightforward if you are
 familiar with compiling programs with autoconf support:
 
 @blankline
 @example
-  tar -xf nano-x.y.tar.gz
-  cd nano-x.y
+  tar -xf mano-x.y.tar.gz
+  cd mano-x.y
   ./configure
   make
   make install
@@ -2205,13 +2203,13 @@ Exclude support for opening multiple files at a time and switching
 between them.  This also eliminates the @option{-F} command-line option,
 which causes a file to be read into a separate buffer by default.
 
-@item --disable-nanorc
-Exclude support for reading the nanorc files at startup.  With such
+@item --disable-manorc
+Exclude support for reading the manorc files at startup.  With such
 support, you can store custom settings in a system-wide and a per-user
-nanorc file rather than having to pass command-line options to get
-the desired behavior.  @xref{Nanorc files} for more info.
+manorc file rather than having to pass command-line options to get
+the desired behavior.  @xref{Manorc files} for more info.
 Disabling this also eliminates the @option{-I} command-line option,
-which inhibits the reading of nanorc files.
+which inhibits the reading of manorc files.
 
 @item --disable-operatingdir
 Exclude the code for setting an operating directory.  This also eliminates
@@ -2222,7 +2220,7 @@ Exclude the code for spell checking.  This also eliminates the @option{-s}
 command-line option, which allows specifying an alternate spell checker.
 
 @item --disable-tabcomp
-Exclude tab completion (when nano asks for a filename or search string
+Exclude tab completion (when mano asks for a filename or search string
 or replace string or command to execute).
 
 @item --disable-wordcomp
@@ -2243,11 +2241,11 @@ also when using the enabling counterpart of the above options together with
 
 @item --enable-debug
 Include some code for runtime debugging output.  This can get messy, so
-chances are you only want this feature when you're working on the nano source.
+chances are you only want this feature when you're working on the mano source.
 
 @item --disable-nls
 Exclude Native Language support.  This disables the use of any
-available GNU @command{nano} translations.
+available @command{mano} translations.
 
 @item --enable-utf8
 Include support for handling and displaying Unicode files.
@@ -2260,7 +2258,7 @@ You can use this or the previous option to override that detection.
 
 @item --enable-altrcname=@var{name}
 Use the file with the given @var{name} (in the user's home directory)
-as nano's settings file, instead of the default @code{.nanorc}.
+as mano's settings file, instead of the default @code{.manorc}.
 
 @end table
 

@@ -1,9 +1,9 @@
 
-          GNU nano -- a simple editor, inspired by Pico
+          Mano -- a simple editor, inspired by Pico
 
 Purpose
 
-    Nano is a small and simple text editor for use on the terminal.
+    Mano is a small and simple text editor for use on the terminal.
     It copied the interface and key bindings of the Pico editor but
     added several missing features: undo/redo, syntax highlighting,
     line numbers, softwrapping, multiple buffers, selecting text by
@@ -12,20 +12,20 @@ Purpose
 
 Appearance
 
-    In rough ASCII graphics, this is what nano's screen looks like:
+    In rough ASCII graphics, this is what mano's screen looks like:
 
    ____________________________________________________________________
-  |  GNU nano 9.3                  filename                  Modified  |
+  |  Mano 9.3                  filename                  Modified  |
    --------------------------------------------------------------------
   | This is the text window, displaying the contents of a 'buffer',    |
   | the contents of the file you are editing.                          |
   |                                                                    |
-  | The top row of the screen is the 'title bar'; it shows nano's      |
+  | The top row of the screen is the 'title bar'; it shows mano's      |
   | version, the name of the file, and whether you modified it.        |
   | The two bottom rows display the most important shortcuts; in       |
   | those lines ^ means Ctrl.  The third row from the bottom shows     |
   | some feedback message, or gets replaced with a prompt bar when     |
-  | you tell nano to do something that requires extra input.           |
+  | you tell mano to do something that requires extra input.           |
   |                                                                    |
    --------------------------------------------------------------------
   |                       [ Some status message ]                      |
@@ -52,14 +52,15 @@ Origin
     Nowadays, nano wants to be a generally useful editor with sensible
     defaults (linewise scrolling, no automatic line breaking).
 
-    The nano editor is an official GNU package.  For more information
-    on GNU and the Free Software Foundation, see https://www.gnu.org/.
+    This repository is an independently maintained fork of GNU nano.
+    The original GNU nano project history and attribution are retained.
+    This fork is not maintained or released by the upstream GNU project.
 
 License
 
-    Nano's code and documentation are covered by the GPL version 3 or
+    Mano's code and documentation are covered by the GPL version 3 or
     (at your option) any later version, except for two functions that
-    were copied from busybox which are under a BSD license.  Nano's
+    were copied from busybox which are under a BSD license.  Mano's
     documentation is additionally covered by the GNU Free Documentation
     License version 1.2 or (at your option) any later version.  See the
     files COPYING and COPYING.DOC for the full text of these licenses.
@@ -68,12 +69,12 @@ License
     year range (such as 1999-2011), it is a shorthand for a list of
     all the years in that interval.
 
-How to compile and install nano
+How to compile and install mano
 
-    Download the latest nano source tarball, and then:
+    Download the latest mano source tarball, and then:
 
-        tar -xvf nano-x.y.tar.gz
-        cd nano-x.y
+        tar -xvf mano-x.y.tar.gz
+        cd mano-x.y
         ./configure
         make
         make install
@@ -82,43 +83,18 @@ How to compile and install nano
     to succeed -- get them from libncurses-dev (Debian) or ncurses-devel
     (Fedora) or a similarly named package.  Use --prefix with ./configure
     to override the default installation directory of /usr/local.  And
-    use --sysconfdir=/etc when you want your self-compiled nano to read
-    the /etc/nanorc file.
+    use --sysconfdir=/etc when you want your self-compiled mano to read
+    the /etc/manorc file.
 
-    After installation you may want to copy the doc/sample.nanorc file
-    to your home directory, rename it to ".nanorc", and then edit it
+    After installation you may want to copy the doc/sample.manorc file
+    to your home directory, rename it to ".manorc", and then edit it
     according to your taste.
 
-Web Page
+Project repository and support
 
-    https://nano-editor.org/
+    https://github.com/Sumon-Kayal/mano
+    https://github.com/Sumon-Kayal/mano/issues
 
-Mailing Lists
-
-    There are three nano-related mailing-lists.
-
-    * <info-nano@gnu.org> is a very low traffic list used to announce
-      new nano versions or other important info about the project.
-
-    * <help-nano@gnu.org> is for those seeking to get help without
-      wanting to hear about the technical details of its development.
-
-    * <nano-devel@gnu.org> is the list used by the people that make nano
-      and a general development discussion list, with moderate traffic.
-
-    To subscribe, send email to <name>-request@gnu.org with a subject
-    of "subscribe", where <name> is the list you want to subscribe to.
-
-    The archives of the development and help mailing lists are here:
-
-        https://lists.gnu.org/archive/html/nano-devel/
-        https://lists.gnu.org/archive/html/help-nano/
-
-Bug Reports
-
-    If you find a bug, please file a detailed description of the problem
-    on nano's issue tracker: https://savannah.gnu.org/bugs/?group=nano
-    (you will need an account to be able to do so), or send an email
-    to the nano-devel list (no need to subscribe, but mention it if
-    you want to be CC'ed on an answer).
-
+    Releases are built by the repository's Mano Release workflow.
+    Translations are maintained manually in po/ using MTL and reviewed
+    locally. No upstream translation download or synchronization is used.

@@ -206,7 +206,7 @@ bool have_statedir(void)
 	get_homedir();
 
 	if (homedir) {
-		statedir = concatenate(homedir, "/.nano/");
+		statedir = concatenate(homedir, "/.mano/");
 
 		if (stat(statedir, &dirinfo) == 0 && S_ISDIR(dirinfo.st_mode)) {
 			registername = concatenate(statedir, POSITION_HISTORY);
@@ -221,9 +221,9 @@ bool have_statedir(void)
 		return FALSE;
 
 	if (xdgdatadir)
-		statedir = concatenate(xdgdatadir, "/nano/");
+		statedir = concatenate(xdgdatadir, "/mano/");
 	else
-		statedir = concatenate(homedir, "/.local/share/nano/");
+		statedir = concatenate(homedir, "/.local/share/mano/");
 
 	if (stat(statedir, &dirinfo) < 0) {
 		if (xdgdatadir == NULL) {

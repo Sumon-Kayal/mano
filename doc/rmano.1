@@ -16,20 +16,20 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH RNANO 1 "October 2026" "GNU nano 9.3"
+.TH RMANO 1 "October 2026" "Mano 9.3-mano"
 
 .SH NAME
-rnano \- a restricted nano
+rmano \- a restricted mano
 
 .SH SYNOPSIS
-.B rnano
+.B rmano
 .RI [ options "] [[\fB+" line [\fB, column "]] " file ]...
 
 .SH DESCRIPTION
-\fBrnano\fR runs the \fBnano\fR editor in restricted mode.  This allows
+\fBrmano\fR runs the \fBmano\fR editor in restricted mode.  This allows
 editing only the \fIfile\fR (or files) specified on the command line.
 .sp
-In restricted mode, \fBnano\fR will:
+In restricted mode, \fBmano\fR will:
 .RS 4
 .IP \[bu] 2
 not make backups;
@@ -49,7 +49,7 @@ not allow inserting another file or opening a new buffer;
 not allow appending or prepending to any file.
 .RE
 .sp
-As an exception, before the specified file or files, the \fInanorc\fR files
+As an exception, before the specified file or files, the \fImanorc\fR files
 are read, to allow customization.  If customization should not be allowed,
 use option \fB\-I\fR (\fB\-\-ignorercfiles\fR) as well.
 .sp
@@ -64,14 +64,14 @@ option \fB\-o\fR (\fB\-\-operatingdir\fR).
 .BR \-h ", " \-\-help
 Show the available command-line options and exit.
 .P
-For all existing options, see the \fBnano\fR(1) man page.
+For all existing options, see the \fBmano\fR(1) man page.
 
 .SH BUGS
 Please report bugs via
-.IR https://savannah.gnu.org/bugs/?group=nano .
+.IR https://github.com/Sumon-Kayal/mano/issues .
 
 .SH HOMEPAGE
-.I https://nano-editor.org/
+.I https://github.com/Sumon-Kayal/mano
 
 .SH SEE ALSO
-.BR nano (1)
+.BR mano (1)

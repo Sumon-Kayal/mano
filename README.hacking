@@ -1,14 +1,14 @@
-INSTRUCTIONS FOR COMPILING AND INSTALLING NANO FROM GIT
+INSTRUCTIONS FOR COMPILING AND INSTALLING MANO FROM GIT
 =======================================================
 
-The latest changes and fixes for GNU nano are available via git, but
+The latest changes and fixes for this independent fork of GNU nano are available via git, but
 building this needs a bit more care than the official tarballs.
 
 
 Prerequisites
 -------------
 
-To successfully compile GNU nano from git, you'll need the following:
+To successfully compile Mano from git, you'll need the following:
 
     autoconf    (version >= 2.69)
     automake    (version >= 1.14)
@@ -16,6 +16,7 @@ To successfully compile GNU nano from git, you'll need the following:
     gcc         (version >= 5.0)
     gettext     (version >= 0.21)
     git         (version >= 2.7.4)
+    gnulib      (local distribution package)
     groff       (version >= 1.12)
     make        (any version)
     pkg-config  (version >= 0.22)
@@ -25,25 +26,25 @@ You will also need to have the header files for ncurses installed,
 from libncurses-dev on Debian, ncurses-devel on Fedora, or similar.
 
 These should all be available in your distro's package manager or
-software center, or otherwise on any GNU mirror.
+software center. Bootstrapping does not fetch upstream source.
 
 
 Clone the source
 ----------------
 
-To obtain the current nano development branch (called 'master'), use the
+To obtain the current mano development branch (called 'master'), use the
 following command.  It will create in your current working directory a
-subdirectory called 'nano' containing a copy of all of the files:
+subdirectory called 'mano' containing a copy of all of the files:
 
-    $ git clone git://git.git.savannah.gnu.org/nano.git
+    $ git clone https://github.com/Sumon-Kayal/mano.git
 
 
 Generate the configure script
 -----------------------------
 
-Once you have the sources in the "nano" directory,
+Once you have the sources in the "mano" directory,
 
-    $ cd nano
+    $ cd mano
     $ ./autogen.sh
 
 This will set up a configure script and a Makefile.in file.
@@ -52,19 +53,19 @@ This will set up a configure script and a Makefile.in file.
 Configure your build
 --------------------
 
-To configure your build, run the configure script from the nano source
+To configure your build, run the configure script from the mano source
 directory:
 
     $ ./configure [--add-options-here]
 
-Use --sysconfdir=/etc when you want your self-compiled nano to read
-/etc/nanorc instead of /usr/local/etc/nanorc.
+Use --sysconfdir=/etc when you want your self-compiled mano to read
+/etc/manorc instead of /usr/local/etc/manorc.
 
 
 Build and install
 -----------------
 
-From the nano source directory, build the code with:
+From the mano source directory, build the code with:
 
     $ make
 
@@ -72,7 +73,7 @@ Then, once it's done compiling, run:
 
     $ make install
 
-which should copy various files (i.e. the nano executable, the info and
+which should copy various files (i.e. the mano executable, the info and
 man pages, and syntax highlighting pattern files) to their appropriate
 directories.
 
@@ -83,8 +84,7 @@ you'll need to run that "make install" command with root privileges.
 Problems?
 ---------
 
-Please submit any bugs you find in the code in git via the bug tracker
-on Savannah (https://savannah.gnu.org/bugs/?group=nano).
+Report bugs in this fork at https://github.com/Sumon-Kayal/mano/issues.
 
 
 Contributing something
@@ -103,22 +103,17 @@ with your Sign-off:
 In the commit message (after the one-line summary) give a rationale
 for the change.  With your Signed-off-by you declare that the code is
 yours, or that you are free to reuse it, and that you submit it under
-the license that covers nano.  Then create a patch (or patches):
+the license that covers mano.  Push your branch to your own repository and open a pull request here.
 
-    $ git format-patch master
-
-Send that patch (or patches) to <nano-devel@gnu.org>, as an attachment
-or with git send-email.
-
-To keep most lines of nano's source code within a width of 80 characters,
-a tab size of four should be used.  So in your nanorc file you may want
+To keep most lines of mano's source code within a width of 80 characters,
+a tab size of four should be used.  So in your manorc file you may want
 to include 'set tabsize 4', or you could use -T4 on the command line.
 To make git display things as intended, you can do:
 
     $ git config --local core.pager "less -x1,5"
 
-To see all types that are used in nano's source code colorized as types,
-you can add these lines to your ~/.nanorc:
+To see all types that are used in mano's source code colorized as types,
+you can add these lines to your ~/.manorc:
 
     extendsyntax c color green "\<struct (dirent|option|passwd)\>"
     extendsyntax c color green "\<struct (sigaction|stat|termios)\>"

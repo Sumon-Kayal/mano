@@ -12,6 +12,6 @@ ACLOCAL_AMFLAGS = -I m4
 
 showinfo:
 	@ echo
-	@ echo "  The global nanorc file is: @sysconfdir@/nanorc"
+	@ echo "  The global manorc file is: @sysconfdir@/manorc"
 	@ echo "  Syntaxes get installed in: @PKGDATADIR@/"
 	@ echo

@@ -1,0 +1,14 @@
+# Manual translations
+
+Translations are maintained in this repository using MTL and manual review.
+No Translation Project downloads or upstream synchronization are used.
+
+- Use the local mano.pot template and edit the corresponding locale's .po file.
+- Preserve existing translator credits and copyright notices.
+- For a new language, add its locale to LINGUAS.
+- Validate with `msgfmt --check --check-format -o /dev/null po/<locale>.po` from the repository root (replace <locale> with the locale name).
+- Submit changes through a pull request in this repository.
+
+After configuring and building, `make -C po update-po` updates catalogs from local sources; review the resulting changes before committing.
+
+Report translation issues at https://github.com/Sumon-Kayal/mano/issues.

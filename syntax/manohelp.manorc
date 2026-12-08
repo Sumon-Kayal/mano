@@ -1,7 +1,7 @@
-## This is meant for highlighting key combos in a nano help text.
+## This is meant for highlighting key combos in a mano help text.
 
 # It should not apply to any normal file, so no fileregex.
-syntax nanohelp
+syntax manohelp
 
 # Key combos:
 color cyan "\^[]/4-8@[:upper:]\^_`◂▸▴▾-]|[◂▸▴▾]|\<(M|S[Hh]-[Mm])-[^")”»“」]|\<F([1-9]|1[0-9]|2[0-4])"

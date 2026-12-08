@@ -16,32 +16,32 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH NANORC 5 "October 2026" "GNU nano 9.3"
+.TH MANORC 5 "October 2026" "Mano 9.3-mano"
 
 .SH NAME
-nanorc \- GNU nano's configuration file
+manorc \- Mano's configuration file
 
 .SH DESCRIPTION
-The \fInanorc\fR files contain the default settings for \fBnano\fR,
+The \fImanorc\fR files contain the default settings for \fBmano\fR,
 a small and friendly text editor.  During startup, if \fB\-\-\%rcfile\fR
-is not given, \fBnano\fR reads two files: first the system-wide settings,
-from \fI/etc/\:nanorc\fR (the exact path might be different on your system),
-and then the user-specific settings, either from \fI\[ti]/.nanorc\fR or from
-\fI\%$XDG_CONFIG_HOME/\:nano/\:nanorc\fR or from \fI\[ti]\%/.config/\:nano/\:nanorc\fR,
+is not given, \fBmano\fR reads two files: first the system-wide settings,
+from \fI/etc/\:manorc\fR (the exact path might be different on your system),
+and then the user-specific settings, either from \fI\[ti]/.manorc\fR or from
+\fI\%$XDG_CONFIG_HOME/\:mano/\:manorc\fR or from \fI\[ti]\%/.config/\:mano/\:manorc\fR,
 whichever is encountered first.  If \fB\-\-\%rcfile\fR is given,
-\fBnano\fR reads just the specified settings file.
+\fBmano\fR reads just the specified settings file.
 
 .SH NOTICES
 Since version 9.0, all lines are scrolled horizontally together
 (when the cursor approaches the edge), by just the amount needed,
 instead of scrolling only the current line by a large step.
 If you prefer the old behavior, you can use \fB\-\-\%solo\fR on the
-command line or \fBset \%solosidescroll\fR in your \fInanorc\fR.
+command line or \fBset \%solosidescroll\fR in your \fImanorc\fR.
 .sp
 Also since version 9.0, keystrokes \fBM\-<\fR and \fBM\->\fR have
 been reassigned to the \fB\%scrollleft\fR and \fB\%scrollright\fR functions.
 If you want those keystrokes to do what they did before version 9.0,
-add these two lines at the end of your \fInanorc\fR file:
+add these two lines at the end of your \fImanorc\fR file:
 .sp
 .RS 4
 .B bind M\-< prevbuf main
@@ -53,7 +53,7 @@ Since version 8.0, to be newcomer friendly, \fB^F\fR starts a forward search,
 \fB^B\fR starts a backward search, \fBM\-F\fR searches the next occurrence
 forward, and \fBM\-B\fR searches the next occurrence backward.  If you want
 those keystrokes to do what they did before version 8.0, add the following
-four lines at the end of your \fInanorc\fR file:
+four lines at the end of your \fImanorc\fR file:
 .sp
 .RS 4
 .B bind ^F forward main
@@ -68,17 +68,17 @@ four lines at the end of your \fInanorc\fR file:
 
 .SH OPTIONS
 The configuration file accepts a series of \fBset\fR and \fB\%unset\fR
-commands, which can be used to configure \fBnano\fR on startup without using
+commands, which can be used to configure \fBmano\fR on startup without using
 command-line options.  Additionally, there are some commands to define
 syntax highlighting and to rebind keys \[em] see the two separate sections
-on those.  \fBnano\fR reads one command per line.
+on those.  \fBmano\fR reads one command per line.
 All commands and keywords should be written in lowercase.
 .sp
-Options in \fInanorc\fR files take precedence over \fBnano\fR's defaults, and
-command-line options override \fInanorc\fR settings.  Also, options that
+Options in \fImanorc\fR files take precedence over \fBmano\fR's defaults, and
+command-line options override \fImanorc\fR settings.  Also, options that
 do not take an argument are unset by default.  So using the \fB\%unset\fR
 command is only needed when wanting to override a setting of the system's
-\fInanorc\fR file in your own \fInanorc\fR.  Options that take an
+\fImanorc\fR file in your own \fImanorc\fR.  Options that take an
 argument cannot be unset.
 .sp
 Quotes inside the \fI\%characters\fR  parameters below should not be escaped.
@@ -255,7 +255,7 @@ Furthermore, \fB^A\fR sets the mark, \fB^B\fR searches backward,
 \fB^P\fR shows the position, \fB^T\fR goes to a line,
 \fB^W\fR writes out a file, and \fB^E\fR executes a command.
 When used, this option must be put near the beginning of
-your \fInanorc\fR file, before any \fBbind\fR command.
+your \fImanorc\fR file, before any \fBbind\fR command.
 (Note that this overrides option \fB\%preserve\fR.)
 .TP
 .B set mouse
@@ -291,7 +291,7 @@ Use this color combination for line numbers.
 See \fBset \%titlecolor\fR for more details.
 .TP
 .B set operatingdir \fIdirectory\fR
-At startup, make \fBnano\fR change to the given \fI\%directory\fR, and allow
+At startup, make \fBmano\fR change to the given \fI\%directory\fR, and allow
 reading and writing files only in this directory and its subdirectories.
 .TP
 .B set positionlog
@@ -333,7 +333,7 @@ to translate them.  (If you need this option to get some keys to work
 properly, it means that the \fI\%terminfo\fR terminal description that is used
 does not fully match the actual behavior of your terminal.  This can
 happen when you ssh into a BSD machine, for example.)
-Using this option disables \fBnano\fR's mouse support.
+Using this option disables \fBmano\fR's mouse support.
 .TP
 .B set rebinddelete
 Interpret the Delete and Backspace keys differently so that both Backspace
@@ -342,7 +342,7 @@ system either Backspace acts like Delete or Delete acts like Backspace.
 .TP
 .B set regexp
 Do regular-expression searches by default.
-Regular expressions in \fBnano\fR are of the extended type (ERE).
+Regular expressions in \fBmano\fR are of the extended type (ERE).
 .TP
 .B set saveonexit
 Save a changed buffer automatically on exit (\fB^X\fR); don't prompt.
@@ -377,7 +377,7 @@ current line sideways by a large amount, instead of scrolling all visible lines
 sideways by just the amount needed to keep the cursor in view.
 This latter whole-window smooth sideways scrolling is the new default behavior.
 The single-line jerky sideways scrolling enabled by this option was the old
-behavior \[em] the only behavior that \fBnano\fR knew.
+behavior \[em] the only behavior that \fBmano\fR knew.
 .TP
 .B set speller """\fIprogram\fR [\fIargument \fR...]\fB"""
 Use the given \fIprogram\fR to do spell checking and correcting, instead of
@@ -433,7 +433,7 @@ other valid (but unprefixable) color names are:
 \[em] where \fB\%normal\fR means the default foreground or background color.
 On such emulators, the color may also be specified as a three-digit hexadecimal
 number prefixed with \fB#\fR, with the digits representing the amounts of red,
-green, and blue, respectively.  This tells \fBnano\fR to select from the
+green, and blue, respectively.  This tells \fBmano\fR to select from the
 available palette the color that approximates the given values.
 
 Either "\fIfgcolor\fR" or "\fB,\fIbgcolor\fR" may be left out,
@@ -446,7 +446,7 @@ Remove trailing whitespace from wrapped lines when automatic
 hard-wrapping occurs or when text is justified.
 .TP
 .B set unix
-Save a file by default in Unix format.  This overrides \fBnano\fR's
+Save a file by default in Unix format.  This overrides \fBmano\fR's
 default behavior of saving a file in the format that it had.
 (This option has no effect when you also use \fBset \%noconvert\fR.)
 .TP
@@ -482,9 +482,9 @@ is done via regular expressions (see the \fB\%color\fR command below).
 This is inherently imperfect, because regular expressions are not
 powerful enough to fully parse a file.  Nevertheless, regular
 expressions can do a lot and are easy to make, so they are a
-good fit for a small editor like \fBnano\fR.
+good fit for a small editor like \fBmano\fR.
 .sp
-All regular expressions in \fBnano\fR are POSIX extended regular expressions.
+All regular expressions in \fBmano\fR are POSIX extended regular expressions.
 This means that \fB.\fR, \fB?\fR, \fB*\fR, \fB+\fR, \fB^\fR, \fB$\fR, and
 several other characters are special.
 The period \fB.\fR matches any single character,
@@ -498,7 +498,7 @@ It also means that lookahead and lookbehind are not possible.
 A complete explanation can be found in the manual page of GNU grep:
 \fBman grep\fR.
 .sp
-Each regular expression in a \fInanorc\fR file should be wrapped in
+Each regular expression in a \fImanorc\fR file should be wrapped in
 double quotes (\fB""\fR).  Multiple regular expressions can follow
 each other on a line by separating them with blanks.  This means that
 a regular expression cannot contain a double quote followed by a blank.
@@ -515,7 +515,7 @@ All subsequent \fB\%color\fR and other such commands
 are added to this syntax, until a new \fB\%syntax\fR
 command is encountered.
 .sp
-When \fBnano\fR is run, this syntax is automatically
+When \fBmano\fR is run, this syntax is automatically
 activated (for the relevant buffer) if the absolute filename
 matches the extended regular expression \fI\%fileregex\fR.
 Or the syntax can be explicitly activated (for all buffers)
@@ -583,7 +583,7 @@ other valid (but unprefixable) color names are:
 \[em] where \fB\%normal\fR means the default foreground or background color.
 On such emulators, the color may also be specified as a three-digit hexadecimal
 number prefixed with \fB#\fR, with the digits representing the amounts of red,
-green, and blue, respectively.  This tells \fBnano\fR to select from the
+green, and blue, respectively.  This tells \fBmano\fR to select from the
 available palette the color that approximates the given values.
 
 The color pair may be preceded by \fBbold\fR and/or \fB\%italic\fR
@@ -644,9 +644,9 @@ menus where the key exists when \fBall\fR is used).
 .sp
 Note that \fBbind \fIkey\fR \fB"{\fI\%function\fB}"\fR \fI\%menu\fR is equivalent
 to \fBbind \fIkey\fR \fI\%function\fR \fI\%menu\fR, except that for the latter form
-\fBnano\fR checks the availability of the \fI\%function\fR in the given \fI\%menu\fR
+\fBmano\fR checks the availability of the \fI\%function\fR in the given \fI\%menu\fR
 at startup time (and reports an error if it does not exist there), whereas for the
-first form \fBnano\fR checks at execution time that the \fI\%function\fR exists
+first form \fBmano\fR checks at execution time that the \fI\%function\fR exists
 but not whether it makes any sense in the current menu.  The user has to take care
 that a function name between braces (or any sequence of them) is appropriate.
 Strange behavior or even a crash can result when the braced name is unfitting.
@@ -842,9 +842,7 @@ If there is no sufficiently longer line, no scroll is made.
 Scrolls the viewport up one row (meaning that the text slides down)
 while keeping the cursor in the same text position, if possible.
 (This function is bound by default to \fBM\-Up\fR.
-If \fBM\-Up\fR does nothing on your Linux console, see the FAQ:
-.UR https://nano\-editor.org/dist/latest/faq.html#4.1
-.UE .)
+If \fBM\-Up\fR does nothing on your Linux console, see section 4.1 of the included FAQ.)
 .TP
 .B scrolldown
 Scrolls the viewport down one row (meaning that the text slides up)
@@ -1011,7 +1009,7 @@ When writing a file, creates a backup of the current file.
 .TP
 .B discardbuffer
 Discards the current buffer without saving (when in the Write Out menu).
-When it was the last buffer, then \fBnano\fR exits with error status 2.
+When it was the last buffer, then \fBmano\fR exits with error status 2.
 .TP
 .B browser
 Starts the file browser (in the Read File and Write Out menus),
@@ -1132,7 +1130,7 @@ for \fB\%unbind\fR it means all menus where the specified \fIkey\fR exists.
 .RE
 
 .SH EXAMPLES
-To make \fBCtrl+Z\fR suspend nano:
+To make \fBCtrl+Z\fR suspend mano:
 .sp
 .RS
 .B bind ^Z suspend main
@@ -1147,18 +1145,18 @@ To make \fBShift+Alt+C\fR copy the marked region to the system's clipboard:
 
 .SH FILES
 .TP
-.I /etc/nanorc
+.I /etc/manorc
 System-wide configuration file.
 .TP
-.IR \[ti]/.nanorc " or " $XDG_CONFIG_HOME/nano/nanorc " or " \[ti]/.config/nano/nanorc
+.IR \[ti]/.manorc " or " $XDG_CONFIG_HOME/mano/manorc " or " \[ti]/.config/mano/manorc
 Per-user configuration file.
 .TP
-.I /usr/share/nano/*
+.I /usr/share/mano/*
 Syntax definitions for the syntax coloring of common file types
 (and for less common file types in the \fI\%extra/\fR subdirectory).
 
 .SH SEE ALSO
-.BR nano (1)
+.BR mano (1)
 .TP
-.I https://nano\-editor.org/cheatsheet.html
+The included cheatsheet
 An overview of the default key bindings.

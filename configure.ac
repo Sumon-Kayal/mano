@@ -16,8 +16,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see https://www.gnu.org/licenses/.
 
-AC_INIT([GNU nano], [9.3], [nano-devel@gnu.org], [nano])
-AC_CONFIG_SRCDIR([src/nano.c])
+AC_INIT([Mano], [9.3-mano], [https://github.com/Sumon-Kayal/mano/issues], [mano], [https://github.com/Sumon-Kayal/mano])
+AC_CONFIG_SRCDIR([src/mano.c])
 AC_CANONICAL_HOST
 AM_INIT_AUTOMAKE([1.14])
 AM_MAINTAINER_MODE([enable])
@@ -60,7 +60,7 @@ AC_DEFINE_DIR([PKGDATADIR], [pkgdatadir], [Where data are placed to.])
 dnl Whether this is a git repository.
 
 AC_MSG_CHECKING([whether building from git])
-if test -f "$srcdir/roll-a-release.sh" ; then
+if test -e "$srcdir/.git" ; then
 	AC_MSG_RESULT([yes])
 	from_git=yes
 else
@@ -106,18 +106,18 @@ AC_ARG_ENABLE(color,
 AS_HELP_STRING([--disable-color], [Disable color and syntax highlighting]))
 if test "x$enable_tiny" = xyes; then
 	if test "x$enable_color" = xyes; then
-		if test "x$enable_nanorc" != xyes; then
+		if test "x$enable_manorc" != xyes; then
 			AC_MSG_ERROR([
-  ***  --enable-color needs --enable-nanorc to work])
+  ***  --enable-color needs --enable-manorc to work])
 		fi
 	else
 		enable_color=no
 	fi
 fi
-if test "x$enable_nanorc" = xno; then
+if test "x$enable_manorc" = xno; then
 	if test "x$enable_color" = xyes; then
 		AC_MSG_ERROR([
-  ***  --enable-color cannot work with --disable-nanorc])
+  ***  --enable-color cannot work with --disable-manorc])
 	else
 		# Disabling nanorc silently disables color support.
 		enable_color=no
@@ -159,7 +159,7 @@ if test "x$enable_tiny" = xyes; then
 	if test "x$enable_formatter" = xyes; then
 		if test "x$enable_color" != xyes; then
 			AC_MSG_ERROR([
-  ***  --enable-formatter needs both --enable-color and --enable-nanorc to work])
+  ***  --enable-formatter needs both --enable-color and --enable-manorc to work])
 		fi
 	else
 		enable_formatter=no
@@ -168,7 +168,7 @@ fi
 if test "x$enable_color" = xno; then
 	if test "x$enable_formatter" = xyes; then
 		AC_MSG_ERROR([
-  ***  --enable-formatter cannot work with --disable-color nor --disable-nanorc])
+  ***  --enable-formatter cannot work with --disable-color nor --disable-manorc])
 	else
 		enable_formatter=no
 	fi
@@ -230,12 +230,12 @@ if test "x$enable_libmagic" = xyes; then
 	if test "x$enable_tiny" = xyes; then
 		if test "x$enable_color" != xyes; then
 			AC_MSG_ERROR([
-  ***  --enable-libmagic needs both --enable-color and --enable-nanorc to work])
+  ***  --enable-libmagic needs both --enable-color and --enable-manorc to work])
 		fi
 	fi
 	if test "x$enable_color" = xno; then
 		AC_MSG_ERROR([
-  ***  --enable-libmagic cannot work with --disable-color nor --disable-nanorc])
+  ***  --enable-libmagic cannot work with --disable-color nor --disable-manorc])
 	fi
 fi
 
@@ -245,7 +245,7 @@ if test "x$enable_tiny" = xyes; then
 	if test "x$enable_linter" = xyes; then
 		if test "x$enable_color" != xyes; then
 			AC_MSG_ERROR([
-  ***  --enable-linter needs both --enable-color and --enable-nanorc to work])
+  ***  --enable-linter needs both --enable-color and --enable-manorc to work])
 		fi
 	else
 		enable_linter=no
@@ -254,7 +254,7 @@ fi
 if test "x$enable_color" = xno; then
 	if test "x$enable_linter" = xyes; then
 		AC_MSG_ERROR([
-  ***  --enable-linter cannot work with --disable-color nor --disable-nanorc])
+  ***  --enable-linter cannot work with --disable-color nor --disable-manorc])
 	else
 		enable_linter=no
 	fi
@@ -296,15 +296,15 @@ if test "x$enable_multibuffer" != xno; then
 	AC_DEFINE(ENABLE_MULTIBUFFER, 1, [Define this to enable multiple file buffers.])
 fi
 
-AC_ARG_ENABLE(nanorc,
-AS_HELP_STRING([--disable-nanorc], [Disable the use of .nanorc files]))
+AC_ARG_ENABLE(manorc,
+AS_HELP_STRING([--disable-manorc], [Disable the use of .manorc files]))
 if test "x$enable_tiny" = xyes; then
-	if test "x$enable_nanorc" != xyes; then
-		enable_nanorc=no
+	if test "x$enable_manorc" != xyes; then
+		enable_manorc=no
 	fi
 fi
-if test "x$enable_nanorc" != xno; then
-	AC_DEFINE(ENABLE_NANORC, 1, [Define this to enable the use of .nanorc files.])
+if test "x$enable_manorc" != xno; then
+	AC_DEFINE(ENABLE_NANORC, 1, [Define this to enable the use of .manorc files.])
 	nanorc_support=yes
 fi
 
@@ -391,9 +391,9 @@ AC_ARG_ENABLE(utf8, AS_HELP_STRING([--enable-utf8], [Enable UTF-8 support]))
 AC_MSG_RESULT(${enable_utf8:-auto})
 
 AC_ARG_ENABLE(altrcname,
-AS_HELP_STRING([--enable-altrcname], [Specify an alternate rcfile name (default: .nanorc)]),
+AS_HELP_STRING([--enable-altrcname], [Specify an alternate rcfile name (default: .manorc)]),
 [if test x$enableval != no; then
-	AC_DEFINE_UNQUOTED(RCFILE_NAME, "$enableval", [Specify an alternate rcfile name (default: .nanorc).]) rcfilename=$enableval
+	AC_DEFINE_UNQUOTED(RCFILE_NAME, "$enableval", [Specify an alternate rcfile name (default: .manorc).]) rcfilename=$enableval
 fi])
 
 dnl Checks for functions.
@@ -590,7 +590,7 @@ AM_CONDITIONAL(GROFF_HTML, test x$groff_html_support = xyes)
 AC_CONFIG_FILES([
 Makefile
 doc/Makefile
-doc/sample.nanorc
+doc/sample.manorc
 lib/Makefile
 m4/Makefile
 po/Makefile.in

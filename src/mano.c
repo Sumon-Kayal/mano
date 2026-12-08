@@ -329,7 +329,7 @@ void emergency_save(const char *filename)
 
 	if (*filename == '\0') {
 		plainname = nmalloc(28);
-		sprintf(plainname, "nano.%u", getpid());
+		sprintf(plainname, "mano.%u", getpid());
 	} else
 		plainname = copy_of(filename);
 
@@ -489,13 +489,13 @@ void print_opt(const char *shortflag, const char *longflag, const char *descript
 /* Explain how to properly use nano and its command-line options. */
 void usage(void)
 {
-	printf(_("Usage: nano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"));
+	printf(_("Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"));
 #ifndef NANO_TINY
 	/* TRANSLATORS: The next two strings are part of the --help output.
 	 * It's best to keep its lines within 80 characters. */
 	printf(_("To place the cursor on a specific line of a file, put the line number with\n"
 				"a '+' before the filename.  The column number can be added after a comma.\n"));
-	printf(_("When a filename is '-', nano reads data from standard input.\n\n"));
+	printf(_("When a filename is '-', mano reads data from standard input.\n\n"));
 	/* TRANSLATORS: The next three are column headers of the --help output. */
 	print_opt(_("Option"), _("Long option"), N_("Meaning"));
 	/* TRANSLATORS: The next forty or so strings are option descriptions
@@ -523,7 +523,7 @@ void usage(void)
 		print_opt("-H", "--historylog", N_("Save & reload old search/replace strings"));
 #endif
 #ifdef ENABLE_NANORC
-	print_opt("-I", "--ignorercfiles", N_("Don't look at nanorc files"));
+	print_opt("-I", "--ignorercfiles", N_("Don't look at manorc files"));
 #endif
 #ifndef NANO_TINY
 	print_opt(_("-J <number>"), _("--guidestripe=<number>"),
@@ -582,7 +582,7 @@ void usage(void)
 #endif
 #ifdef ENABLE_NANORC
 	print_opt(_("-f <file>"), _("--rcfile=<file>"),
-					N_("Use only this file for configuring nano"));
+					N_("Use only this file for configuring mano"));
 #endif
 #if defined(ENABLE_BROWSER) || defined(ENABLE_HELP)
 	print_opt("-g", "--showcursor", N_("Show cursor in file browser & help text"));
@@ -652,9 +652,9 @@ void usage(void)
 void version(void)
 {
 #ifdef REVISION
-	printf(" GNU nano from git, %s\n", REVISION);
+	printf(" Mano from git, %s\n", REVISION);
 #else
-	printf(_(" GNU nano, version %s\n"), VERSION);
+	printf(_(" Mano, version %s\n"), VERSION);
 #endif
 #ifndef NANO_TINY
 	/* TRANSLATORS: The %s is the year of the latest release. */
@@ -698,7 +698,7 @@ void version(void)
 	printf(" --enable-mouse");
 #endif
 #ifdef ENABLE_NANORC
-	printf(" --enable-nanorc");
+	printf(" --enable-manorc");
 #endif
 #ifdef ENABLE_MULTIBUFFER
 	printf(" --enable-multibuffer");
@@ -756,7 +756,7 @@ void version(void)
 	printf(" --disable-multibuffer");
 #endif
 #ifndef ENABLE_NANORC
-	printf(" --disable-nanorc");
+	printf(" --disable-manorc");
 #endif
 #ifndef ENABLE_OPERATINGDIR
 	printf(" --disable-operatingdir");
@@ -936,7 +936,7 @@ void set_up_signal_handlers(void)
 #endif
 
 #if !defined(NANO_TINY) && !defined(DEBUG)
-	if (getenv("NANO_NOCATCH") == NULL) {
+	if (getenv("MANO_NOCATCH") == NULL) {
 		/* Trap SIGSEGV and SIGABRT to save any changed buffers and reset
 		 * the terminal to a usable state.  Reset these handlers to their
 		 * defaults as soon as their signal fires. */
@@ -974,7 +974,7 @@ void suspend_nano(int signal)
 	printf("\n\n");
 
 	/* Display our helpful message. */
-	printf(_("Use \"fg\" to return to nano.\n"));
+	printf(_("Use \"fg\" to return to mano.\n"));
 	fflush(stdout);
 
 	/* The suspend keystroke must not elicit cursor-position display. */
@@ -2666,7 +2666,7 @@ int main(int argc, char **argv)
 #ifdef ENABLE_HELP
 	if (openfile->filename[0] == '\0' && openfile->totsize == 0 &&
 				openfile->next == openfile && !ISSET(NO_HELP) && NOTREBOUND)
-		statusbar(_("Welcome to nano.  For basic help, type Ctrl+G."));
+		statusbar(_("Welcome to mano.  For basic help, type Ctrl+G."));
 #endif
 
 #ifdef ENABLE_LINENUMBERS
