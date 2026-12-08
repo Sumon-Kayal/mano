@@ -652,6 +652,7 @@ void ensure_firstcolumn_is_aligned(void);
 #endif
 size_t actual_last_column(size_t leftedge, size_t column);
 void edit_redraw(linestruct *old_current, update_type manner);
+bool cat_background_enabled(void);
 void edit_refresh(void);
 void adjust_viewport(update_type manner);
 void full_refresh(void);

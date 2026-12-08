@@ -41,9 +41,11 @@ The following is an illustrative view of the editor in its default full-screen l
 
 The caret (`^`) represents Ctrl. Available shortcuts and the exact layout depend on your terminal size, configuration, and current editing mode. Git builds may display a revision instead of the release version.
 
-### Optional monochrome background
+### Monochrome cat background
 
-[Mano cat background (SVG)](doc/mano-background.svg) is a transparent grayscale vector asset included with the documentation. A terminal emulator that supports image backgrounds may use this asset (or a rasterized copy). Mano itself uses ncurses and does not render SVG images or change terminal backgrounds.
+Mano displays a dim, centered ASCII portrait derived from its [cat artwork (SVG)](doc/mano-background.svg) in empty editing buffers. It scales down to fit the available terminal cells, hides on very small screens, and disappears when the buffer contains text. The portrait is display-only and is never inserted into saved files. This works through ordinary curses text output, including Linux consoles, SSH and Termux, without an image protocol or a graphics library. It is a character-art approximation, not direct SVG rendering.
+
+To disable it for a session, run `MANO_NO_CAT_BACKGROUND=1 mano`. Set the environment variable in your shell configuration to disable it permanently. The original SVG is also installed with the documentation for terminal emulators that support graphical backgrounds.
 
 ## Origin
 

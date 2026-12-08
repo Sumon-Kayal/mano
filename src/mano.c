@@ -2675,6 +2675,7 @@ int main(int argc, char **argv)
 #endif
 
 	we_are_running = TRUE;
+	bool had_cat_background = FALSE;
 
 	while (TRUE) {
 #ifdef ENABLE_LINENUMBERS
@@ -2717,6 +2718,12 @@ int main(int argc, char **argv)
 			set_blankdelay_to_one();
 		}
 #endif
+
+		/* Clear old portrait cells after edits, buffer changes or resizing. */
+		bool show_cat_background = cat_background_enabled();
+		if (had_cat_background || show_cat_background)
+			refresh_needed = TRUE;
+		had_cat_background = show_cat_background;
 
 		if ((refresh_needed && LINES > 1) || (LINES == 1 && lastmessage <= HUSH))
 			edit_refresh();
