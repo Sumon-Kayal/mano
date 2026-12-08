@@ -153,7 +153,7 @@
 <h3 id="3.6">3.6. Tell me more about this multibuffer stuff!</h3>
 <blockquote><p>To use multiple file buffers, you must not have configured mano with <b>--disable-multibuffer</b> nor with <b>--enable-tiny</b> (use <b>mano -V</b> to check the compilation options). Then when you want to insert a file into its own buffer instead of into the current file, just hit <b>Meta-F</b> after typing <b>^R</b>.</p>
   <p>If you want files to be loaded always into their own buffers, use the <b>-F</b> or <b>--newbuffer</b> flag when you invoke mano, or add <b>set newbuffer</b> to your .manorc file. The old multibuffer names are deprecated aliases inherited from GNU nano.</p>
-  <p>You can switch between open buffers with <b>Alt+Left</b> and <b>Alt+Right</b>.</p>
+  <p>You can switch between open buffers with <b>Alt+Left</b> and <b>Alt+Right</b> in supported terminals, or with <b>Alt+,</b> (Meta-comma) and <b>Alt+.</b> (Meta-period), including on Linux virtual consoles.</p>
   <p>When you have more than one buffer open, the help lines will say &quot;<i>Close</i>&quot; instead of &quot;<i>Exit</i>&quot; for the <b>^X</b> shortcut.</p></blockquote>
 <h3 id="3.7">3.7. Tell me more about this verbatim input stuff!</h3>
 <blockquote><p>When you want to insert a literal character into the file you're editing, such as a control character that mano usually treats as a command, first press <b>Meta-V</b> (if you're not at a prompt, you'll get the message &quot;Verbatim Input&quot; on the status bar), then press the key(s) that generate the character you want.</p>

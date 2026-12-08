@@ -83,6 +83,7 @@ directories.
 
 If you're installing into the default install directory (/usr/local),
 you'll need to run that "make install" command with root privileges.
+If you are already in a root shell, use "make install" without sudo.
 
 
 Problems?

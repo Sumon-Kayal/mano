@@ -51,7 +51,29 @@ Mano builds on GNU nano 9.3 as an independent fork, retaining that editing philo
 
 Current source version: **9.3-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums.
+Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tagged releases publish the Ubuntu artifacts automatically.
+
+### Manual platform builds
+
+In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Use the branch selector to choose your source and the platform input to choose `ubuntu`, `debian`, `termux` or `all`.
+
+| Platform | Manual build artifact |
+| --- | --- |
+| Ubuntu (latest runner, x86-64) | Installation and source tar.gz archives |
+| Debian 13 (x86-64) | Installation tar.gz archive |
+| Termux (Android) | Native .deb package for aarch64, arm, x86_64 or i686 |
+
+Ubuntu 24.04 remains a compatibility test for Linux Mint 22. Manual runs upload artifacts and checksums to Actions; they do not publish GitHub releases. The Termux job uses the official Termux package builder with Mano's own generated source archive, not GNU nano's source code. Select the architecture reported by `dpkg --print-architecture` in Termux.
+
+After a successful Termux build, download and extract its Actions artifact, then run the following inside Termux with the actual package filename:
+
+```sh
+sha256sum -c SHA256SUMS
+apt install ./mano_VERSION_ARCH.deb
+mano --version
+```
+
+The Termux package uses the app's standard prefix and does not require root or a Debian proot. Build availability and Android runtime compatibility depend on successful platform tests.
 
 ## Build from source
 
