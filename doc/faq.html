@@ -24,14 +24,14 @@
 </p></blockquote>
 <h3><a href="#2">2. Where to get Mano.</a></h3>
 <blockquote><p>
-  <a href="#2.1">2.1. FTP and WWW sites that carry mano.</a><br>
+  <a href="#2.1">2.1. Where to download Mano.</a><br>
   <a href="#2.2">2.2. RedHat and derivatives (.rpm) packages.</a><br>
   <a href="#2.3">2.3. Debian (.deb) packages.</a><br>
   <a href="#2.4">2.4. By git (for the brave).</a>
 </p></blockquote>
 <h3><a href="#3">3. Installation and Configuration</a></h3>
 <blockquote><p>
-  <a href="#3.1">3.1. How do I install the RPM or DEB package?</a><br>
+  <a href="#3.1">3.1. Are RPM or DEB packages available?</a><br>
   <a href="#3.2">3.2. Compiling from source: WHAT THE HECK DO I DO NOW?</a><br>
   <a href="#3.3">3.3. Why does everything go into /usr/local?</a><br>
   <a href="#3.4">3.4. mano should automatically run strip on the binary when installing it!</a><br>
@@ -55,8 +55,8 @@
 </p></blockquote>
 <h3><a href="#5">5. Internationalization</a></h3>
 <blockquote><p>
-  <a href="#5.1">5.1. There's no translation for my language!</a><br>
-  <a href="#5.2">5.2. I don't like the translation for &lt;x&gt; in my language. How can I fix it?</a><br>
+  <a href="#5.1">5.1. How do I add a translation?</a><br>
+  <a href="#5.2">5.2. How do I correct a translation?</a><br>
   <a href="#5.3">5.3. What is the status of Unicode support?</a>
 </p></blockquote>
 <h3><a href="#6">6. Advocacy and Licensing</a></h3>
@@ -70,9 +70,8 @@
 <blockquote><p>
   <a href="#7.1">7.1. Where can I ask questions or send suggestions?</a><br>
   <a href="#7.2">7.2. How do I submit a bug report or patch?</a><br>
-  <a href="#7.3">7.3. I want to send the development team a big load of cash (or just a thank you).</a><br>
-  <a href="#7.4">7.4. How do I join the development team?</a><br>
-  <a href="#7.5">7.5. Can I have write access to the git tree?</a>
+  <a href="#7.3">7.3. How can I support development?</a><br>
+  <a href="#7.4">7.4. How do I contribute?</a>
 </p></blockquote>
 <hr width="100%">
 
@@ -110,17 +109,17 @@
 <hr width="100%">
 
 <h1 id="3">3. Installation and Configuration</h1>
-<h3 id="3.1">3.1. How do I install the RPM or DEB package?</h3>
-<blockquote><p>It's simple really! As root, type <b>rpm -Uvh mano-x.y-1*.rpm</b> if you have a RedHat-ish system or <b>dpkg -i mano_x.y-1*.deb</b> if you have a Debian-ish system, where <b>x.y</b> is the version number of mano. There are other programs to install packages, and if you wish to use those, knock yourself out.</p></blockquote>
+<h3 id="3.1">3.1. Are RPM or DEB packages available?</h3>
+<blockquote><p>This project does not currently publish RPM or DEB packages. Use the <a href="https://github.com/Sumon-Kayal/mano/releases">release archives</a> or build from source as described below.</p></blockquote>
 <h3 id="3.2">3.2. Compiling from source: WHAT THE HECK DO I DO NOW?</h3>
 <blockquote><p>Okay, take a deep breath, this really isn't hard. Unpack the mano source with a command like:</p>
-  <p class="indented"><b>tar -xvf mano-x.y.tar.gz</b></p>
+  <p class="indented"><b>tar -xzf mano-9.3-mano.tar.gz</b></p>
   <p>Then you need to run <b>configure</b> with any options you might want (if any).</p>
   <p>The average case is this:</p>
-  <p class="indented"><b>cd mano-x.y/</b><br>
-  <b>./configure</b><br>
+  <p class="indented"><b>cd mano-9.3-mano/</b><br>
+  <b>./configure --prefix=/usr/local --sysconfdir=/etc</b><br>
   <b>make</b><br>
-  <b>make install</b>&nbsp;&nbsp; #(as root, of course)</p></blockquote>
+  <b>sudo make install</b></p></blockquote>
 <h3 id="3.3">3.3. Why does everything go into /usr/local?</h3>
 <blockquote><p>Well, that's what the <b>configure</b> script defaults to. If you wish to change this, simply do this:</p>
   <p class="indented"><b>./configure --prefix=/usr</b></p>
@@ -153,14 +152,14 @@
 </blockquote>
 <h3 id="3.6">3.6. Tell me more about this multibuffer stuff!</h3>
 <blockquote><p>To use multiple file buffers, you must not have configured mano with <b>--disable-multibuffer</b> nor with <b>--enable-tiny</b> (use <b>mano -V</b> to check the compilation options). Then when you want to insert a file into its own buffer instead of into the current file, just hit <b>Meta-F</b> after typing <b>^R</b>.</p>
-  <p>If you want files to be loaded always into their own buffers, use the <b>-F</b> or <b>--multibuffer</b> flag when you invoke mano, or add <b>set multibuffer</b> to your .manorc file.  (Since GNU nano 9.2 these options are named <b>--newbuffer</b> and <b>set newbuffer</b>.)</p>
-  <p>You can switch between open buffers with <b>Meta-,</b> and <b>Meta-.</b> (Alt+comma and Alt+period).</p>
+  <p>If you want files to be loaded always into their own buffers, use the <b>-F</b> or <b>--newbuffer</b> flag when you invoke mano, or add <b>set newbuffer</b> to your .manorc file. The old multibuffer names are deprecated aliases inherited from GNU nano.</p>
+  <p>You can switch between open buffers with <b>Alt+Left</b> and <b>Alt+Right</b>.</p>
   <p>When you have more than one buffer open, the help lines will say &quot;<i>Close</i>&quot; instead of &quot;<i>Exit</i>&quot; for the <b>^X</b> shortcut.</p></blockquote>
 <h3 id="3.7">3.7. Tell me more about this verbatim input stuff!</h3>
 <blockquote><p>When you want to insert a literal character into the file you're editing, such as a control character that mano usually treats as a command, first press <b>Meta-V</b> (if you're not at a prompt, you'll get the message &quot;Verbatim Input&quot; on the status bar), then press the key(s) that generate the character you want.</p>
   <p>Alternatively, if Unicode support is enabled (see section <a href="#5.3">5.3</a>), you can press <b>Meta-V</b> and then type a six-digit hexadecimal code (from 000000 to 10FFFF, case-insensitive), and the character with the corresponding value will be inserted. The status bar will change to &quot;Unicode Input: ......&quot; when you do this.</p></blockquote>
 <h3 id="3.8">3.8. How do I make a .manorc file that will be read when I start mano?</h3>
-<blockquote><p>It's not hard at all! Simply copy the <b>sample.manorc</b> from the doc/ directory in the mano source package (or from /usr/doc/mano on your system) to <b>.manorc</b> in your home directory, and then edit it. If you didn't get a sample manorc, the syntax of the file is simple: features are turned on and off by using the words <b>set</b> and <b>unset</b> followed by the long option name of the feature (see <b>man manorc</b> for the full list of options). For example, &quot;set quickblank&quot; or &quot;set smarthome&quot;. Of course, for this to work, your mano must <b>not</b> have been compiled with <b>--disable-manorc</b>.</p></blockquote>
+<blockquote><p>It's not hard at all! Simply copy the <b>sample.manorc</b> from the doc/ directory after running configure to <b>.manorc</b> in your home directory, and then edit it. If you didn't get a sample manorc, the syntax of the file is simple: features are turned on and off by using the words <b>set</b> and <b>unset</b> followed by the long option name of the feature (see <b>man manorc</b> for the full list of options). For example, &quot;set quickblank&quot; or &quot;set smarthome&quot;. Of course, for this to work, your mano must <b>not</b> have been compiled with <b>--disable-manorc</b>.</p></blockquote>
 <h3 id="3.9">3.9. Why does my self-compiled mano not read /etc/manorc?</h3>
 <blockquote><p>By default (see <a href="#3.3">3.3</a>), mano gets installed into /usr/local. This also means that, at startup, mano reads <b>/usr/local/etc/manorc</b> instead of <b>/etc/manorc</b>. You can make a symlink from the former to the latter if you want your self-compiled mano to read the same manorc as the system-installed mano. Or you can simply configure your mano with <b>--sysconfdir=/etc</b>.</p></blockquote>
 <hr width="100%">
@@ -245,6 +244,8 @@
 <blockquote><p>Translations are maintained manually using MTL. Edit the local PO catalogs in <code>po/</code> using <code>mano.pot</code> as the template. Validate changes with <code>msgfmt --check --check-format</code> and submit them to this repository.</p></blockquote>
 <h3 id="5.2">5.2. How do I correct a translation?</h3>
 <blockquote><p>Update the relevant local PO file and submit a pull request. Existing translator attribution is retained.</p></blockquote>
+<h3 id="5.3">5.3. What is the status of Unicode support?</h3>
+<blockquote><p>Mano supports UTF-8 when built with a suitable wide-character curses library and C library. Use <code>mano --version</code> to inspect the build options and a UTF-8 locale when running the editor.</p></blockquote>
 <hr width="100%">
 
 <h1 id="6">6. Advocacy and Licensing</h1>
