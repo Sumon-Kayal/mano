@@ -32,8 +32,8 @@
 #include <unistd.h>
 
 #ifndef RCFILE_NAME
-#define HOME_RC_NAME  ".nanorc"
-#define RCFILE_NAME  "nanorc"
+#define HOME_RC_NAME  ".manorc"
+#define RCFILE_NAME  "manorc"
 #else
 #define HOME_RC_NAME  RCFILE_NAME
 #endif
@@ -1418,8 +1418,8 @@ static void check_vitals_mapped(void)
 				if (first_sc_for(inmenus[v], f->func) == NULL) {
 					jot_error(N_("No key is bound to function '%s' in menu '%s'. "
 								" Exiting.\n"), f->tag, menu_to_name(inmenus[v]));
-					die(_("If needed, use nano with the -I option "
-								"to adjust your nanorc settings.\n"));
+					die(_("If needed, use mano with the -I option "
+								"to adjust your manorc settings.\n"));
 				} else
 					break;
 			}
@@ -1776,7 +1776,7 @@ void do_rcfiles(void)
 	} else {
 		const char *xdgconfdir;
 
-		if (have_nanorc(SYSCONFDIR, "/nanorc"))
+		if (have_nanorc(SYSCONFDIR, "/manorc"))
 			parse_one_nanorc();
 
 		get_homedir();
@@ -1785,8 +1785,8 @@ void do_rcfiles(void)
 		/* Now try to find a nanorc file in the user's home directory or in the
 		 * XDG configuration directories, and process the first one found. */
 		if (have_nanorc(homedir, "/" HOME_RC_NAME) ||
-					have_nanorc(xdgconfdir, "/nano/" RCFILE_NAME) ||
-					have_nanorc(homedir, "/.config/nano/" RCFILE_NAME))
+					have_nanorc(xdgconfdir, "/mano/" RCFILE_NAME) ||
+					have_nanorc(homedir, "/.config/mano/" RCFILE_NAME))
 			parse_one_nanorc();
 		else if (homedir == NULL && xdgconfdir == NULL)
 			jot_error(N_("I can't find my home directory!  Wah!"));

@@ -9,7 +9,7 @@ else
 SOMETHING = "PLAINBUILD \"from tarball\""
 endif
 
-nano.o: revision.h
+mano.o: revision.h
 winio.o: revision.h
 
 # Always run the commands in this rule.  But update the target
@@ -21,8 +21,8 @@ revision.h: FORCE
 			echo "#define $(SOMETHING)" > $@
 FORCE:
 
-bin_PROGRAMS = 	nano
-nano_SOURCES = \
+bin_PROGRAMS = 	mano
+mano_SOURCES = \
 		definitions.h \
 		prototypes.h \
 		browser.c \
@@ -34,7 +34,7 @@ nano_SOURCES = \
 		help.c \
 		history.c \
 		move.c \
-		nano.c \
+		mano.c \
 		prompt.c \
 		rcfile.c \
 		search.c \
@@ -42,10 +42,10 @@ nano_SOURCES = \
 		utils.c \
 		winio.c
 
-nano_LDADD = $(top_builddir)/lib/libgnu.a @LIBINTL@ \
+mano_LDADD = $(top_builddir)/lib/libgnu.a @LIBINTL@ \
 		$(GETRANDOM_LIB) $(CLOCK_TIME_LIB) $(LIBTHREAD)
 
 install-exec-hook:
-	cd $(DESTDIR)$(bindir) && rm -f rmano && $(LN_S) nano rmano
+	cd $(DESTDIR)$(bindir) && rm -f rmano && $(LN_S) mano rmano
 uninstall-hook:
 	cd $(DESTDIR)$(bindir) && rm -f rmano

@@ -1,4 +1,4 @@
-## Sample initialization file for GNU nano.
+## Sample initialization file for Mano.
 ##
 ## For the options that take parameters, the default value is shown.
 ## Other options are unset by default.  To make sure that an option
@@ -84,7 +84,7 @@
 ## Display line numbers to the left (and any anchors in the margin).
 # set linenumbers
 
-## Let other users (of nano or vim) know that you are editing the file
+## Let other users (of mano or vim) know that you are editing the file
 ## they are trying to edit, and the other way around.
 # set locking
 
@@ -205,7 +205,7 @@
 # set zero
 
 
-## Paint the interface elements of nano.  These are examples; there are
+## Paint the interface elements of mano.  These are examples; there are
 ## no colors by default, except for errorcolor and spotlightcolor.
 # set titlecolor bold,white,blue
 # set promptcolor lightwhite,grey
@@ -220,7 +220,7 @@
 # set keycolor cyan
 # set functioncolor green
 
-## In root's .nanorc you might want to use:
+## In root's .manorc you might want to use:
 # set titlecolor bold,white,magenta
 # set promptcolor black,yellow
 # set statuscolor bold,white,magenta
@@ -236,7 +236,7 @@
 
 
 ## === Syntax coloring ===
-## For all details, see 'man nanorc', section SYNTAX HIGHLIGHTING.
+## For all details, see 'man manorc', section SYNTAX HIGHLIGHTING.
 
 ## To include most of the existing syntax definitions, you can do:
 # include @PKGDATADIR@/*.nanorc
@@ -256,9 +256,9 @@
 
 
 ## === Key bindings ===
-## For all details, see 'man nanorc', section REBINDING KEYS.
+## For all details, see 'man manorc', section REBINDING KEYS.
 
-## If you want to suspend nano with one keystroke (instead of with ^T^Z):
+## If you want to suspend mano with one keystroke (instead of with ^T^Z):
 # bind ^Z suspend main
 
 ## The <Ctrl+Delete> keystroke deletes the word to the right of the cursor.

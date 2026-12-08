@@ -1,4 +1,4 @@
-name: Nano Release
+name: Mano Release
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build nano for Ubuntu (x86-64)
+    name: Build mano for Ubuntu (x86-64)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -48,7 +48,7 @@ jobs:
       - name: Run tests and version smoke test
         run: |
           make check
-          ./src/nano --version
+          ./src/mano --version
 
       - name: Package binaries and source
         shell: bash
@@ -58,15 +58,17 @@ jobs:
           stage="$(mktemp -d)"
           trap 'rm -rf "$stage"' EXIT
           make DESTDIR="$stage" install
-          tar -C "$stage" -czf release/nano-linux-x86_64.tar.gz .
+          test -x "$stage/usr/local/bin/mano"
+          test "$(readlink "$stage/usr/local/bin/rmano")" = mano
+          tar -C "$stage" -czf release/mano-linux-x86_64.tar.gz .
           make dist-gzip
-          cp nano-*.tar.gz release/
+          cp mano-*.tar.gz release/
           (cd release && sha256sum -- *.tar.gz > SHA256SUMS)
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: nano-ubuntu-x86_64
+          name: mano-ubuntu-x86_64
           path: release/
           if-no-files-found: error
           retention-days: 7
@@ -82,7 +84,7 @@ jobs:
       - name: Download verified build artifacts
         uses: actions/download-artifact@v4
         with:
-          name: nano-ubuntu-x86_64
+          name: mano-ubuntu-x86_64
           path: release
 
       - name: Verify checksums
