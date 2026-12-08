@@ -54,7 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
 
       - name: Test Gnulib module selection
         run: sh .github/scripts/test-bootstrap.sh
@@ -74,6 +74,7 @@ jobs:
         run: |
           make check
           ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
 
       - name: Package binaries and source
         shell: bash
@@ -114,7 +115,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
 
       - name: Bootstrap, compile and test
         run: |
@@ -124,6 +125,7 @@ jobs:
           make -j"$(nproc)"
           make check
           ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
 
   debian:
     name: Build on Debian 13 (x86-64)
@@ -137,7 +139,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates git build-essential autoconf automake autopoint gettext \
-            pkg-config gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+            pkg-config gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
 
       - name: Check out source
         uses: actions/checkout@v6
@@ -152,6 +154,7 @@ jobs:
           make -j"$(nproc)"
           make check
           ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
 
       - name: Package Debian installation archive
         shell: bash
@@ -190,7 +193,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
 
       - name: Generate Mano source distribution
         run: |
