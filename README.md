@@ -4,6 +4,10 @@ Mano is an independently maintained fork of GNU nano 9.3, a lightweight terminal
 
 Mano retains the familiar Pico-inspired interface and editing features while using its own executable names, configuration, history, translations and release infrastructure. It can coexist with GNU nano without replacing the system's nano installation.
 
+## Purpose
+
+Mano aims to provide a small, straightforward terminal editor with sensible defaults, including linewise scrolling and no automatic hard-wrapping. It preserves the familiar interface and key bindings inherited from GNU nano and Pico while retaining the additional editing conveniences described below.
+
 ## Features
 
 - Familiar keyboard shortcuts and an integrated help viewer.
@@ -11,6 +15,37 @@ Mano retains the familiar Pico-inspired interface and editing features while usi
 - Undo and redo, multiple buffers, and interactive search and replace.
 - UTF-8 support, file browsing and configurable key bindings.
 - Restricted editing mode through `rmano`.
+
+## Appearance
+
+The following is an illustrative view of the editor in its default full-screen layout:
+
+```text
++--------------------------------------------------------------------+
+| Mano 9.3-mano                  filename                   Modified |
++--------------------------------------------------------------------+
+| This is the text window, displaying the contents of a buffer.       |
+|                                                                    |
+| The title bar shows the editor version, the filename, and whether  |
+| the buffer has been modified.                                      |
+|                                                                    |
+| The status bar displays feedback or prompts for additional input.  |
+| The bottom two rows show commonly used keyboard shortcuts.         |
+|                                                                    |
++--------------------------------------------------------------------+
+|                       [ Some status message ]                      |
+| ^G Help       ^O Write Out   ^F Where Is   ^K Cut     ^T Execute    |
+| ^X Exit       ^R Read File   ^\\ Replace    ^U Paste   ^J Justify    |
++--------------------------------------------------------------------+
+```
+
+The caret (`^`) represents Ctrl. Available shortcuts and the exact layout depend on your terminal size, configuration, and current editing mode. Git builds may display a revision instead of the release version.
+
+## Origin
+
+GNU nano was started in 1999 by Chris Allegretta as a freely distributable alternative to Pico, whose distribution terms and missing features posed limitations at the time. Nano retained Pico's approachable interface while adding capabilities such as undo and redo, regular-expression search and replace, syntax highlighting and multiple buffers.
+
+Mano builds on GNU nano 9.3 as an independent fork, retaining that editing philosophy while maintaining its own development, configuration and release infrastructure.
 
 ## Releases
 
@@ -43,7 +78,22 @@ sudo make install
 
 The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories.
 
-For a generated release source archive, extract it and start with `./configure` instead of running the bootstrap. See [README.hacking](README.hacking) for development details.
+### Build from a release source archive
+
+Download the generated source tarball from the Releases page (not GitHub's automatically generated source ZIP or tarball), install the build dependencies above, and run:
+
+```sh
+tar -xzf mano-9.3-mano.tar.gz
+cd mano-9.3-mano
+./configure --prefix=/usr/local --sysconfdir=/etc
+make -j"$(nproc)"
+make check
+sudo make install
+```
+
+Adjust the archive and directory names for the version you download. Use `--prefix` to select another installation directory and `--sysconfdir=/etc` to read the system configuration from `/etc/manorc`.
+
+See [README.hacking](README.hacking) for development details.
 
 ## Usage
 
@@ -82,7 +132,11 @@ Mano is maintained independently. There is no automatic upstream source synchron
 
 Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
 
-Report issues or submit improvements through this repository:
+## Project and bug reports
+
+For bug reports, include the output of `mano --version`, your operating system and terminal, steps to reproduce the problem, and the expected and actual behavior.
+
+Use this repository for support, release announcements and development discussions:
 
 - [Issues](https://github.com/Sumon-Kayal/mano/issues)
 - [Pull requests](https://github.com/Sumon-Kayal/mano/pulls)
@@ -92,4 +146,6 @@ Report issues or submit improvements through this repository:
 
 Mano derives from GNU nano, originally created by Chris Allegretta in 1999. The original contributors, Free Software Foundation copyright notices and project history are preserved. Mano is not an official GNU project.
 
-The code is licensed under GPL-3.0-or-later, with applicable third-party exceptions. The documentation is also available under GFDL-1.2-or-later. See [COPYING](COPYING), [COPYING.DOC](COPYING.DOC), [AUTHORS](AUTHORS) and [THANKS](THANKS) for details.
+The code is licensed under GPL-3.0-or-later, except for two functions inherited from BusyBox under a BSD license and any applicable third-party license notices. The documentation is also available under GFDL-1.2-or-later. See [COPYING](COPYING), [COPYING.DOC](COPYING.DOC), [AUTHORS](AUTHORS) and [THANKS](THANKS) for details.
+
+A copyright year range denotes every year in that interval.
