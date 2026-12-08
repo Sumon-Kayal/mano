@@ -41,6 +41,10 @@ The following is an illustrative view of the editor in its default full-screen l
 
 The caret (`^`) represents Ctrl. Available shortcuts and the exact layout depend on your terminal size, configuration, and current editing mode. Git builds may display a revision instead of the release version.
 
+### Optional monochrome background
+
+[Mano cat background (SVG)](doc/mano-background.svg) is a transparent grayscale vector asset included with the documentation. A terminal emulator that supports image backgrounds may use this asset (or a rasterized copy). Mano itself uses ncurses and does not render SVG images or change terminal backgrounds.
+
 ## Origin
 
 GNU nano was started in 1999 by Chris Allegretta as a freely distributable alternative to Pico, whose distribution terms and missing features posed limitations at the time. Nano retained Pico's approachable interface while adding capabilities such as undo and redo, regular-expression search and replace, syntax highlighting and multiple buffers.

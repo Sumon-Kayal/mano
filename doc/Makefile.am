@@ -1,7 +1,7 @@
 SUBDIRS =
 BUILT_SOURCES =
 
-dist_html_DATA = faq.html cheatsheet.html
+dist_html_DATA = faq.html cheatsheet.html mano-background.svg
 
 dist_man_MANS = mano.1 rmano.1
 html_pages = mano.1.html rmano.1.html
