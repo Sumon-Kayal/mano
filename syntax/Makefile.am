@@ -1,48 +1,48 @@
-pkgdata_DATA =	asm.nanorc \
-		autoconf.nanorc \
-		awk.nanorc \
-		changelog.nanorc \
-		cmake.nanorc \
-		c.nanorc \
-		css.nanorc \
-		default.nanorc \
-		email.nanorc \
-		go.nanorc \
-		groff.nanorc \
-		guile.nanorc \
-		html.nanorc \
-		java.nanorc \
-		javascript.nanorc \
-		json.nanorc \
-		lua.nanorc \
-		makefile.nanorc \
-		man.nanorc \
-		markdown.nanorc \
-		nanohelp.nanorc \
-		nanorc.nanorc \
-		nftables.nanorc \
-		objc.nanorc \
-		ocaml.nanorc \
-		patch.nanorc \
-		perl.nanorc \
-		php.nanorc \
-		po.nanorc \
-		python.nanorc \
-		ruby.nanorc \
-		rust.nanorc \
-		sh.nanorc \
-		sql.nanorc \
-		tcl.nanorc \
-		tex.nanorc \
-		texinfo.nanorc \
-		xml.nanorc \
-		yaml.nanorc
+pkgdata_DATA =	asm.manorc \
+		autoconf.manorc \
+		awk.manorc \
+		changelog.manorc \
+		cmake.manorc \
+		c.manorc \
+		css.manorc \
+		default.manorc \
+		email.manorc \
+		go.manorc \
+		groff.manorc \
+		guile.manorc \
+		html.manorc \
+		java.manorc \
+		javascript.manorc \
+		json.manorc \
+		lua.manorc \
+		makefile.manorc \
+		man.manorc \
+		markdown.manorc \
+		manohelp.manorc \
+		manorc.manorc \
+		nftables.manorc \
+		objc.manorc \
+		ocaml.manorc \
+		patch.manorc \
+		perl.manorc \
+		php.manorc \
+		po.manorc \
+		python.manorc \
+		ruby.manorc \
+		rust.manorc \
+		sh.manorc \
+		sql.manorc \
+		tcl.manorc \
+		tex.manorc \
+		texinfo.manorc \
+		xml.manorc \
+		yaml.manorc
 
 nobase_pkgdata_DATA = \
-		extra/ada.nanorc \
-		extra/fortran.nanorc \
-		extra/haskell.nanorc \
-		extra/povray.nanorc \
-		extra/spec.nanorc
+		extra/ada.manorc \
+		extra/fortran.manorc \
+		extra/haskell.manorc \
+		extra/povray.manorc \
+		extra/spec.manorc
 
 EXTRA_DIST = $(pkgdata_DATA) $(nobase_pkgdata_DATA)

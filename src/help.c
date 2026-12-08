@@ -424,7 +424,7 @@ void show_help(void)
 	spotlighted = FALSE;
 #endif
 #ifdef ENABLE_COLOR
-	syntaxstr = "nanohelp";
+	syntaxstr = "manohelp";
 #endif
 	curs_set(0);
 
