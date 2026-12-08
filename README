@@ -52,8 +52,9 @@ Origin
     Nowadays, nano wants to be a generally useful editor with sensible
     defaults (linewise scrolling, no automatic line breaking).
 
-    The nano editor is an official GNU package.  For more information
-    on GNU and the Free Software Foundation, see https://www.gnu.org/.
+    This repository is an independently maintained fork of GNU nano.
+    The original GNU nano project history and attribution are retained.
+    This fork is not maintained or released by the upstream GNU project.
 
 License
 
@@ -89,36 +90,11 @@ How to compile and install nano
     to your home directory, rename it to ".nanorc", and then edit it
     according to your taste.
 
-Web Page
+Project repository and support
 
-    https://nano-editor.org/
+    https://github.com/Sumon-Kayal/mano
+    https://github.com/Sumon-Kayal/mano/issues
 
-Mailing Lists
-
-    There are three nano-related mailing-lists.
-
-    * <info-nano@gnu.org> is a very low traffic list used to announce
-      new nano versions or other important info about the project.
-
-    * <help-nano@gnu.org> is for those seeking to get help without
-      wanting to hear about the technical details of its development.
-
-    * <nano-devel@gnu.org> is the list used by the people that make nano
-      and a general development discussion list, with moderate traffic.
-
-    To subscribe, send email to <name>-request@gnu.org with a subject
-    of "subscribe", where <name> is the list you want to subscribe to.
-
-    The archives of the development and help mailing lists are here:
-
-        https://lists.gnu.org/archive/html/nano-devel/
-        https://lists.gnu.org/archive/html/help-nano/
-
-Bug Reports
-
-    If you find a bug, please file a detailed description of the problem
-    on nano's issue tracker: https://savannah.gnu.org/bugs/?group=nano
-    (you will need an account to be able to do so), or send an email
-    to the nano-devel list (no need to subscribe, but mention it if
-    you want to be CC'ed on an answer).
-
+    Releases are built by the repository's Nano Release workflow.
+    Translations are maintained manually in po/ using MTL and reviewed
+    locally. No upstream translation download or synchronization is used.
