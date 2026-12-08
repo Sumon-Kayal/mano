@@ -76,7 +76,7 @@ make check
 sudo make install
 ```
 
-The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories.
+The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories. It detects the available Gnulib modules, prefers current names and accepts the legacy `stdarg` and `wchar` names when necessary. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
 
 ### Build from a release source archive
 

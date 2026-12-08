@@ -34,6 +34,9 @@ jobs:
             build-essential autoconf automake autopoint gettext pkg-config \
             gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
 
+      - name: Test Gnulib module selection
+        run: sh .github/scripts/test-bootstrap.sh
+
       - name: Bootstrap without upstream Git synchronization
         shell: bash
         run: |
@@ -73,10 +76,36 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  compatibility:
+    name: Build on Ubuntu 24.04 (Linux Mint 22 base)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install distribution build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+
+      - name: Bootstrap, compile and test
+        run: |
+          set -e
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          ./src/mano --version
+
   publish:
     name: Publish tagged release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, compatibility]
     runs-on: ubuntu-latest
     permissions:
       contents: write

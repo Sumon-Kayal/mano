@@ -37,7 +37,40 @@ if [ ! -f lib/Makefile.am ] || [ ! -f m4/gnulib-comp.m4 ]; then
 		echo "Install Gnulib locally before bootstrapping." >&2
 		exit 1
 	}
-	gnulib-tool --import ${modules}
+	# Discover modules before importing: older distributions use legacy names
+	# for some headers.  Never let gnulib-tool silently skip a required module.
+	available=$(gnulib-tool --list) || {
+		echo "Error: unable to list locally installed Gnulib modules." >&2
+		exit 1
+	}
+	has_module() {
+		printf '%s\n' "$available" | grep -Fxq -- "$1"
+	}
+
+	set --
+	for module in $modules; do
+		if has_module "$module"; then
+			set -- "$@" "$module"
+			continue
+		fi
+		case "$module" in
+			stdarg-h) legacy=stdarg ;;
+			wchar-h) legacy=wchar ;;
+			*) legacy= ;;
+		esac
+		if [ -n "$legacy" ] && has_module "$legacy"; then
+			printf 'Gnulib: using %s instead of %s\n' "$legacy" "$module"
+			set -- "$@" "$legacy"
+		else
+			printf 'Error: required Gnulib module %s is unavailable' "$module" >&2
+			if [ -n "$legacy" ]; then
+				printf ' (also tried %s)' "$legacy" >&2
+			fi
+			printf '. Install a compatible local Gnulib package.\n' >&2
+			exit 1
+		fi
+	done
+	gnulib-tool --import "$@"
 fi
 
 echo "Autoreconf..."
