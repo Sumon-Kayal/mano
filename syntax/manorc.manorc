@@ -1,6 +1,6 @@
-## Syntax highlighting for nanorc files.
+## Syntax highlighting for manorc files.
 
-syntax nanorc "[/.]nanorc(\.in)?$"
+syntax manorc "[/.]manorc(\.in)?$"
 comment "#"
 
 # Everything that does not get recolored is invalid
