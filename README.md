@@ -1,6 +1,6 @@
-# Mano
+# Mano — A Nano Fork
 
-A lightweight, terminal-based text editor and independently maintained fork of GNU nano 9.3.
+Mano is an independently maintained fork of GNU nano 9.3, a lightweight terminal-based text editor.
 
 Mano retains the familiar Pico-inspired interface and editing features while using its own executable names, configuration, history, translations and release infrastructure. It can coexist with GNU nano without replacing the system's nano installation.
 
