@@ -3606,7 +3606,7 @@ void do_credits(void)
 	int crpos = 0, xlpos = 0;
 
 	const char *credits[CREDIT_LEN] = {
-		NULL,                /* "The nano text editor" */
+		NULL,                /* "The mano text editor" */
 		NULL,                /* "version" */
 		VERSION,
 		"",
@@ -3641,7 +3641,7 @@ void do_credits(void)
 		"Richard Kolb II",
 		NULL,                /* "The Free Software Foundation" */
 		"Linus Torvalds",
-		NULL,                /* "the many translators and the TP" */
+		NULL,                /* "the many translators" */
 		NULL,                /* "For ncurses:" */
 		"Thomas Dickey",
 		"Pavel Curtis",
@@ -3650,26 +3650,26 @@ void do_credits(void)
 		NULL,                /* "and anyone else we forgot..." */
 		"",
 		"",
-		NULL,                /* "Thank you for using nano!" */
+		NULL,                /* "Thank you for using mano!" */
 		"",
 		"",
 		"(C) 2026",
 		"Free Software Foundation, Inc.",
 		"",
 		"",
-		"https://nano-editor.org/"
+		"https://github.com/Sumon-Kayal/mano"
 	};
 
 	const char *xlcredits[XLCREDIT_LEN] = {
-		N_("The nano text editor"),
+		N_("The mano text editor"),
 		N_("version"),
 		N_("Brought to you by:"),
 		N_("Special thanks to:"),
 		N_("The Free Software Foundation"),
-		N_("the many translators and the TP"),
+		N_("the many translators"),
 		N_("For ncurses:"),
 		N_("and anyone else we forgot..."),
-		N_("Thank you for using nano!")
+		N_("Thank you for using mano!")
 	};
 
 	if (with_interface || with_help) {

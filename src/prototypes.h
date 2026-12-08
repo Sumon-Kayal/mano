@@ -402,7 +402,7 @@ void do_scroll_left(void);
 void do_scroll_right(void);
 #endif
 
-/* Most functions in nano.c. */
+/* Most functions in mano.c. */
 linestruct *make_new_node(linestruct *prevnode);
 void splice_node(linestruct *afterthis, linestruct *newnode);
 void unlink_node(linestruct *line);
