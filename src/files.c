@@ -1406,11 +1406,23 @@ char *safe_tempfile(FILE **stream)
 	char *extension;
 	int descriptor;
 
-	/* Get the absolute path for the first directory among $TMPDIR
-	 * and P_tmpdir that is writable, otherwise use /tmp/. */
+	/* Prefer a writable TMPDIR, then Android's Termux prefix when
+	 * applicable, followed by P_tmpdir and /tmp/. */
 	if (env_dir)
 		tempdir = check_writable_directory(env_dir);
 
+#ifdef __ANDROID__
+	if (tempdir == NULL) {
+		const char *prefix = getenv("PREFIX");
+		if (prefix && prefix[0] == '/') {
+			char *candidate = concatenate(prefix, "/tmp");
+			tempdir = check_writable_directory(candidate);
+			free(candidate);
+		}
+		if (tempdir == NULL)
+			tempdir = check_writable_directory("/data/data/com.termux/files/usr/tmp");
+	}
+#endif
 	if (tempdir == NULL)
 		tempdir = check_writable_directory(P_tmpdir);
 

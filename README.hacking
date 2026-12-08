@@ -26,7 +26,7 @@ You will also need to have the header files for ncurses installed,
 from libncurses-dev on Debian, ncurses-devel on Fedora, or similar.
 
 These should all be available in your distro's package manager or
-software center. Bootstrapping does not fetch upstream source. The script
+software center. Bootstrapping does not fetch upstream source. When importing Gnulib sources, the script
 checks the local Gnulib module list, accepts legacy stdarg and wchar names
 when needed, and stops before importing if any required module is missing.
 

@@ -57,7 +57,7 @@ Mano builds on GNU nano 9.3 as an independent fork, retaining that editing philo
 
 Current source version: **9.3-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tagged releases publish the Ubuntu artifacts automatically.
+Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tags beginning with `v` (for example, `v9.3-mano`) publish the Ubuntu artifacts automatically.
 
 ### Manual platform builds
 
@@ -79,7 +79,7 @@ apt install ./mano_VERSION_ARCH.deb
 mano --version
 ```
 
-The Termux package uses the app's standard prefix and does not require root or a Debian proot. Build availability and Android runtime compatibility depend on successful platform tests.
+The Termux package uses the app's standard prefix and does not require root or a Debian proot. On Android, temporary files prefer a writable `TMPDIR`, then `PREFIX/tmp` or the standard Termux temporary directory. Build availability and Android runtime compatibility depend on successful platform tests.
 
 ## Build from source
 
@@ -104,7 +104,7 @@ make check
 sudo make install
 ```
 
-The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories. It detects the available Gnulib modules, prefers current names and accepts the legacy `stdarg` and `wchar` names when necessary. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
+The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories. When importing Gnulib sources, it detects the available modules, prefers current names and accepts the legacy `stdarg` and `wchar` names when necessary. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
 
 ### Build from a release source archive
 
