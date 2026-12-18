@@ -24,7 +24,7 @@ The binaries are available in target/release as mano and rmano. Install locally 
 - Undo and redo, multiple buffers, bracket matching and word navigation.
 - Literal and regular expression searching, per-match interactive replacement, go to line and column.
 - UTF-8 file reading, lossless byte-mode fallback for invalid UTF-8, classic Mac CR and consistent CRLF preservation, atomic file replacement, external modification detection, optional non-overwriting backups.
-- Syntax highlighting, manorc includes and a subset of syntax and main-menu key binding directives.
+- Bundled original syntax highlighting, compound colors, manorc includes/extendsyntax and a subset of main-menu key binding directives. POSIX ERE search on Linux/Android with numbered replacement captures.
 - Soft/hard wrapping, paragraph justification, comments, word completion, anchors, direct-edit macros, file browser, filename completion and optional mouse input.
 - Explicit external command execution, linter snapshot, stdout formatter, spelling-list tool and opt-in Ctrl-Z suspension.
 - Optional cursor/search persistence, advisory lock sidecars and best-effort recovery copies; view mode and limited restricted editing through rmano.

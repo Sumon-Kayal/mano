@@ -5,6 +5,7 @@ mod config;
 mod editing;
 mod external;
 mod syntax;
+mod posix;
 mod storage;
 mod state;
 mod ui;

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use crate::{buffer::Buffer,config::Config,editing,external,storage,state,syntax};
+use crate::{buffer::Buffer,config::Config,editing,external,storage,state,syntax,posix};
 use crossterm::{
     cursor::{Hide,MoveTo,Show},
     event::{self,DisableBracketedPaste,EnableBracketedPaste,Event,KeyCode,KeyEvent,KeyEventKind,KeyModifiers,DisableMouseCapture,EnableMouseCapture,MouseEvent,MouseEventKind,MouseButton},
     execute,queue,
-    style::{Attribute,Color,Print,SetAttribute,SetForegroundColor},
+    style::{Attribute,Print,SetAttribute,SetForegroundColor,SetBackgroundColor},
     terminal::{self,Clear,ClearType,EnterAlternateScreen,LeaveAlternateScreen},
 };
-use regex::{Regex,RegexBuilder};
+use regex::RegexBuilder;
 use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},sync::{Arc,atomic::{AtomicBool,Ordering}},time::Duration};
 use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
 use unicode_segmentation::UnicodeSegmentation;
@@ -181,7 +181,7 @@ struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,last_search:String,case:bool,regex:bool,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<KeyEvent>,
-    color_cache:Option<(usize,u64,String,Arc<Vec<Color>>)>,
+    color_cache:Option<(usize,u64,String,Arc<Vec<syntax::Paint>>)>,
 }
 impl App {
     fn b(&self)->&Buffer {&self.buffers[self.active]}
@@ -276,7 +276,7 @@ impl App {
             let line=&item.range;let left=if soft {item.start_col}else{b.left};
             let y=(screen+1) as u16;queue!(out,MoveTo(0,y))?;
             if nums {queue!(out,SetAttribute(Attribute::Dim),Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
-            let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=Color::Reset;
+            let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=syntax::Paint::default();
             let text:String=b.text[line.clone()].iter().collect();
             let mut index=line.start;
             for g in text.graphemes(true) {
@@ -286,9 +286,14 @@ impl App {
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
                 let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end);
-                let color=colors.as_ref().map_or(Color::Reset,|c|c[start]);
-                if selected!=is_selected {queue!(out,SetAttribute(if is_selected{Attribute::Reverse}else{Attribute::NoReverse}))?;selected=is_selected;}
-                if color!=last_color {queue!(out,SetForegroundColor(color))?;last_color=color;}
+                let color=colors.as_ref().map_or(syntax::Paint::default(),|c|c[start]);
+                if color!=last_color || selected!=is_selected {
+                    queue!(out,SetAttribute(Attribute::Reset),SetForegroundColor(color.fg),SetBackgroundColor(color.bg))?;
+                    if color.bold{queue!(out,SetAttribute(Attribute::Bold))?;}
+                    if color.italic{queue!(out,SetAttribute(Attribute::Italic))?;}
+                    if is_selected{queue!(out,SetAttribute(Attribute::Reverse))?;}
+                    last_color=color;selected=is_selected;
+                }
                 queue!(out,Print(s))?;col+=cw;output+=cw;
             }
             queue!(out,SetAttribute(Attribute::Reset))?;
@@ -474,9 +479,12 @@ impl App {
         }
         Ok(())
     }
-    fn pattern(&self,term:&str)->Result<Regex,regex::Error> {
-        let pattern=if self.regex {term.to_owned()}else{regex::escape(term)};
-        RegexBuilder::new(&pattern).case_insensitive(!self.case).build()
+    fn matches(&self,term:&str,text:&str)->Result<Vec<posix::Match>,String>{
+        if self.regex{posix::Pattern::new(term,!self.case)?.matches(text)}
+        else{
+            let re=RegexBuilder::new(&regex::escape(term)).case_insensitive(!self.case).build().map_err(|e|e.to_string())?;
+            Ok(re.find_iter(text).map(|m|posix::Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect())
+        }
     }
     fn find(&mut self,out:&mut Stdout,backward:bool,ask:bool)->io::Result<()> {
         if ask {
@@ -486,9 +494,9 @@ impl App {
             if self.cfg.historylog {if let Err(e)=state::save_search(&self.last_search){self.message(format!("Search history: {e}"));}}
         }
         if self.last_search.is_empty(){self.message("No search text");return Ok(())}
-        let re=match self.pattern(&self.last_search){Ok(r)=>r,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
         let b=self.b();let s=b.string();let byte=b.text[..b.cursor].iter().map(|c|c.len_utf8()).sum::<usize>();
-        let matches:Vec<_>=re.find_iter(&s).map(|m|m.start()).collect();
+        let matches=match self.matches(&self.last_search,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
+        let matches:Vec<_>=matches.into_iter().map(|m|m.range().start).collect();
         let next=if backward {matches.iter().rev().find(|&&p|p<byte).or(matches.last())} else {matches.iter().find(|&&p|p>byte).or(matches.first())};
         if let Some(&p)=next {let n=s[..p].chars().count();self.bmut().move_to(n);self.message("Match found");}
         else {self.message("Not found");}
@@ -501,12 +509,11 @@ impl App {
         if from.is_empty(){return Ok(())}
         let Some(to)=self.prompt(out,"Replace with: ","")? else{return Ok(())};
         if self.b().byte_mode && to.chars().any(|c|c as u32>255){self.message("Replacement outside byte mode");return Ok(())}
-        let re=match self.pattern(&from){Ok(r)=>r,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
         let s=self.b().string();
-        let matches:Vec<_>=re.captures_iter(&s).filter_map(|c|{
-            let m=c.get(0)?;let mut replacement=String::new();
-            if self.regex {c.expand(&to,&mut replacement)}else{replacement=to.clone()}
-            Some((m.start(),m.end(),replacement))
+        let raw=match self.matches(&from,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
+        let matches:Vec<_>=raw.into_iter().map(|m|{
+            let r=m.range();let replacement=if self.regex{m.expand(&s,&to)}else{to.clone()};
+            (r.start,r.end,replacement)
         }).collect();
         if matches.is_empty(){self.message("Not found");return Ok(())}
         let mut accepted=Vec::new();let mut all=false;
@@ -730,7 +737,7 @@ impl App {
                 let indent=if self.cfg.autoindent {let b=self.b();b.text[b.line_start(b.cursor)..b.cursor].iter().take_while(|&&c|c==' '||c=='\t').collect::<String>()}else{String::new()};
                 self.bmut().insert(&format!("\n{indent}"));
             },
-            KeyCode::Tab=>if self.writable(){if self.cfg.tabs_to_spaces{let b=self.b();let n=width(&b.text[b.line_start(b.cursor)..b.cursor],self.cfg.tabsize);let s=" ".repeat(self.cfg.tabsize-n%self.cfg.tabsize);self.bmut().insert(&s);}else{self.bmut().insert("\t");}},
+            KeyCode::Tab=>if self.writable(){if let Some(tab)=self.syntax().and_then(|s|s.tabgives.clone()){self.insert_text(&tab);}else if self.cfg.tabs_to_spaces{let b=self.b();let n=width(&b.text[b.line_start(b.cursor)..b.cursor],self.cfg.tabsize);let s=" ".repeat(self.cfg.tabsize-n%self.cfg.tabsize);self.bmut().insert(&s);}else{self.bmut().insert("\t");}},
             KeyCode::Char(c) if !c.is_control()=>if self.writable(){let mut s=[0;4];self.insert_typed(c.encode_utf8(&mut s));},
             _=>{}
         }

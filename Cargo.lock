@@ -131,6 +131,7 @@ dependencies = [
  "crossterm",
  "fs2",
  "glob",
+ "libc",
  "regex",
  "signal-hook",
  "tempfile",

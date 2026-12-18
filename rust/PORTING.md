@@ -5,7 +5,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 ## Implemented editor functionality
 
 - Editing, undo/redo, multi-buffer support, selection and navigation.
-- Built-in syntax highlighting for Rust, C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML and TOML. Custom manorc syntax, header, comment, foreground color/icolor, multiline start/end expressions, include globbing with cycle/depth checks, and supported main-menu bind/unbind functions.
+- Bundled original syntax definitions (44 files), fallback TOML highlighting, compound foreground/background, bold/italic and RGB colors, header/comment/tabgives, extendsyntax, multiline expressions, include globbing with cycle/depth checks and supported main-menu bindings. Linux and Android use a bounded platform POSIX ERE adapter, with Nano-style numbered replacement captures.
 - Soft-wrap display, hard-wrap while typing, paragraph justification, line comments, word completion and anchors.
 - File browser in filename prompts, filename completion, opt-in mouse selection and scroll, limited direct-edit keyboard macro recording and playback.
 - Interactive replacement with yes/no/all/cancel decisions, literal/regex search, case-sensitive option and opt-in last-search persistence.
@@ -17,9 +17,9 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 
 ## Remaining compatibility work
 
-- Full Nano syntax/configuration parity: background and compound colors, magic/header detection parity, additional directives, multiline regex differences, all syntax data, all menu/shortcut bindings and command-line options.
+- Full Nano syntax/configuration parity: magic detection, additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and command-line options.
 - Terminal-specific ambiguous-width and grapheme positioning parity, advanced visual wrap navigation and paragraph/selection behavior. Rendered clusters use UnicodeWidthStr; terminal/font behavior can still differ.
-- Advanced search modes, full search/replace history, POSIX regex semantics and Nano replacement syntax.
+- Advanced search modes, full search/replace history, platform-specific POSIX regex extensions and complete Nano replacement semantics.
 - Exact Nano browser behavior, multi-choice word completion, advanced mouse handling, macro commands beyond direct edits and anchored edits/undo parity.
 - Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume parity with Nano, emergency recovery for additional signals and failure cases.
 - Interactive spell correction, Nano-style diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.

@@ -171,6 +171,24 @@ def main():
         assert p.read_text(encoding="utf-8") == "recover"
         recovery = list(Path(folder).glob("mano-recovery-*"))
         assert len(recovery) == 1 and recovery[0].read_text(encoding="utf-8") == "!recover"
+        p.write_text("ab xx ab", encoding="utf-8")
+        run_editor(mano, ["--regexp", str(p)], [
+            (b"\x1br", b"Search to replace: "),
+            (b"(a|ab)\r", b"Replace with: "),
+            (b"\\1!\r", b"Replace?"),
+            (b"a\r", b"Replaced 2 matches"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "ab! xx ab!"
+        yaml = Path(folder) / "sample.yaml"
+        yaml.write_text("", encoding="utf-8")
+        run_editor(mano, [str(yaml)], [
+            (b"\t", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert yaml.read_text(encoding="utf-8") == "  "
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

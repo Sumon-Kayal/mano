@@ -30,16 +30,22 @@ pub struct Config {
     pub case: bool,
     pub regex: bool,
     pub syntax_name: Option<String>,
+    pub magic: bool,
     pub syntaxes: Vec<Syntax>,
     pub bindings: HashMap<String,Option<String>>,
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { Self {numbers:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
-        locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,syntaxes:syntax::builtins(),
-        bindings:HashMap::new(),warnings:Vec::new()} }
+        locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
+        bindings:HashMap::new(),warnings:Vec::new()};
+        for (name,text) in syntax::bundled(){
+            let _=cfg.parse_text(Path::new(name),text,&mut HashSet::new(),0);
+        }
+        cfg
+    }
 }
 
 // In nanorc, embedded quote characters are allowed within a quoted regex.
@@ -48,7 +54,7 @@ fn tokens(line:&str)->Vec<String> {
     let mut result=Vec::new();
     let mut rest=line.trim_start();
     while !rest.is_empty() {
-        if rest.starts_with('#') {break}
+        if rest.starts_with('#') && (result.is_empty() || rest.as_bytes().get(1).is_none_or(|b|b.is_ascii_whitespace())) {break}
         let mut quoted=false;
         let mut token=String::new();
         let mut end=rest.len();
@@ -66,6 +72,11 @@ fn tokens(line:&str)->Vec<String> {
     result
 }
 
+fn command(parts:&[String])->String{
+    parts.iter().map(|s|if s.chars().any(|c|c.is_whitespace()||c=='"'||c=='\\'){
+        format!("\"{}\"",s.replace('\\',"\\\\").replace('"',"\\\""))
+    }else{s.clone()}).collect::<Vec<_>>().join(" ")
+}
 impl Config {
     pub fn read(&mut self,path:&Path)->io::Result<()> {
         self.read_inner(path,&mut HashSet::new(),0)
@@ -80,9 +91,22 @@ impl Config {
     }
     fn parse(&mut self,path:&Path,stack:&mut HashSet<PathBuf>,depth:usize)->io::Result<()> {
         let text=fs::read_to_string(path)?;
+        self.parse_text(path,&text,stack,depth)
+    }
+    fn parse_text(&mut self,path:&Path,text:&str,stack:&mut HashSet<PathBuf>,depth:usize)->io::Result<()> {
         let mut current=None;
         for (idx,line) in text.lines().enumerate() {
-            let parts=tokens(line);
+            let mut parts=tokens(line);
+            let mut target=current;
+            if parts.first().is_some_and(|p|p=="extendsyntax") {
+                if parts.len()<3 {self.warnings.push(format!("{}:{}: incomplete extendsyntax",path.display(),idx+1));continue}
+                target=self.syntaxes.iter().rposition(|s|s.name==parts[1]);
+                if target.is_none(){self.warnings.push(format!("{}:{}: unknown syntax {}",path.display(),idx+1,parts[1]));continue}
+                if !matches!(parts[2].as_str(),"header"|"magic"|"comment"|"tabgives"|"color"|"icolor"|"linter"|"formatter"){
+                    self.warnings.push(format!("{}:{}: invalid extendsyntax directive",path.display(),idx+1));continue
+                }
+                parts.drain(..2);
+            }
             let Some(action)=parts.first().map(String::as_str) else {continue};
             let arg=parts.get(1).map(String::as_str).unwrap_or("");
             let mut warn=None;
@@ -98,6 +122,7 @@ impl Config {
                         "softwrap"=>self.softwrap=enabled,
                         "breaklonglines"=>self.hardwrap=enabled,
                         "mouse"=>self.mouse=enabled,
+                        "magic"=>self.magic=enabled,
                         "positionlog"=>self.positionlog=enabled,
                         "historylog"=>self.historylog=enabled,
                         "locking"=>self.locking=enabled,
@@ -149,15 +174,17 @@ impl Config {
                     }
                     self.syntaxes.push(s);current=Some(self.syntaxes.len()-1);
                 }
-                "header"|"comment"|"color"|"icolor"|"linter"|"formatter"=>{
-                    if let Some(s)=current.and_then(|i|self.syntaxes.get_mut(i)) {
+                "header"|"magic"|"comment"|"tabgives"|"color"|"icolor"|"linter"|"formatter"=>{
+                    if let Some(s)=target.and_then(|i|self.syntaxes.get_mut(i)) {
                         match action {
                             "header"=>for p in &parts[1..] {match syntax::pattern(p,false){Ok(r)=>s.headers.push(r),Err(e)=>warn=Some(e.to_string())}},
+                            "magic"=>for p in &parts[1..]{match syntax::pattern(p,false){Ok(r)=>s.magic.push(r),Err(e)=>warn=Some(e.to_string())}},
                             "comment"=>s.comment=arg.into(),
-                            "linter"=>s.linter=Some(line.trim_start().strip_prefix("linter").unwrap_or("").trim().into()),
-                            "formatter"=>s.formatter=Some(line.trim_start().strip_prefix("formatter").unwrap_or("").trim().into()),
+                            "tabgives"=>s.tabgives=Some(arg.into()),
+                            "linter"=>s.linter=Some(command(&parts[1..])),
+                            "formatter"=>s.formatter=Some(command(&parts[1..])),
                             _=>{
-                                if let Some(fg)=syntax::color(arg) {
+                                if let Some(paint)=syntax::style(arg) {
                                     let mut i=2;
                                     while i<parts.len() {
                                         let p=&parts[i];
@@ -166,7 +193,7 @@ impl Config {
                                             let Some(e)=parts.get(i).and_then(|p|p.strip_prefix("end=")) else {warn=Some("missing end= regex".into());break};
                                             (p,Some(e))
                                         }else{(p.as_str(),None)};
-                                        if let Err(e)=s.color(fg,start,end,action=="icolor"){warn=Some(e.to_string())}
+                                        if let Err(e)=s.styled(paint,start,end,action=="icolor"){warn=Some(e.to_string())}
                                         i+=1;
                                     }
                                 } else {warn=Some(format!("unsupported color {arg}"));}
@@ -202,6 +229,17 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn bundled_syntaxes_and_extension(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
+        fs::write(&p,"extendsyntax rust color bold,#0a4,red \"CUSTOM\"\nextendsyntax rust tabgives \"  \"\n").unwrap();
+        let mut c=Config::default();c.read(&p).unwrap();
+        let names=c.syntaxes.iter().map(|s|s.name.as_str()).collect::<HashSet<_>>();
+        assert!(names.len()>=44);assert!(names.contains("haskell") && names.contains("xml") && names.contains("nftables"));
+        let s=c.syntaxes.iter().rev().find(|s|s.name=="rust").unwrap();
+        assert_eq!(s.tabgives.as_deref(),Some("  "));
+        let color=s.paint(&"CUSTOM".chars().collect::<Vec<_>>())[0];assert!(color.bold);assert_eq!(color.bg,crossterm::style::Color::DarkRed);
+        eprintln!("Bundled syntax warnings: {}",c.warnings.len());
+    }
     #[test] fn reads_includes_syntax_options_and_bindings() {
         let d=tempfile::tempdir().unwrap();
         fs::write(d.path().join("syntax.rc"),"syntax custom \"\\.demo$\"\ncomment \"//\"\ncolor red \"test words\"\n").unwrap();
@@ -211,7 +249,7 @@ mod tests {
         assert!(c.softwrap);assert_eq!(c.fill,60);
         let s=c.syntaxes.iter().find(|s|s.name=="custom").unwrap();
         assert_eq!(s.comment,"//");
-        assert_eq!(s.paint(&"test words".chars().collect::<Vec<_>>())[0],crossterm::style::Color::DarkRed);
+        assert_eq!(s.paint(&"test words".chars().collect::<Vec<_>>())[0].fg,crossterm::style::Color::DarkRed);
         assert_eq!(c.bindings.get("^q").unwrap().as_deref(),Some("exit"));
         assert_eq!(c.bindings.get("^x"),Some(&None));
     }
