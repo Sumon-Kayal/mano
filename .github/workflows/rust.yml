@@ -28,10 +28,14 @@ jobs:
           persist-credentials: false
       - name: Select stable Rust
         run: rustup update stable && rustup default stable
+      - name: Resolve and record Cargo dependencies
+        run: |
+          cargo generate-lockfile
+          cat Cargo.lock
       - name: Test all targets
-        run: cargo test --all-targets
+        run: cargo test --locked --all-targets
       - name: Build release binaries
-        run: cargo build --release --bins
+        run: cargo build --locked --release --bins
       - name: Verify CLI
         run: |
           target/release/mano --version
@@ -39,6 +43,8 @@ jobs:
           target/release/rmano --version
       - name: Exercise actual terminal editing
         run: python3 rust/tests/pty_smoke.py target/release/mano target/release/rmano
+      - name: Create Linux packages
+        run: bash rust/package-linux.sh
       - name: Upload native Rust binaries
         uses: actions/upload-artifact@v4
         with:
@@ -46,4 +52,6 @@ jobs:
           path: |
             target/release/mano
             target/release/rmano
+            target/packages/*
+            Cargo.lock
           if-no-files-found: error

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Rust editing model. Mano is derived from GNU nano; see AUTHORS and COPYING.
-use std::{ops::Range, path::PathBuf};
+use std::{collections::BTreeSet, ops::Range, path::PathBuf};
+use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Debug)]
 struct Edit {
@@ -22,6 +23,8 @@ pub struct Buffer {
     pub top: usize,
     pub left: usize,
     pub preferred: Option<usize>,
+    pub anchors: BTreeSet<usize>,
+    pub lock: Option<crate::storage::FileLock>,
     clean: Vec<char>,
     undo: Vec<Edit>,
     redo: Vec<Edit>,
@@ -79,6 +82,7 @@ impl Buffer {
         let before=self.cursor;
         let at=range.start;
         let removed=self.text[range.clone()].to_vec();
+        self.shift_anchors(at,removed.len(),inserted.len());
         self.text.splice(range, inserted.iter().copied());
         self.cursor=at+inserted.len();
         self.mark=None;
@@ -89,12 +93,32 @@ impl Buffer {
     pub fn insert(&mut self, s: &str) {
         self.replace(self.selection().unwrap_or(self.cursor..self.cursor), s.chars().collect());
     }
+    pub fn left_grapheme(&self) -> usize {
+        let s: String = self.text[..self.cursor].iter().collect();
+        self.cursor.saturating_sub(s.graphemes(true).next_back().map_or(0, |g| g.chars().count()))
+    }
+    pub fn right_grapheme(&self) -> usize {
+        let s: String = self.text[self.cursor..].iter().collect();
+        self.cursor + s.graphemes(true).next().map_or(0, |g| g.chars().count())
+    }
+    pub fn toggle_anchor(&mut self) {
+        let at=self.line_start(self.cursor);
+        if !self.anchors.remove(&at) {self.anchors.insert(at);}
+    }
+    pub fn next_anchor(&self, backwards:bool)->Option<usize> {
+        let at=self.line_start(self.cursor);
+        if backwards {self.anchors.range(..at).next_back().or_else(||self.anchors.last()).copied()}
+        else {self.anchors.range((std::ops::Bound::Excluded(at),std::ops::Bound::Unbounded)).next().or_else(||self.anchors.first()).copied()}
+    }
+    fn shift_anchors(&mut self, at:usize, removed:usize, inserted:usize) {
+        self.anchors=self.anchors.iter().map(|&p| if p<at {p} else if p<at+removed {at} else {p-removed+inserted}).collect();
+    }
     pub fn backspace(&mut self) {
-        let r=self.selection().unwrap_or(self.cursor.saturating_sub(1)..self.cursor);
+        let r=self.selection().unwrap_or(self.left_grapheme()..self.cursor);
         if !r.is_empty() { self.replace(r,vec![]); }
     }
     pub fn delete(&mut self) {
-        let r=self.selection().unwrap_or(self.cursor..(self.cursor+1).min(self.text.len()));
+        let r=self.selection().unwrap_or(self.cursor..self.right_grapheme());
         if !r.is_empty() { self.replace(r,vec![]); }
     }
     pub fn line_or_selection(&self) -> Range<usize> {
@@ -105,12 +129,14 @@ impl Buffer {
     }
     pub fn undo(&mut self) {
         if let Some(e)=self.undo.pop() {
+            self.shift_anchors(e.at,e.inserted.len(),e.removed.len());
             self.text.splice(e.at..e.at+e.inserted.len(), e.removed.iter().copied());
             self.move_to(e.before); self.mark=None; self.redo.push(e);
         }
     }
     pub fn redo(&mut self) {
         if let Some(e)=self.redo.pop() {
+            self.shift_anchors(e.at,e.removed.len(),e.inserted.len());
             self.text.splice(e.at..e.at+e.removed.len(),e.inserted.iter().copied());
             self.move_to(e.after); self.mark=None; self.undo.push(e);
         }
@@ -159,6 +185,11 @@ mod tests {
         b.vertical(1); assert_eq!(b.location(),(2,3));
         b.mark=Some(0); b.insert("z"); assert_eq!(b.string(),"zg");
         b.undo(); assert_eq!(b.string(),"abc\nx\nlong");
+    }
+    #[test] fn grapheme_deletion() {
+        let mut b=Buffer::from_text("a👨‍👩‍👧‍👦e\u{301}");
+        b.move_to(b.text.len());b.backspace();assert_eq!(b.string(),"a👨‍👩‍👧‍👦");
+        b.backspace();assert_eq!(b.string(),"a");b.undo();assert_eq!(b.string(),"a👨‍👩‍👧‍👦");
     }
     #[test] fn empty_and_brackets() {
         let mut b=Buffer::default(); b.delete(); b.backspace();

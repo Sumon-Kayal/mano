@@ -2,6 +2,39 @@
 use crate::buffer::Buffer;
 use std::{fs, io::{self, Write}, path::{Path, PathBuf}};
 
+// A separate, stable sidecar inode keeps the advisory lock valid across an
+// atomic replacement of the edited file. Do not unlink it while another
+// process could already be waiting on that inode.
+#[derive(Debug)]
+pub struct FileLock { _file: fs::File }
+pub fn lock(path:&Path)->io::Result<FileLock> {
+    use fs2::FileExt;
+    let mut name=path.as_os_str().to_os_string();name.push(".mano.lock");
+    let mut options=fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)] {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let name=PathBuf::from(name);
+    if let Ok(meta)=fs::symlink_metadata(&name){if !meta.is_file(){return Err(invalid("Not a regular lock file"))}}
+    let file=options.open(name)?;
+    if !file.metadata()?.is_file(){return Err(invalid("Not a regular lock file"))}
+    FileExt::try_lock_exclusive(&file)?;
+    Ok(FileLock{_file:file})
+}
+
+pub fn emergency(b:&Buffer)->io::Result<PathBuf> {
+    let parent=b.path.as_deref().and_then(Path::parent).unwrap_or(Path::new("."));
+    let mut tmp=tempfile::Builder::new().prefix("mano-recovery-").tempfile_in(parent)
+        .or_else(|_|tempfile::Builder::new().prefix("mano-recovery-").tempfile())?;
+    let mut s=b.string();
+    if b.crlf {s=s.replace('\n',"\r\n");}
+    tmp.write_all(s.as_bytes())?;tmp.as_file().sync_all()?;
+    let (_,path)=tmp.keep().map_err(|e|e.error)?;
+    Ok(path)
+}
+
 fn invalid(msg: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidInput,msg) }
 
 pub fn expand(path: &str) -> PathBuf {
@@ -107,6 +140,16 @@ mod tests {
         let mut other=Buffer::from_text("bad");
         assert!(save(&mut other,&p,false).is_err());
         assert_eq!(fs::read(&p).unwrap(),b"new");
+    }
+    #[test] fn locking_and_emergency() {
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("x");
+        let first=lock(&p).unwrap();assert!(lock(&p).is_err());drop(first);
+        assert!(lock(&p).is_ok());
+        fs::write(&p,"original").unwrap();
+        let mut b=open(&p).unwrap();b.insert("new");
+        let recovery=emergency(&b).unwrap();
+        assert_eq!(fs::read_to_string(recovery).unwrap(),"neworiginal");
+        assert_eq!(fs::read_to_string(p).unwrap(),"original");
     }
     #[test] fn reject_binary_and_directory() {
         let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");

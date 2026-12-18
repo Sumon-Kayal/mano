@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use std::{env,fs,io,path::{Path,PathBuf}};
+use crate::syntax::{self, Syntax};
+use std::{collections::{HashMap,HashSet},env,fs,io,path::{Path,PathBuf}};
 
 #[derive(Clone,Debug)]
 pub struct Config {
@@ -10,32 +11,156 @@ pub struct Config {
     pub backup: bool,
     pub cat: bool,
     pub view: bool,
+    pub softwrap: bool,
+    pub hardwrap: bool,
+    pub fill: usize,
+    pub mouse: bool,
+    pub positionlog: bool,
+    pub historylog: bool,
+    pub locking: bool,
+    pub case: bool,
+    pub regex: bool,
+    pub syntax_name: Option<String>,
+    pub syntaxes: Vec<Syntax>,
+    pub bindings: HashMap<String,Option<String>>,
+    pub warnings: Vec<String>,
 }
 impl Default for Config {
     fn default()->Self { Self {numbers:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
-        backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false} }
+        backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
+        softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
+        locking:false,case:false,regex:false,syntax_name:None,syntaxes:syntax::builtins(),
+        bindings:HashMap::new(),warnings:Vec::new()} }
 }
+
+// In nanorc, embedded quote characters are allowed within a quoted regex.
+// A quotation followed by whitespace or the end of the line closes a token.
+fn tokens(line:&str)->Vec<String> {
+    let mut result=Vec::new();
+    let mut rest=line.trim_start();
+    while !rest.is_empty() {
+        if rest.starts_with('#') {break}
+        let mut quoted=false;
+        let mut token=String::new();
+        let mut end=rest.len();
+        for (i,c) in rest.char_indices() {
+            if c=='"' {
+                if !quoted && (i==0 || token.ends_with('=')) {quoted=true;continue}
+                if quoted && rest[i+1..].chars().next().is_none_or(char::is_whitespace) {quoted=false;continue}
+            }
+            if c.is_whitespace() && !quoted {end=i;break}
+            token.push(c);
+        }
+        result.push(token);
+        rest=rest[end..].trim_start();
+    }
+    result
+}
+
 impl Config {
     pub fn read(&mut self,path:&Path)->io::Result<()> {
+        self.read_inner(path,&mut HashSet::new(),0)
+    }
+    fn read_inner(&mut self,path:&Path,stack:&mut HashSet<PathBuf>,depth:usize)->io::Result<()> {
+        if depth>16 {return Err(io::Error::new(io::ErrorKind::InvalidData,"manorc include depth exceeded"))}
+        let canonical=fs::canonicalize(path)?;
+        if !stack.insert(canonical.clone()) {return Err(io::Error::new(io::ErrorKind::InvalidData,"manorc include cycle"))}
+        let result=self.parse(&canonical,stack,depth);
+        stack.remove(&canonical);
+        result
+    }
+    fn parse(&mut self,path:&Path,stack:&mut HashSet<PathBuf>,depth:usize)->io::Result<()> {
         let text=fs::read_to_string(path)?;
+        let mut current=None;
         for (idx,line) in text.lines().enumerate() {
-            let mut parts=line.split_whitespace();
-            let Some(action)=parts.next() else {continue};
-            if action.starts_with('#') {continue}
-            let enabled=match action {"set"=>true,"unset"=>false,_=>continue};
-            match parts.next().unwrap_or("") {
-                "linenumbers"=>self.numbers=enabled,
-                "autoindent"=>self.autoindent=enabled,
-                "tabstospaces"=>self.tabs_to_spaces=enabled,
-                "backup"=>self.backup=enabled,
-                "view"=>self.view=enabled,
-                "tabsize" if enabled=>{
-                    self.tabsize=parts.next().and_then(|x|x.parse::<usize>().ok())
-                        .filter(|x|(1..=32).contains(x)).ok_or_else(||io::Error::new(
-                            io::ErrorKind::InvalidData,format!("{}:{}: invalid tabsize",path.display(),idx+1)))?;
+            let parts=tokens(line);
+            let Some(action)=parts.first().map(String::as_str) else {continue};
+            let arg=parts.get(1).map(String::as_str).unwrap_or("");
+            let mut warn=None;
+            match action {
+                "set"|"unset"=>{
+                    let enabled=action=="set";
+                    match arg {
+                        "linenumbers"=>self.numbers=enabled,
+                        "autoindent"=>self.autoindent=enabled,
+                        "tabstospaces"=>self.tabs_to_spaces=enabled,
+                        "backup"=>self.backup=enabled,
+                        "view"=>self.view=enabled,
+                        "softwrap"=>self.softwrap=enabled,
+                        "breaklonglines"=>self.hardwrap=enabled,
+                        "mouse"=>self.mouse=enabled,
+                        "positionlog"=>self.positionlog=enabled,
+                        "historylog"=>self.historylog=enabled,
+                        "locking"=>self.locking=enabled,
+                        "casesensitive"=>self.case=enabled,
+                        "regexp"=>self.regex=enabled,
+                        "tabsize"|"fill" if enabled=>{
+                            let max=if arg=="tabsize"{32}else{4096};
+                            let n=parts.get(2).and_then(|x|x.parse::<usize>().ok()).filter(|n|(1..=max).contains(n));
+                            if let Some(n)=n {if arg=="tabsize"{self.tabsize=n}else{self.fill=n}}
+                            else {warn=Some(format!("invalid {arg}"))}
+                        }
+                        _=>warn=Some(format!("unsupported setting {arg}")),
+                    }
                 }
-                _=>{}
+                "include"=>{
+                    let expanded=crate::storage::expand(arg);
+                    let p=if expanded.is_absolute(){expanded}else{path.parent().unwrap_or(Path::new(".")).join(expanded)};
+                    let pattern=p.to_string_lossy();
+                    match glob::glob(&pattern) {
+                        Ok(entries)=>{
+                            let mut matched=false;
+                            for entry in entries {
+                                match entry {
+                                    Ok(file)=>{matched=true; if let Err(e)=self.read_inner(&file,stack,depth+1) {self.warnings.push(format!("{}: {e}",file.display()));}},
+                                    Err(e)=>self.warnings.push(e.to_string())
+                                }
+                            }
+                            if !matched {warn=Some(format!("no include matched {arg}"))}
+                        }
+                        Err(e)=>warn=Some(e.to_string())
+                    }
+                }
+                "syntax" if !arg.is_empty()=>{
+                    let mut s=Syntax::new(arg);
+                    for p in &parts[2..] {
+                        match syntax::pattern(p,false) {Ok(r)=>s.files.push(r),Err(e)=>warn=Some(e.to_string())}
+                    }
+                    self.syntaxes.push(s);current=Some(self.syntaxes.len()-1);
+                }
+                "header"|"comment"|"color"|"icolor"=>{
+                    if let Some(s)=current.and_then(|i|self.syntaxes.get_mut(i)) {
+                        match action {
+                            "header"=>for p in &parts[1..] {match syntax::pattern(p,false){Ok(r)=>s.headers.push(r),Err(e)=>warn=Some(e.to_string())}},
+                            "comment"=>s.comment=arg.into(),
+                            _=>{
+                                if let Some(fg)=syntax::color(arg) {
+                                    let mut i=2;
+                                    while i<parts.len() {
+                                        let p=&parts[i];
+                                        let (start,end)=if let Some(p)=p.strip_prefix("start=") {
+                                            i+=1;
+                                            let Some(e)=parts.get(i).and_then(|p|p.strip_prefix("end=")) else {warn=Some("missing end= regex".into());break};
+                                            (p,Some(e))
+                                        }else{(p.as_str(),None)};
+                                        if let Err(e)=s.color(fg,start,end,action=="icolor"){warn=Some(e.to_string())}
+                                        i+=1;
+                                    }
+                                } else {warn=Some(format!("unsupported color {arg}"));}
+                            }
+                        }
+                    }else{warn=Some(format!("{action} without syntax"))}
+                }
+                "bind" if parts.len()==4 && matches!(parts[3].as_str(),"main"|"all")=>{
+                    if crate::ui::binding_target(&parts[2]).is_some() {self.bindings.insert(arg.to_ascii_lowercase(),Some(parts[2].clone()));}
+                    else{warn=Some(format!("unsupported binding function {}",parts[2]))}
+                }
+                "unbind" if parts.len()==3 && matches!(parts[2].as_str(),"main"|"all")=>{
+                    self.bindings.insert(arg.to_ascii_lowercase(),None);
+                }
+                _=>warn=Some(format!("unsupported directive {action}")),
             }
+            if let Some(w)=warn {self.warnings.push(format!("{}:{}: {w}",path.display(),idx+1));}
         }
         Ok(())
     }
@@ -49,5 +174,22 @@ impl Config {
         if let Some(p)=local.filter(|p|p.is_file()) {self.read(&p)?;}
         else if let Some(p)=xdg.map(|p|p.join("mano/manorc")).filter(|p|p.is_file()) {self.read(&p)?;}
         Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn reads_includes_syntax_options_and_bindings() {
+        let d=tempfile::tempdir().unwrap();
+        fs::write(d.path().join("syntax.rc"),"syntax custom \"\\.demo$\"\ncomment \"//\"\ncolor red \"test words\"\n").unwrap();
+        let rc=d.path().join("main.rc");
+        fs::write(&rc,"set softwrap\nset fill 60\ninclude \"*.rc2\"\ninclude \"syntax.rc\"\nbind ^Q exit main\nunbind ^X main\n").unwrap();
+        let mut c=Config::default();c.read(&rc).unwrap();
+        assert!(c.softwrap);assert_eq!(c.fill,60);
+        let s=c.syntaxes.iter().find(|s|s.name=="custom").unwrap();
+        assert_eq!(s.comment,"//");
+        assert_eq!(s.paint(&"test words".chars().collect::<Vec<_>>())[0],crossterm::style::Color::DarkRed);
+        assert_eq!(c.bindings.get("^q").unwrap().as_deref(),Some("exit"));
+        assert_eq!(c.bindings.get("^x"),Some(&None));
     }
 }

@@ -90,6 +90,34 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "hello!"
+        # New editor commands exercise the actual key dispatch and file output.
+        p = Path(folder) / "sample.rs"
+        p.write_text("let x = 1;\n", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1b3", b"Modified"),  # Alt-3: toggle comment
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "// let x = 1;\n"
+        p.write_text("a a a", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1br", b"Search to replace: "),
+            (b"a\r", b"Replace with: "),
+            (b"b\r", b"Replace?"),
+            (b"n\r", b"Replace?"),
+            (b"a\r", b"Replaced 2 matches"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "a b b"
+        p.write_text("one two three", encoding="utf-8")
+        run_editor(mano, ["-b", "-r", "8", str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "one two\nthree!"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

@@ -2,7 +2,10 @@
 // Mano: experimental Rust implementation of the GNU nano-derived editor.
 mod buffer;
 mod config;
+mod editing;
+mod syntax;
 mod storage;
+mod state;
 mod ui;
 use config::Config;
 use std::{env,io::{self,IsTerminal,Read},path::PathBuf,process::ExitCode};
@@ -14,6 +17,16 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -E, --tabstospaces    Convert inserted tabs to spaces\n  -T, --tabsize N      Set tab width (1-32)\n\
   -B, --backup         Save original file to filename~ (never overwrite a backup)\n\
   -v, --view           Read-only mode\n  -R, --restricted     Edit only files named at startup\n\
+  -S, --softwrap       Display long lines on multiple rows\n\
+  -b, --breaklonglines  Hard-wrap long lines while typing\n\
+  -r, --fill N         Wrap and justify at N columns (1-4096)\n\
+  -m, --mouse          Enable mouse input\n\
+  -Y, --syntax NAME    Select syntax highlighting (none disables)\n\
+  -G, --locking        Use advisory Mano sidecar locks\n\
+  -P, --positionlog    Save and restore cursor positions\n\
+  -H, --historylog     Save and restore last search\n\
+      --casesensitive  Start with case-sensitive search\n\
+  --regexp             Start with regular-expression search\n\
   --no-cat             Disable the cat background\n  --                   End option processing\n\
   -                    Read UTF-8 text from standard input\n";
 
@@ -38,7 +51,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         match args[i].as_str() {
             "-I"|"--ignorercfiles"=>ignore=true,
             "-f"|"--rcfile"=>{i+=1;rc=Some(args.get(i).ok_or("Missing configuration filename")?.clone());},
-            "-T"|"--tabsize"=>{i+=1;}
+            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"=>{i+=1;}
             _=>{}
         }
         i+=1;
@@ -66,6 +79,16 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-v"|"--view"=>cfg.view=true,
                 "-R"|"--restricted"=>restricted=true,
                 "--no-cat"=>cfg.cat=false,
+                "-S"|"--softwrap"=>cfg.softwrap=true,
+                "-b"|"--breaklonglines"=>cfg.hardwrap=true,
+                "-m"|"--mouse"=>cfg.mouse=true,
+                "-G"|"--locking"=>cfg.locking=true,
+                "-P"|"--positionlog"=>cfg.positionlog=true,
+                "-H"|"--historylog"=>cfg.historylog=true,
+                "--casesensitive"=>cfg.case=true,
+                "--regexp"=>cfg.regex=true,
+                "-Y"|"--syntax"=>{i+=1;cfg.syntax_name=Some(args.get(i).ok_or("Missing syntax name")?.clone());},
+                "-r"|"--fill"=>{i+=1;cfg.fill=args.get(i).and_then(|s|s.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)).ok_or("Invalid fill width")?;},
                 "-T"|"--tabsize"=>{
                     i+=1;cfg.tabsize=args.get(i).and_then(|s|s.parse::<usize>().ok())
                         .filter(|n|(1..=32).contains(n)).ok_or("Invalid tab size")?;
@@ -80,7 +103,9 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         i+=1;
     }
     if next_pos.is_some() {return Err("Position requires a filename".into())}
-    if restricted {cfg.backup=false;}
+    if restricted {cfg.backup=false;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;}
+    if !cfg.warnings.is_empty() {for warning in cfg.warnings.iter().take(20) {eprintln!("mano: {warning}");}}
+    if let Some(name)=&cfg.syntax_name {if name!="none" && !cfg.syntaxes.iter().any(|s|&s.name==name){return Err(format!("Unknown syntax: {name}").into())}}
     let mut buffers=Vec::new();
     let mut stdin_used=false;
     for input in inputs {
@@ -92,7 +117,9 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
             let mut s=String::new();io::stdin().read_to_string(&mut s)?;
             let mut b=buffer::Buffer::default();b.insert(&s);b
         } else {storage::open(&input.path)?};
-        if let Some((row,col))=input.pos {b.goto(row,col);}
+        if cfg.locking && !cfg.view {if let Some(path)=&b.path {b.lock=Some(storage::lock(path)?);}}
+        let pos=input.pos.or_else(||if cfg.positionlog {b.path.as_deref().and_then(state::position)}else{None});
+        if let Some((row,col))=pos {b.goto(row,col);}
         buffers.push(b);
     }
     if buffers.is_empty() {

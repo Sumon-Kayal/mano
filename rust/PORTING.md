@@ -1,29 +1,30 @@
 # Native Rust port status
 
-This is an incremental rewrite of Mano 9.3, with the original C implementation preserved as a behavioral reference. Cargo builds native Rust binaries without compiling or linking the editor's C sources. Dependencies are third-party Rust crates; some may use platform APIs or native system libraries.
+Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The original C code remains the compatibility reference and is not compiled or linked into the Cargo binaries.
 
-## Implemented in the initial port
+## Implemented editor functionality
 
-- Editing buffer with Unicode scalar positions and delta-based undo and redo.
-- Curses-independent terminal rendering through Crossterm, viewport scrolling, selection and cat background.
-- Search and replace through Rust regex, multiple independent buffers, basic file operations and shortcuts.
-- English-only interface, partial manorc settings, read-only and restricted modes.
-- File I/O tests, editor model tests and PTY smoke tests.
+- Editing, undo/redo, multi-buffer support, selection and navigation.
+- Built-in syntax highlighting for Rust, C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML and TOML. Custom manorc syntax, header, comment, foreground color/icolor, multiline start/end expressions, include globbing with cycle/depth checks, and supported main-menu bind/unbind functions.
+- Soft-wrap display, hard-wrap while typing, paragraph justification, line comments, word completion and anchors.
+- File browser in filename prompts, filename completion, opt-in mouse selection and scroll, limited direct-edit keyboard macro recording and playback.
+- Interactive replacement with yes/no/all/cancel decisions, literal/regex search, case-sensitive option and opt-in last-search persistence.
+- Opt-in cursor position persistence, advisory sidecar locking and best-effort recovery copies on terminal errors or termination signals. Restricted mode disables history, backups, locking, recovery copies and opening new files.
+- Grapheme-aware horizontal cursor movement and deletion, UTF-8 input and existing CRLF handling.
+- Linux package-building script for a .deb and tar.gz per CI environment.
 
-## Outstanding compatibility work
+## Remaining compatibility work
 
-- Syntax highlighting and the complete manorc parser (syntax/include/bind/unbind and other directives).
-- Soft wrapping, hard wrapping, justification, comment toggling, advanced paragraph and selection commands.
-- Interactive file browser, filename completion, word completion, mouse support.
-- Per-match replacement prompts, full search modes and history, POSIX regex parity.
-- File locking, persistent cursor/search history, emergency recovery, signals and suspend/resume.
-- Macro recording/playback, anchors, spell checker, linter, formatter, execution tools.
-- Exact terminal width behavior for grapheme clusters, combining characters and emoji sequences.
-- Non-UTF-8 file editing, all newline modes, filesystem metadata (ACLs/xattrs), fully compatible backup and overwrite policy.
-- Large-file performance: current in-memory vector and line scanning are not optimized for very large files.
-- All remaining Nano CLI switches and behavioral comparison against the C implementation.
-- Packaging for Linux distributions and Termux, full runtime/platform validation and dependency lockfile.
+- Full Nano syntax/configuration parity: background and compound colors, magic/header detection parity, additional directives, multiline regex differences, all syntax data, all menu/shortcut bindings and command-line options.
+- Exact visual cell widths for grapheme clusters, wrap navigation and advanced paragraph/selection behavior.
+- Advanced search modes, full search/replace history, POSIX regex semantics and Nano replacement syntax.
+- Exact Nano browser behavior, multi-choice word completion, advanced mouse handling, macro commands beyond direct edits and anchored edits/undo parity.
+- Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume, emergency recovery for additional signals and failure cases.
+- Interactive spell checker, linter, formatter and command execution.
+- Non-UTF-8 editing, all newline modes, ACL/xattr preservation and full backup/overwrite compatibility.
+- Large-file performance and comprehensive behavioral comparison against the C implementation.
+- Native Termux and Debian runtime validation, reproducible locked dependency resolution and packaging/install parity.
 
-The Rust implementation intentionally refuses some file operations that are unsafe with its current atomic-save model, including saving over unrelated files, replacing hard-linked files, and changing file ownership. Backups currently refuse to overwrite an existing backup file. Concurrent file changes can still race between the final comparison and atomic replacement. Restricted editing is not a security sandbox.
+The Rust implementation intentionally refuses potentially destructive file operations, including overwriting unrelated files, replacing hard-linked files and changing ownership. Backups refuse to overwrite existing backups. Concurrent file changes can still race between the last comparison and atomic replacement. Locking coordinates only cooperating Mano Rust instances. Restricted editing is not a security sandbox.
 
 The C reference and upstream notices should not be deleted until the port is verified. Keep new code under GPL-3.0-or-later.
