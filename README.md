@@ -30,7 +30,7 @@ The binaries are available in target/release as mano and rmano. Install locally 
 - Optional cursor/search persistence, advisory lock sidecars and best-effort recovery copies; view mode and limited restricted editing through rmano.
 - Monochrome ASCII cat background (disable with MANO_NO_CAT_BACKGROUND or --no-cat).
 
-Run mano --help for supported options. Some Nano shortcuts and configuration directives are not yet implemented. Restricted mode is an application policy, not an OS security sandbox.
+Run mano --help for supported options or mano --listsyntaxes for syntax names. Some Nano shortcuts and configuration directives are not yet implemented. Restricted mode is an application policy, not an OS security sandbox.
 
 ## Tests and compatibility
 

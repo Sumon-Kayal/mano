@@ -34,6 +34,16 @@ pub fn emergency(b:&Buffer)->io::Result<PathBuf> {
     Ok(path)
 }
 
+#[cfg(target_os="linux")]
+fn copy_xattrs(from:&fs::File,to:&fs::File)->io::Result<()> {
+    use xattr::FileExt;
+    for name in from.list_xattr()? {
+        if name=="security.capability" {return Err(invalid("Refusing to replace a file with Linux capabilities"))}
+        let value=from.get_xattr(&name)?.ok_or_else(||invalid("File attributes changed during save"))?;
+        to.set_xattr(&name,&value)?;
+    }
+    Ok(())
+}
 fn encoded(b:&Buffer)->io::Result<Vec<u8>>{
     let s=b.string();
     let s=if b.crlf{s.replace('\n',"\r\n")}else if b.cr{s.replace('\n',"\r")}else{s};
@@ -67,7 +77,7 @@ pub fn read(path:&Path) -> io::Result<Vec<u8>> {
     if !fs::metadata(path)?.is_file() { return Err(invalid("Not a regular file")); }
     fs::read(path)
 }
-pub fn open(path:&Path) -> io::Result<Buffer> {
+pub fn open_with_conversion(path:&Path,convert:bool) -> io::Result<Buffer> {
     let path=resolved(path)?;
     let disk=match read(&path) {
         Ok(v)=>Some(v), Err(e) if e.kind()==io::ErrorKind::NotFound=>None, Err(e)=>return Err(e)
@@ -78,9 +88,9 @@ pub fn open(path:&Path) -> io::Result<Buffer> {
         Err(_)=>(bytes.iter().map(|&b|char::from(b)).collect::<String>(),true),
     };
     let s=text.as_str();
-    let crlf=s.contains("\r\n") && s.as_bytes().iter().enumerate()
+    let crlf=convert && s.contains("\r\n") && s.as_bytes().iter().enumerate()
         .all(|(i,&c)| c!=b'\n' || (i>0 && s.as_bytes()[i-1]==b'\r'));
-    let cr=s.contains('\r') && !s.contains('\n');
+    let cr=convert && s.contains('\r') && !s.contains('\n');
     let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else if cr{s.replace('\r',"\n")}else { s.to_owned() });
     b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; b.byte_mode=byte_mode; Ok(b)
 }
@@ -110,6 +120,8 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     }
     let s=encoded(b)?;
     tmp.write_all(&s)?;
+    #[cfg(target_os="linux")]
+    if current.is_some(){copy_xattrs(&fs::File::open(&path)?,tmp.as_file())?;}
     tmp.as_file().sync_all()?;
     // Recheck before publishing; this is not a cross-process locking protocol.
     let latest=match read(&path) {
@@ -132,6 +144,9 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
 }
 
 #[cfg(test)]
+fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test] fn crlf_roundtrip_and_conflict() {
@@ -150,6 +165,14 @@ mod tests {
         let mut other=Buffer::from_text("bad");
         assert!(save(&mut other,&p,false).is_err());
         assert_eq!(fs::read(&p).unwrap(),b"new");
+    }
+    #[cfg(target_os="linux")]
+    #[test] fn preserve_linux_extended_attributes(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("x");
+        fs::write(&p,"before").unwrap();xattr::set(&p,"user.mano-test",b"metadata").unwrap();
+        let mut b=open(&p).unwrap();b.insert("after");
+        save(&mut b,&p,false).unwrap();
+        assert_eq!(xattr::get(&p,"user.mano-test").unwrap().unwrap(),b"metadata");
     }
     #[test] fn classic_mac_roundtrip(){
         let d=tempfile::tempdir().unwrap();let p=d.path().join("mac.txt");

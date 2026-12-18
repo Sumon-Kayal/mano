@@ -28,7 +28,19 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -H, --historylog     Save and restore last search\n\
       --casesensitive  Start with case-sensitive search\n\
   --regexp             Start with regular-expression search\n\
-  -z, --suspendable    Enable Ctrl-Z terminal suspension\n\
+      --suspendable    Enable Ctrl-Z terminal suspension\n\
+  -z, --listsyntaxes   List available syntax names\n\
+  -A, --smarthome      Home alternates between indentation and line start\n\
+  -F, --newbuffer      Read files into new buffers by default\n\
+  -k, --cutfromcursor  Cut from cursor to line end\n\
+  -c, --constantshow   Always show cursor position\n\
+  -t, --saveonexit     Save changes on exit without confirmation\n\
+  -N, --noconvert      Do not normalize DOS/Mac line endings on read\n\
+  -u, --unix           Save files in Unix newline format\n\
+  -w, --nowrap         Disable hard wrapping\n\
+  -L, --nonewlines     Do not add a final newline (current default)\n\
+  -Z, --zap            Delete marked regions (current default)\n\
+  -s, --speller CMD    External spelling-list command\n\
   --no-cat             Disable the cat background\n  --                   End option processing\n\
   -                    Read UTF-8 text from standard input\n";
 
@@ -40,7 +52,18 @@ fn parse_pos(s:&str)->Option<(usize,usize)> {
     Some((a.parse::<usize>().ok()?.saturating_sub(1),b.parse::<usize>().ok()?.saturating_sub(1)))
 }
 fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
-    let args:Vec<String>=env::args().skip(1).collect();
+    let mut args=Vec::new();let mut options=true;
+    for arg in env::args().skip(1){
+        if arg=="--"{options=false;args.push(arg);continue}
+        if options {
+            if let Some((name,value))=arg.split_once('='){
+                if matches!(name,"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"){
+                    args.push(name.to_owned());args.push(value.to_owned());continue
+                }
+            }
+        }
+        args.push(arg);
+    }
     let mut cfg=Config::default();
     let mut restricted=force_restricted;
     let mut options=true;
@@ -53,7 +76,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         match args[i].as_str() {
             "-I"|"--ignorercfiles"=>ignore=true,
             "-f"|"--rcfile"=>{i+=1;rc=Some(args.get(i).ok_or("Missing configuration filename")?.clone());},
-            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"=>{i+=1;}
+            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"|"-s"|"--speller"=>{i+=1;}
             _=>{}
         }
         i+=1;
@@ -89,7 +112,18 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-H"|"--historylog"=>cfg.historylog=true,
                 "--casesensitive"=>cfg.case=true,
                 "--regexp"=>cfg.regex=true,
-                "-z"|"--suspendable"=>cfg.suspend=true,
+                "--suspendable"=>cfg.suspend=true,
+                "-z"|"--listsyntaxes"=>{let mut names=cfg.syntaxes.iter().map(|s|s.name.as_str()).collect::<Vec<_>>();names.sort_unstable();names.dedup();for name in names{println!("{name}");}return Ok(())},
+                "-A"|"--smarthome"=>cfg.smart_home=true,
+                "-F"|"--newbuffer"=>cfg.read_new_buffer=true,
+                "-k"|"--cutfromcursor"=>cfg.cut_from_cursor=true,
+                "-c"|"--constantshow"=>cfg.constant_show=true,
+                "-t"|"--saveonexit"=>cfg.save_on_exit=true,
+                "-N"|"--noconvert"=>cfg.no_convert=true,
+                "-u"|"--unix"=>cfg.unix_output=true,
+                "-w"|"--nowrap"=>cfg.hardwrap=false,
+                "-L"|"--nonewlines"|"-Z"|"--zap"=>{},
+                "-s"|"--speller"=>{i+=1;cfg.speller=Some(args.get(i).ok_or("Missing speller command")?.clone());},
                 "-Y"|"--syntax"=>{i+=1;cfg.syntax_name=Some(args.get(i).ok_or("Missing syntax name")?.clone());},
                 "-r"|"--fill"=>{i+=1;cfg.fill=args.get(i).and_then(|s|s.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)).ok_or("Invalid fill width")?;},
                 "-T"|"--tabsize"=>{
@@ -119,7 +153,8 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
             stdin_used=true;
             let mut s=String::new();io::stdin().read_to_string(&mut s)?;
             let mut b=buffer::Buffer::default();b.insert(&s);b
-        } else {storage::open(&input.path)?};
+        } else {storage::open_with_conversion(&input.path,!cfg.no_convert)?};
+        if cfg.unix_output {b.crlf=false;b.cr=false;}
         if cfg.locking && !cfg.view {if let Some(path)=&b.path {b.lock=Some(storage::lock(path)?);}}
         let pos=input.pos.or_else(||if cfg.positionlog {b.path.as_deref().and_then(state::position)}else{None});
         if let Some((row,col))=pos {b.goto(row,col);}

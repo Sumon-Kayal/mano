@@ -12,6 +12,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Opt-in cursor position persistence, advisory sidecar locking and best-effort recovery copies on terminal errors or termination signals. Restricted mode disables history, backups, locking, recovery copies and opening new files.
 - Grapheme-aware rendering, horizontal cursor movement and deletion, UTF-8 input, consistent CRLF and classic Mac CR newline handling. Invalid UTF-8 files open in labeled lossless byte mode (Latin-1 mapping); edits outside U+0000..U+00FF are refused rather than silently transcoded.
 - Explicitly invoked external commands, file-snapshot linter, stdout formatter with confirmation and spelling-list tool (aspell list by default). Restricted mode blocks external tools. Terminal suspension on SIGTSTP, and Ctrl-Z when enabled.
+- Additional Nano CLI compatibility: syntax listing, smart home, new-buffer reads, cut-from-cursor, cursor position, save-on-exit, no-convert/Unix output and speller flags.
 - Linux package-building script for a .deb and tar.gz per CI environment; checked-in Cargo.lock and locked CI builds.
 
 ## Remaining compatibility work
@@ -22,7 +23,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Exact Nano browser behavior, multi-choice word completion, advanced mouse handling, macro commands beyond direct edits and anchored edits/undo parity.
 - Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume parity with Nano, emergency recovery for additional signals and failure cases.
 - Interactive spell correction, Nano-style diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.
-- Native decoding of additional character encodings, mixed newline modes, ACL/xattr preservation and full backup/overwrite compatibility.
+- Native decoding of additional character encodings, mixed newline modes, non-Linux ACL/xattr preservation and full backup/overwrite compatibility. Ordinary Linux xattrs are copied or saving fails; capability-bearing files are refused; ACL-specific and security-label testing remains incomplete.
 - Large-file performance beyond cached line indexing and syntax coloring, and comprehensive behavioral comparison against the C implementation.
 - The manual arm64 Android cross-build workflow needs execution and real Termux runtime validation. Debian runtime validation, MSRV and packaging/install parity.
 

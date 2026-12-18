@@ -250,7 +250,7 @@ impl App {
         if w<12 || h<5 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
         let body=h-4;
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
-        let cat=self.cfg.cat;let soft=self.cfg.softwrap;
+        let cat=self.cfg.cat;let soft=self.cfg.softwrap;let constant=self.cfg.constant_show;
         let colors=if let Some(s)=self.syntax(){
             let key=(self.active,self.b().revision(),s.name.clone());
             if let Some((active,rev,name,colors))=&self.color_cache{
@@ -308,7 +308,8 @@ impl App {
         }
         let cursor_left=if soft {rows[cursor_row].start_col}else{b.left};
         let (cursor_x,cursor_y)=((gutter+visual.saturating_sub(cursor_left)).min(w-1) as u16,(1+cursor_row-b.top) as u16);
-        let status=if self.status.is_empty(){"^G for help"}else{&self.status};
+        let position=format!("Line {}, column {}",row+1,b.cursor-lines[row].start+1);
+        let status:&str=if self.status.is_empty(){if constant{&position}else{"^G for help"}}else{&self.status};
         safe_line(out,(h-3) as u16,status,w,true)?;
         safe_line(out,(h-2) as u16,"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save",w,false)?;
         safe_line(out,(h-1) as u16,"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo",w,false)?;
@@ -443,7 +444,9 @@ impl App {
         }
     }
     fn close(&mut self,out:&mut Stdout)->io::Result<bool> {
-        if self.b().dirty() {
+        if self.b().dirty() && self.cfg.save_on_exit {
+            if !self.write(out,false)?{return Ok(false)}
+        }else if self.b().dirty() {
             let Some(a)=self.prompt(out,"Save modified buffer? (Y/N/Cancel) ","")? else{return Ok(false)};
             match a.to_ascii_lowercase().as_str() {
                 "y"|"yes"=>if !self.write(out,false)? {return Ok(false)},
@@ -463,7 +466,7 @@ impl App {
         if name.is_empty(){return Ok(())}
         let p=storage::expand(&name);
         if new_buffer {
-            match storage::open(&p) {Ok(mut b)=>{if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
+            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
         } else {
             match storage::read(&p).and_then(|v|String::from_utf8(v).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))) {
                 Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.message(format!("Read failed: {e}"))
@@ -540,7 +543,10 @@ impl App {
     }
     fn cut_copy(&mut self,cut:bool) {
         if cut && !self.writable(){return}
-        let range=self.b().line_or_selection();
+        let b=self.b();
+        let range=if cut && self.cfg.cut_from_cursor && b.selection().is_none(){
+            let end=b.line_end(b.cursor);b.cursor..if end==b.cursor{(end+1).min(b.text.len())}else{end}
+        }else{b.line_or_selection()};
         self.clipboard=self.b().text[range.clone()].iter().collect();
         if cut {self.bmut().replace(range,vec![]);}else{self.bmut().mark=None;}
         self.message(if cut{"Cut text"}else{"Copied text"});
@@ -577,11 +583,18 @@ impl App {
             KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.vertical(if k.code==KeyCode::PageUp{-n}else{n});return},
             _=>{}
         }
+        let smart_home=self.cfg.smart_home;
         let b=self.bmut();
         match k.code {
             KeyCode::Left=>{let n=if ctrl{b.word_left()}else{b.left_grapheme()};b.move_to(n)}
             KeyCode::Right=>{let n=if ctrl{b.word_right()}else{b.right_grapheme()};b.move_to(n)}
-            KeyCode::Home=>{let n=if ctrl{0}else{b.line_start(b.cursor)};b.move_to(n)}
+            KeyCode::Home=>{let n=if ctrl{0}else{
+                let start=b.line_start(b.cursor);
+                if smart_home{
+                    let indent=start+b.text[start..b.line_end(b.cursor)].iter().take_while(|&&c|c==' '||c=='\t').count();
+                    if b.cursor==indent{start}else{indent}
+                }else{start}
+            };b.move_to(n)}
             KeyCode::End=>{let n=if ctrl{b.text.len()}else{b.line_end(b.cursor)};b.move_to(n)}
             _=>{}
         }
@@ -694,7 +707,7 @@ impl App {
                 'z'=>if self.cfg.suspend{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
                 'o'=>{self.write(out,true)?;},'s'=>{self.write(out,false)?;},
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
-                'r'=>self.read_file(out,false)?,'\\'=>self.replace_all(out)?,
+                'r'=>self.read_file(out,self.cfg.read_new_buffer)?,'\\'=>self.replace_all(out)?,
                 '_'=>self.goto(out)?,'k'=>self.cut_copy(true),
                 'u'=>if self.writable(){let s=self.clipboard.clone();self.insert_text(&s);},
                 'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},

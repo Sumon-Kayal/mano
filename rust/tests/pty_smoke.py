@@ -139,6 +139,13 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_bytes() == b"\xff\x80a!"
+        p.write_text("  abc", encoding="utf-8")
+        run_editor(mano, ["-A", "-t", "--tabsize=4", str(p)], [
+            (b"\x1b[H", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "  !abc"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":
