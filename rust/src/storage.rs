@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+use crate::buffer::Buffer;
+use std::{fs, io::{self, Write}, path::{Path, PathBuf}};
+
+fn invalid(msg: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidInput,msg) }
+
+pub fn expand(path: &str) -> PathBuf {
+    if let Some(tail)=path.strip_prefix("~/") {
+        if let Some(home)=std::env::var_os("HOME") { return PathBuf::from(home).join(tail); }
+    }
+    PathBuf::from(path)
+}
+
+// Resolve existing links before editing; never replace a symlink itself.
+pub fn resolved(path:&Path) -> io::Result<PathBuf> {
+    match fs::canonicalize(path) {
+        Ok(p)=>Ok(p),
+        Err(e) if e.kind()==io::ErrorKind::NotFound => {
+            if fs::symlink_metadata(path).is_ok() { return Err(e); }
+            let parent=path.parent().filter(|p|!p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+            let name=path.file_name().ok_or_else(||invalid("Invalid filename"))?;
+            Ok(fs::canonicalize(parent)?.join(name))
+        }
+        Err(e)=>Err(e),
+    }
+}
+pub fn read(path:&Path) -> io::Result<Vec<u8>> {
+    if !fs::metadata(path)?.is_file() { return Err(invalid("Not a regular file")); }
+    fs::read(path)
+}
+pub fn open(path:&Path) -> io::Result<Buffer> {
+    let path=resolved(path)?;
+    let disk=match read(&path) {
+        Ok(v)=>Some(v), Err(e) if e.kind()==io::ErrorKind::NotFound=>None, Err(e)=>return Err(e)
+    };
+    let s=std::str::from_utf8(disk.as_deref().unwrap_or(&[]))
+        .map_err(|_|invalid("File is not valid UTF-8; refusing lossy editing"))?;
+    let crlf=s.contains("\r\n") && s.as_bytes().iter().enumerate()
+        .all(|(i,&c)| c!=b'\n' || (i>0 && s.as_bytes()[i-1]==b'\r'));
+    let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else { s.to_owned() });
+    b.path=Some(path); b.disk=disk; b.crlf=crlf; Ok(b)
+}
+pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
+    let path=resolved(path)?;
+    let same=b.path.as_ref()==Some(&path);
+    let current=match read(&path) {
+        Ok(v)=>Some(v),Err(e) if e.kind()==io::ErrorKind::NotFound=>None,Err(e)=>return Err(e)
+    };
+    if same && current!=b.disk { return Err(invalid("File changed on disk; use a different filename to save")); }
+    if !same && current.is_some() { return Err(invalid("Save-as would overwrite another file")); }
+    let parent=path.parent().ok_or_else(||invalid("Invalid parent directory"))?;
+    let mut tmp=tempfile::NamedTempFile::new_in(parent)?;
+    if current.is_some() {
+        let metadata=fs::metadata(&path)?;
+        if metadata.permissions().readonly() { return Err(invalid("File is read-only")); }
+        #[cfg(unix)] {
+            use std::os::unix::fs::MetadataExt;
+            if metadata.nlink()>1 { return Err(invalid("Refusing to replace a multiply linked file")); }
+            // Preserve owner/group where possible; refuse changes rather than silently losing them.
+            let tm=tmp.as_file().metadata()?;
+            if metadata.uid()!=tm.uid() || metadata.gid()!=tm.gid() {
+                return Err(invalid("Atomic save would change file ownership"));
+            }
+        }
+        tmp.as_file().set_permissions(metadata.permissions())?;
+    }
+    let mut s=b.string();
+    if b.crlf { s=s.replace('\n',"\r\n"); }
+    tmp.write_all(s.as_bytes())?;
+    tmp.as_file().sync_all()?;
+    // Recheck before publishing; this is not a cross-process locking protocol.
+    let latest=match read(&path) {
+        Ok(v)=>Some(v),Err(e) if e.kind()==io::ErrorKind::NotFound=>None,Err(e)=>return Err(e)
+    };
+    if latest!=current { return Err(invalid("File changed during save")); }
+    if backup {
+        if let Some(ref original)=current {
+            let mut name=path.as_os_str().to_os_string(); name.push("~");
+            let mut old=tempfile::NamedTempFile::new_in(parent)?;
+            old.write_all(original)?; old.as_file().sync_all()?;
+            old.persist_noclobber(PathBuf::from(name)).map_err(|e|e.error)?;
+        }
+    }
+    if current.is_none() { tmp.persist_noclobber(&path).map_err(|e|e.error)?; }
+    else { tmp.persist(&path).map_err(|e|e.error)?; }
+    b.path=Some(path); b.disk=Some(s.into_bytes()); b.saved();
+    #[cfg(unix)] fs::File::open(parent)?.sync_all()?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn crlf_roundtrip_and_conflict() {
+        let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");
+        fs::write(&p,b"a\r\nb\r\n").unwrap();
+        let mut b=open(&p).unwrap(); b.move_to(1); b.insert("!");
+        save(&mut b,&p,false).unwrap(); assert_eq!(fs::read(&p).unwrap(),b"a!\r\nb\r\n");
+        fs::write(&p,"external").unwrap(); b.insert("x");
+        assert!(save(&mut b,&p,false).is_err()); assert!(b.dirty());
+        assert_eq!(fs::read(&p).unwrap(),b"external");
+    }
+    #[test] fn save_new_and_reject_overwrite() {
+        let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");
+        let mut b=Buffer::from_text("new");
+        save(&mut b,&p,false).unwrap(); assert!(!b.dirty());
+        let mut other=Buffer::from_text("bad");
+        assert!(save(&mut other,&p,false).is_err());
+        assert_eq!(fs::read(&p).unwrap(),b"new");
+    }
+    #[test] fn reject_binary_and_directory() {
+        let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");
+        fs::write(&p,[0xff]).unwrap(); assert!(open(&p).is_err()); assert!(open(d.path()).is_err());
+    }
+}

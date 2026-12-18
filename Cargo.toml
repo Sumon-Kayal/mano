@@ -1,0 +1,26 @@
+[package]
+name = "mano"
+version = "9.3.0"
+edition = "2021"
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+description = "Experimental native Rust port of Mano"
+repository = "https://github.com/Sumon-Kayal/mano"
+default-run = "mano"
+
+[lib]
+path = "rust/src/lib.rs"
+
+[[bin]]
+name = "mano"
+path = "rust/src/main.rs"
+
+[[bin]]
+name = "rmano"
+path = "rust/src/restricted.rs"
+
+[dependencies]
+crossterm = "0.28"
+regex = "1"
+tempfile = "3"
+unicode-width = "0.2"

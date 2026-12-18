@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Exercise real terminal input and file writes without third-party Python modules."""
+import errno
+import fcntl
+import os
+from pathlib import Path
+import pty
+import select
+import signal
+import struct
+import sys
+import tempfile
+import termios
+import time
+
+def run_editor(binary, args, actions):
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.environ["TERM"] = "xterm-256color"
+        os.environ["MANO_NO_CAT_BACKGROUND"] = "1"
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
+        os.execv(binary, [binary, "-I", *args])
+    data = bytearray()
+    reaped = False
+
+    def receive(timeout):
+        if not select.select([fd], [], [], timeout)[0]:
+            return False
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError as exc:
+            if exc.errno == errno.EIO:
+                return False
+            raise
+        data.extend(chunk)
+        return bool(chunk)
+
+    def wait_for(needle, start=0):
+        deadline = time.monotonic() + 12
+        while needle not in data[start:]:
+            if time.monotonic() > deadline:
+                raise AssertionError(f"Missing {needle!r}; output tail={bytes(data[-2500:])!r}")
+            receive(0.1)
+
+    try:
+        wait_for(b"Mano 9.3-rust")
+        for keys, expected in actions:
+            start = len(data)
+            os.write(fd, keys)
+            if expected is not None:
+                wait_for(expected, start)
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            receive(0.05)
+            result, status = os.waitpid(pid, os.WNOHANG)
+            if result:
+                reaped = True
+                assert os.waitstatus_to_exitcode(status) == 0, bytes(data[-2000:])
+                return
+        raise AssertionError(f"Editor did not exit; output tail={bytes(data[-2000:])!r}")
+    finally:
+        if not reaped:
+            try:
+                os.kill(pid, signal.SIGKILL)
+                os.waitpid(pid, 0)
+            except ProcessLookupError:
+                pass
+        os.close(fd)
+
+def main():
+    mano, rmano = [str(Path(p).resolve()) for p in sys.argv[1:]]
+    with tempfile.TemporaryDirectory() as folder:
+        p = Path(folder) / "document.txt"
+        p.write_text("hello", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),  # Ctrl-E: end of line
+            (b"!", b"Modified"),
+            (b"\x1bu", b"hello"),         # Alt-U: undo
+            (b"\x1be", b"Modified"),      # Alt-E: redo
+            (b"\x13", b"Wrote "),         # Ctrl-S: save
+            (b"\x18", None),              # Ctrl-X: exit
+        ])
+        assert p.read_text(encoding="utf-8") == "hello!"
+        run_editor(rmano, [str(p)], [
+            (b"\x12", b"Restricted mode"),
+            (b"\x18", None),
+        ])
+        run_editor(mano, ["-v", str(p)], [
+            (b"X", b"View mode"),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "hello!"
+    print("Rust editor PTY smoke tests passed")
+
+if __name__ == "__main__":
+    main()
