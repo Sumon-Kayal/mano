@@ -13,11 +13,13 @@ import tempfile
 import termios
 import time
 
-def run_editor(binary, args, actions):
+def run_editor(binary, args, actions, env=None, exit_code=0):
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["TERM"] = "xterm-256color"
         os.environ["MANO_NO_CAT_BACKGROUND"] = "1"
+        if env:
+            os.environ.update(env)
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
         os.execv(binary, [binary, "-I", *args])
     data = bytearray()
@@ -46,7 +48,10 @@ def run_editor(binary, args, actions):
         wait_for(b"Mano 9.3-rust")
         for keys, expected in actions:
             start = len(data)
-            os.write(fd, keys)
+            if isinstance(keys, int):
+                os.kill(pid, keys)
+            else:
+                os.write(fd, keys)
             if expected is not None:
                 wait_for(expected, start)
         deadline = time.monotonic() + 12
@@ -55,7 +60,7 @@ def run_editor(binary, args, actions):
             result, status = os.waitpid(pid, os.WNOHANG)
             if result:
                 reaped = True
-                assert os.waitstatus_to_exitcode(status) == 0, bytes(data[-2000:])
+                assert os.waitstatus_to_exitcode(status) == exit_code, bytes(data[-2000:])
                 return
         raise AssertionError(f"Editor did not exit; output tail={bytes(data[-2000:])!r}")
     finally:
@@ -146,6 +151,26 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "  !abc"
+        p.write_text("position", encoding="utf-8")
+        env = {"XDG_STATE_HOME": str(Path(folder) / "state")}
+        run_editor(mano, ["-P", str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"\x18", None),
+        ], env=env)
+        run_editor(mano, ["-P", str(p)], [
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env)
+        assert p.read_text(encoding="utf-8") == "position!"
+        p.write_text("recover", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"!", b"Modified"),
+            (signal.SIGTERM, b"Recovery saved: "),
+        ], exit_code=1)
+        assert p.read_text(encoding="utf-8") == "recover"
+        recovery = list(Path(folder).glob("mano-recovery-*"))
+        assert len(recovery) == 1 and recovery[0].read_text(encoding="utf-8") == "!recover"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

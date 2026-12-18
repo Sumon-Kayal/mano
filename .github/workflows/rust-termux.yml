@@ -1,6 +1,9 @@
 name: Experimental Rust Termux build
 
 on:
+  pull_request:
+    branches: [rusty-mano]
+    paths: [Cargo.toml, Cargo.lock, 'rust/**', '.github/workflows/rust-termux.yml']
   workflow_dispatch:
 
 permissions:

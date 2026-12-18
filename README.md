@@ -34,7 +34,7 @@ Run mano --help for supported options or mano --listsyntaxes for syntax names. S
 
 ## Tests and compatibility
 
-The Rust workflow runs Cargo tests and a Linux pseudo-terminal smoke test. CI also builds experimental Linux .deb and tar.gz packages for its Ubuntu environments; a manual arm64 Android cross-build workflow produces a candidate Termux tarball (device execution has not been validated). Debian runtime validation is still pending. The earlier C build and documentation are preserved in [README.c.md](README.c.md).
+The Rust workflow runs Cargo tests and a Linux pseudo-terminal smoke test. CI also builds experimental Linux .deb and tar.gz packages for its Ubuntu environments; an arm64 Android cross-build workflow prepares a candidate Termux tarball (device execution has not been validated). Debian runtime validation is still pending. The earlier C build and documentation are preserved in [README.c.md](README.c.md).
 
 ## License
 

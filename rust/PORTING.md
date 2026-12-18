@@ -25,7 +25,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Interactive spell correction, Nano-style diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.
 - Native decoding of additional character encodings, mixed newline modes, non-Linux ACL/xattr preservation and full backup/overwrite compatibility. Ordinary Linux xattrs are copied or saving fails; capability-bearing files are refused; ACL-specific and security-label testing remains incomplete.
 - Large-file performance beyond cached line indexing and syntax coloring, and comprehensive behavioral comparison against the C implementation.
-- The manual arm64 Android cross-build workflow needs execution and real Termux runtime validation. Debian runtime validation, MSRV and packaging/install parity.
+- The arm64 Android cross-build workflow prepares candidate Termux binaries; real Termux runtime validation is still needed. Debian runtime validation, MSRV and packaging/install parity.
 
 The Rust implementation intentionally refuses potentially destructive file operations, including overwriting unrelated files, replacing hard-linked files and changing ownership. Backups refuse to overwrite existing backups. Concurrent file changes can still race between the last comparison and atomic replacement. Locking coordinates only cooperating Mano Rust instances. Restricted editing is not a security sandbox.
 
