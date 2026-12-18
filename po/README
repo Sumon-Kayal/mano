@@ -1,16 +1,5 @@
-# Manual translations
+# English-only development
 
-Translations are maintained in this repository using MTL and manual review.
-No Translation Project downloads or upstream synchronization are used.
+This experimental Rust rewrite branch uses the English source messages. Non-English PO catalogues are intentionally omitted. English does not require a separate PO catalogue; gettext falls back to the original message IDs. The existing `mano.pot` template and extraction configuration remain as references for the rewrite.
 
-- Use the local mano.pot template and edit the corresponding locale's .po file.
-- Preserve existing translator credits and copyright notices.
-- For a new language, add its locale to LINGUAS.
-- Validate with `msgfmt --check --check-format -o /dev/null po/<locale>.po` from the repository root (replace <locale> with the locale name).
-- Submit changes through a pull request in this repository.
-
-After configuring and building, `make -C po update-po` updates catalogs from local sources; review the resulting changes before committing.
-
-Report translation issues at https://github.com/Sumon-Kayal/mano/issues.
-
-Branding migration: keep upstream translator credits and copyright notices. Use Mano/mano/manorc for references to this editor. Review fuzzy messages before clearing the fuzzy flag. Run `make -C po update-po` after bootstrapping and configuring to regenerate the template and merge local catalogues. The translation workflow validates format strings and checks the checked-in catalogues against the template.
+The original catalogues and translator credits remain available in the parent branch and repository history. Do not remove copyright notices from retained files.

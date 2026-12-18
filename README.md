@@ -2,7 +2,7 @@
 
 Mano is an independently maintained fork of [GNU nano](https://github.com/madnight/nano) 9.3, a lightweight terminal-based text editor.
 
-Mano retains the familiar Pico-inspired interface and editing features while using its own executable names, configuration, history, translations and release infrastructure. It can coexist with GNU nano without replacing the system's nano installation.
+Mano retains the familiar Pico-inspired interface and editing features while using its own executable names, configuration, history and release infrastructure. It can coexist with GNU nano without replacing the system's nano installation.
 
 ## Purpose
 
@@ -158,7 +158,7 @@ Edit the file and uncomment the syntax include line if desired.
 
 Mano is maintained independently. There is no automatic upstream source synchronization, release publishing to GNU infrastructure, or Translation Project download.
 
-Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
+This experimental Rust rewrite branch uses the original English source strings only. Other language catalogues are intentionally omitted during the rewrite; the gettext template is retained for reference. See [po/README](po/README).
 
 ## Project and bug reports
 
