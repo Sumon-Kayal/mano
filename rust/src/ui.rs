@@ -214,7 +214,7 @@ impl App {
                 if name.is_empty(){self.message("Filename required");return Ok(false)}
                 storage::expand(&name)
             }
-        } else {old.unwrap()};
+        } else {old.clone().unwrap()};
         if self.restricted && old.as_deref()!=Some(p.as_path()) {self.message("Restricted mode: save-as disabled");return Ok(false)}
         let backup=self.cfg.backup;
         match storage::save(self.bmut(),&p,backup) {

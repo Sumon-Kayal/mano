@@ -48,8 +48,8 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     };
     if same && current!=b.disk { return Err(invalid("File changed on disk; use a different filename to save")); }
     if !same && current.is_some() { return Err(invalid("Save-as would overwrite another file")); }
-    let parent=path.parent().ok_or_else(||invalid("Invalid parent directory"))?;
-    let mut tmp=tempfile::NamedTempFile::new_in(parent)?;
+    let parent=path.parent().ok_or_else(||invalid("Invalid parent directory"))?.to_path_buf();
+    let mut tmp=tempfile::NamedTempFile::new_in(&parent)?;
     if current.is_some() {
         let metadata=fs::metadata(&path)?;
         if metadata.permissions().readonly() { return Err(invalid("File is read-only")); }
@@ -76,7 +76,7 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     if backup {
         if let Some(ref original)=current {
             let mut name=path.as_os_str().to_os_string(); name.push("~");
-            let mut old=tempfile::NamedTempFile::new_in(parent)?;
+            let mut old=tempfile::NamedTempFile::new_in(&parent)?;
             old.write_all(original)?; old.as_file().sync_all()?;
             old.persist_noclobber(PathBuf::from(name)).map_err(|e|e.error)?;
         }
@@ -84,7 +84,7 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     if current.is_none() { tmp.persist_noclobber(&path).map_err(|e|e.error)?; }
     else { tmp.persist(&path).map_err(|e|e.error)?; }
     b.path=Some(path); b.disk=Some(s.into_bytes()); b.saved();
-    #[cfg(unix)] fs::File::open(parent)?.sync_all()?;
+    #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
 }
 
