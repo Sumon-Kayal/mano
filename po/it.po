@@ -6,22 +6,7 @@
 # Luca Vercelli <luca.vercelli.to@gmail.com>, 2024-2026.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: nano 9.3-pre1\n"
-"Report-Msgid-Bugs-To: nano-devel@gnu.org\n"
-"POT-Creation-Date: 2026-10-21 08:38+0200\n"
-"PO-Revision-Date: 2026-10-09 17:00+0200\n"
-"Last-Translator: Luca Vercelli <luca.vercelli.to@gmail.com>\n"
-"Language-Team: Italian <tp@lists.linux.it>\n"
-"Language: it\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Loco-Source-Locale: it_IT\n"
-"X-Bugs: Report translation errors to the Language-Team address.\n"
-"X-Loco-Parser: loco_parse_po\n"
-"X-Generator: Loco https://localise.biz/\n"
+msgstr "Project-Id-Version: Mano 9.3-mano\nReport-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\nPOT-Creation-Date: 2026-10-21 08:38+0200\nPO-Revision-Date: 2026-10-09 17:00+0200\nLast-Translator: Luca Vercelli <luca.vercelli.to@gmail.com>\nLanguage-Team: Italian <tp@lists.linux.it>\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\nX-Loco-Source-Locale: it_IT\nX-Bugs: Report translation errors to the Language-Team address.\nX-Loco-Parser: loco_parse_po\nX-Generator: Loco https://localise.biz/\n"
 
 #. TRANSLATORS: Anything more than 7 cells gets clipped.
 #: src/browser.c:186 src/browser.c:193
@@ -58,7 +43,7 @@ msgid " [Backwards]"
 msgstr " [All'indietro]"
 
 #: src/browser.c:322 src/browser.c:563 src/files.c:1120 src/files.c:1213
-#: src/files.c:2101 src/nano.c:321 src/search.c:113 src/search.c:292
+#: src/files.c:2101 src/mano.c:321 src/search.c:113 src/search.c:292
 #: src/search.c:726 src/search.c:793 src/text.c:2640 src/text.c:2841
 #: src/winio.c:98
 msgid "Cancelled"
@@ -494,7 +479,7 @@ msgid "Write to File"
 msgstr "Salva su file"
 
 #. TRANSLATORS: Concisely say the screen is too small.
-#: src/files.c:2159 src/nano.c:1087 src/nano.c:1096
+#: src/files.c:2159 src/mano.c:1087 src/mano.c:1096
 msgid "Too tiny"
 msgstr "Troppo piccolo"
 
@@ -545,8 +530,8 @@ msgid "Display this help text"
 msgstr "Mostra questo messaggio di aiuto"
 
 #: src/global.c:596
-msgid "Close the current buffer / Exit from nano"
-msgstr "Chiude il file corrente / Esce da nano"
+msgid "Close the current buffer / Exit from mano"
+msgstr "Chiude il file corrente / Esce da mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1492,27 +1477,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid ""
-"Insert File Help Text\n"
-"\n"
-" Type in the name of a file to be inserted into the current file buffer at "
-"the current cursor location.\n"
-"\n"
-" If you have compiled nano with multiple file buffer support, and enable "
-"multiple file buffers with the -F or --multibuffer command line flags, the "
-"Meta-F toggle, or a nanorc file, inserting a file will cause it to be loaded "
-"into a separate buffer (use Meta-< and > to switch between file buffers).  "
-msgstr ""
-"Guida per il comando Inserisci:\n"
-"\n"
-" Scrivere il nome del file da inserire nel corrente all'attuale posizione "
-"del cursore.\n"
-"\n"
-" Se nano è stato compilato con il supporto ai file multipli (abilitato con "
-"le opzioni -F o --multibuffer da linea di comando, attraverso la "
-"combinazione Meta-F o usando il file nanorc), l'inserimento di un file ne "
-"provocherà il caricamento in un buffer separato (usare M-, e M-. per "
-"muoversi tra i buffer). "
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+msgstr "Guida per il comando Inserisci:\n\n Scrivere il nome del file da inserire nel corrente all'attuale posizione del cursore.\n\n Se mano è stato compilato con il supporto ai file multipli (abilitato con le opzioni -F o --multibuffer da linea di comando, attraverso la combinazione Meta-F o usando il file manorc), l'inserimento di un file ne provocherà il caricamento in un buffer separato (usare M-, e M-. per muoversi tra i buffer). "
 
 #: src/help.c:94
 msgid ""
@@ -1699,24 +1665,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-msgid ""
-"Main nano help text\n"
-"\n"
-" The nano editor is designed to emulate the functionality and ease-of-use of "
-"the UW Pico text editor.  There are four main sections of the editor.  The "
-"top line shows the program version, the current filename being edited, and "
-"whether or not the file has been modified.  Next is the main editor window "
-"showing the file being edited.  The status line is the third line from the "
-"bottom and shows important messages.  "
-msgstr ""
-"Guida di nano\n"
-"\n"
-" L'editor di testi nano è disegnato per emulare le funzionalità e la "
-"facilità d'uso di Pico. Ci sono quattro sezioni principali nell'editor. La "
-"riga superiore mostra la versione del programma, il nome del file in uso e "
-"se il file è stato modificato. Più sotto c'è la finestra principale che "
-"mostra il contenuto del file che si sta modificando. La barra di stato è la "
-"terza riga dal basso e mostra importanti messaggi.  "
+msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
+msgstr "Guida di mano\n\n L'editor di testi mano è disegnato per emulare le funzionalità e la facilità d'uso di Pico. Ci sono quattro sezioni principali nell'editor. La riga superiore mostra la versione del programma, il nome del file in uso e se il file è stato modificato. Più sotto c'è la finestra principale che mostra il contenuto del file che si sta modificando. La barra di stato è la terza riga dal basso e mostra importanti messaggi.  "
 
 #: src/help.c:200
 msgid ""
@@ -1753,7 +1703,7 @@ msgstr ""
 msgid "enable/disable"
 msgstr "abilita/disabilita"
 
-#: src/help.c:584 src/nano.c:1660
+#: src/help.c:584 src/mano.c:1660
 msgid "^W = Ctrl+W    M-W = Alt+W"
 msgstr "^W = Ctrl+W    M-W = Alt+W"
 
@@ -1768,13 +1718,8 @@ msgstr ""
 
 #: src/history.c:245
 #, c-format
-msgid ""
-"Path %s is not a directory and needs to be.\n"
-"Nano will be unable to load or save search history or cursor positions.\n"
-msgstr ""
-"Il percorso %s non è una directory, ma è necessario che lo sia.\n"
-"Nano non sarà in grado di caricare o salvare le ricerche o le posizioni del "
-"cursore.\n"
+msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
+msgstr "Il percorso %s non è una directory, ma è necessario che lo sia.\nMano non sarà in grado di caricare o salvare le ricerche o le posizioni del cursore.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1787,27 +1732,27 @@ msgstr "Impossibile limitare i privilegi su %s: %s"
 msgid "Not possible with '%s'"
 msgstr "Non ammesso con «%s»"
 
-#: src/nano.c:201
+#: src/mano.c:201
 msgid "Key is invalid in view mode"
 msgstr "La chiave non è valida in modalità Visualizza"
 
-#: src/nano.c:208
+#: src/mano.c:208
 msgid "This function is disabled in restricted mode"
 msgstr "Questa funzione è disattivata in modalità ristretta"
 
-#: src/nano.c:223
+#: src/mano.c:223
 msgid "To suspend, type ^T^Z"
 msgstr "Per sospendere premere ^T^Z"
 
-#: src/nano.c:312
+#: src/mano.c:312
 msgid "No file name"
 msgstr "Nessun nome di file"
 
-#: src/nano.c:314
+#: src/mano.c:314
 msgid "Save modified buffer? "
 msgstr "Salvare il buffer modificato? "
 
-#: src/nano.c:339
+#: src/mano.c:339
 #, c-format
 msgid ""
 "\n"
@@ -1816,7 +1761,7 @@ msgstr ""
 "\n"
 "Troppi file .save\n"
 
-#: src/nano.c:341
+#: src/mano.c:341
 #, c-format
 msgid ""
 "\n"
@@ -1825,18 +1770,14 @@ msgstr ""
 "\n"
 "Buffer scritto su %s\n"
 
-#: src/nano.c:492
+#: src/mano.c:492
 #, c-format
-msgid ""
-"Usage: nano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n"
-"\n"
-msgstr ""
-"Uso: nano [OPZIONI] [[+RIGA[,COLONNA]] FILE]...\n"
-"\n"
+msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
+msgstr "Uso: mano [OPZIONI] [[+RIGA[,COLONNA]] FILE]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
-#: src/nano.c:496
+#: src/mano.c:496
 #, c-format
 msgid ""
 "To place the cursor on a specific line of a file, put the line number with\n"
@@ -1846,518 +1787,514 @@ msgstr ""
 "numero di riga con un \"+\" prima del nome del file. Il numero di colonna\n"
 "può essere aggiunto dopo una virgola.\n"
 
-#: src/nano.c:498
+#: src/mano.c:498
 #, c-format
-msgid ""
-"When a filename is '-', nano reads data from standard input.\n"
-"\n"
-msgstr ""
-"Quando il nome del file è \"-\", nano legge i dati dallo standard input.\n"
-"\n"
+msgid "When a filename is '-', mano reads data from standard input.\n\n"
+msgstr "Quando il nome del file è \"-\", mano legge i dati dallo standard input.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Option"
 msgstr "Opzione"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Long option"
 msgstr "Opzione lunga"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Meaning"
 msgstr "Significato"
 
 #. TRANSLATORS: The next forty or so strings are option descriptions
 #. * for the --help output.  Try to keep them at most 40 characters.
-#: src/nano.c:503
+#: src/mano.c:503
 msgid "Enable smart home key"
 msgstr "Abilita il tasto Inizio intelligente"
 
 # Questo messaggio è stato tradotto come uno simile più in alto.
-#: src/nano.c:505
+#: src/mano.c:505
 msgid "Save backups of existing files"
 msgstr "Crea una copia di backup dei file esistenti"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "-C <dir>"
 msgstr "-C <dir>"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "--backupdir=<dir>"
 msgstr "--backupdir=<dir>"
 
-#: src/nano.c:507
+#: src/mano.c:507
 msgid "Directory for saving unique backup files"
 msgstr "Directory in cui salvare i file di backup"
 
 # FIXME
-#: src/nano.c:510
+#: src/mano.c:510
 msgid "Use bold instead of reverse video text"
 msgstr "Usa grassetto invece di testo inverso"
 
-#: src/nano.c:512
+#: src/mano.c:512
 msgid "Convert typed tabs to spaces"
 msgstr "Converte le tabulazioni in spazi"
 
-#: src/nano.c:516
+#: src/mano.c:516
 msgid "Read a file into a new buffer by default"
 msgstr "Legge un file in un nuovo buffer in modo predefinito"
 
-#: src/nano.c:519
+#: src/mano.c:519
 msgid "Use (vim-style) lock files"
 msgstr "Usa file di lock come vim"
 
-#: src/nano.c:523
+#: src/mano.c:523
 msgid "Save & reload old search/replace strings"
 msgstr "Salva e ricarica le stringhe di ricerca/sostituzione"
 
-#: src/nano.c:526
-msgid "Don't look at nanorc files"
-msgstr "Non considera i file nanorc"
+#: src/mano.c:526
+msgid "Don't look at manorc files"
+msgstr "Non considera i file manorc"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "-J <number>"
 msgstr "-J <numero>"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "--guidestripe=<number>"
 msgstr "--guidestripe=<numero>"
 
-#: src/nano.c:530
+#: src/mano.c:530
 msgid "Show a guiding bar at this column"
 msgstr "Mostra una barra guida in questa colonna"
 
-#: src/nano.c:532
+#: src/mano.c:532
 msgid "Fix numeric keypad key confusion problem"
 msgstr "Risolve il problema di confusione del tastierino numerico"
 
 # (ndt) The "automatic newline" is about automatically adding the character '\n' at the end of the file
-#: src/nano.c:534
+#: src/mano.c:534
 msgid "Don't add an automatic newline"
 msgstr "Non aggiungere una riga vuota"
 
-#: src/nano.c:537
+#: src/mano.c:537
 msgid "Trim tail spaces when hard-wrapping"
 msgstr "Rimuovi spazi finali quando le righe vengono interrotte"
 
-#: src/nano.c:540
+#: src/mano.c:540
 msgid "Don't convert files from DOS format"
 msgstr "Non converte i file dal formato DOS"
 
-#: src/nano.c:541
+#: src/mano.c:541
 msgid "Leading whitespace means new paragraph"
 msgstr "Spazio vuoto iniziale significa nuovo paragrafo"
 
-#: src/nano.c:545
+#: src/mano.c:545
 msgid "Save & restore position of the cursor"
 msgstr "Salva e ripristina la posizione del cursore"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "-Q <regex>"
 msgstr "-Q <espr.reg.>"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "--quotestr=<regex>"
 msgstr "--quotestr=<espr.reg.>"
 
 #. TRANSLATORS: This refers to email quoting,
 #. * like the > in: > quoted text.
-#: src/nano.c:551
+#: src/mano.c:551
 msgid "Regular expression to match quoting"
 msgstr "Espressione regolare per la stringa di quoting"
 
-#: src/nano.c:554
+#: src/mano.c:554
 msgid "Restrict access to the filesystem"
 msgstr "Limita l'accesso al filesystem"
 
-#: src/nano.c:556
+#: src/mano.c:556
 msgid "Display overlong lines on multiple rows"
 msgstr "Mostra le linee troppo lunghe su più righe"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "-T <number>"
 msgstr "-T <numero>"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "--tabsize=<number>"
 msgstr "--tabsize=<numero>"
 
-#: src/nano.c:558
+#: src/mano.c:558
 msgid "Make a tab this number of columns wide"
 msgstr "Crea una tabulazione larga questo numero di colonne"
 
-#: src/nano.c:560
+#: src/mano.c:560
 msgid "Wipe status bar upon next keystroke"
 msgstr "Cancella la barra di stato alla successiva pressione del tasto"
 
-#: src/nano.c:561
+#: src/mano.c:561
 msgid "Print version information and exit"
 msgstr "Stampa informazioni sulla versione ed esce"
 
-#: src/nano.c:563
+#: src/mano.c:563
 msgid "Detect word boundaries more accurately"
 msgstr "Rileva più precisamente i limiti delle parole"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "-X <string>"
 msgstr "-X <stringa>"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "--wordchars=<string>"
 msgstr "--wordchars=<stringa>"
 
-#: src/nano.c:565
+#: src/mano.c:565
 msgid "Which other characters are word parts"
 msgstr "Altri caratteri da considerare parti di parole"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "-Y <name>"
 msgstr "-Y <nome>"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "--syntax=<name>"
 msgstr "--syntax=<nome>"
 
-#: src/nano.c:569
+#: src/mano.c:569
 msgid "Syntax definition to use for coloring"
 msgstr "Definizione di sintassi da usare per la colorazione"
 
-#: src/nano.c:572
+#: src/mano.c:572
 msgid "Let Bsp and Del erase a marked region"
 msgstr "Scarta una regione selezionata con BackSpace e Canc"
 
-#: src/nano.c:573
+#: src/mano.c:573
 msgid "When soft-wrapping, do it at whitespace"
 msgstr "Fai l'a capo automatico morbido ai caratteri di spazio"
 
-#: src/nano.c:576
+#: src/mano.c:576
 msgid "Automatically hard-wrap overlong lines"
 msgstr "Manda automaticamente a capo le righe troppo lunghe"
 
-#: src/nano.c:578
+#: src/mano.c:578
 msgid "Constantly show cursor position"
 msgstr "Mostra sempre la posizione del cursore"
 
-#: src/nano.c:579
+#: src/mano.c:579
 msgid "Fix Backspace/Delete confusion problem"
 msgstr "Risolve il problema Backspace/Canc"
 
-#: src/nano.c:581
+#: src/mano.c:581
 msgid "Keep the line below the title bar empty"
 msgstr "Lasciare vuota la linea sotto la barra del titolo"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "-f <file>"
 msgstr "-f <file>"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "--rcfile=<file>"
 msgstr "--rcfile=<file>"
 
-#: src/nano.c:585
-msgid "Use only this file for configuring nano"
-msgstr "Utilizzare solo questo file per configurare nano"
+#: src/mano.c:585
+msgid "Use only this file for configuring mano"
+msgstr "Utilizzare solo questo file per configurare mano"
 
-#: src/nano.c:588
+#: src/mano.c:588
 msgid "Show cursor in file browser & help text"
 msgstr "Mostra il cursore nel browser di file e nella pagina di aiuto"
 
-#: src/nano.c:590
+#: src/mano.c:590
 msgid "Show this help text and exit"
 msgstr "Mostra questo messaggio di aiuto ed esce"
 
-#: src/nano.c:592
+#: src/mano.c:592
 msgid "Automatically indent new lines"
 msgstr "Indenta automaticamente le nuove righe"
 
-#: src/nano.c:593
+#: src/mano.c:593
 msgid "Scroll per half-screen, not per line"
 msgstr "Scorre metà pagina alla volta, anziché una linea per volta"
 
-#: src/nano.c:594
+#: src/mano.c:594
 msgid "Cut from cursor to end of line"
 msgstr "Taglia dal cursore a fine riga"
 
-#: src/nano.c:597
+#: src/mano.c:597
 msgid "Show line numbers in front of the text"
 msgstr "Mostra i numeri di riga prima del testo"
 
-#: src/nano.c:600
+#: src/mano.c:600
 msgid "Enable the use of the mouse"
 msgstr "Abilita l'uso del mouse"
 
-#: src/nano.c:603
+#: src/mano.c:603
 msgid "Do not read the file (only write it)"
 msgstr "Non legge il file (solo scrittura)"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "-o <dir>"
 msgstr "-o <dir>"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
-#: src/nano.c:607
-msgid "Set operating directory"
+#: src/mano.c:607
+#, fuzzy
+msgid "Stay within this working directory"
 msgstr "Imposta la directory operativa"
 
-#: src/nano.c:609
+#: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
 msgstr "Rispetta XON (^Q) e XOFF (^S)"
 
-#: src/nano.c:611
+#: src/mano.c:611
 msgid "Show a position+portion indicator"
 msgstr "Mostra un indicatore posizione+porzione"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "-r <number>"
 msgstr "-r <numero>"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "--fill=<number>"
 msgstr "--fill=<numero>"
 
-#: src/nano.c:615
+#: src/mano.c:615
 msgid "Set width for hard-wrap and justify"
 msgstr ""
 "Imposta la larghezza per spezzare le linee e per giustificare il contenuto"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "-s <program>"
 msgstr "-s <prog>"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "--speller=<program>"
 msgstr "--speller=<prog>"
 
-#: src/nano.c:620
+#: src/mano.c:620
 msgid "Use this alternative spell checker"
 msgstr "Correttore ortografico alternativo"
 
-#: src/nano.c:622
+#: src/mano.c:622
 msgid "Save changes on exit, don't prompt"
 msgstr "Salvataggio automatico in uscita, senza conferma"
 
-#: src/nano.c:624
+#: src/mano.c:624
 msgid "Save a file by default in Unix format"
 msgstr "Salvataggio predefinito in formato Unix"
 
 # (ndt) "Visualizza" è il nome della modalità. Appare in alto a destra.
-#: src/nano.c:626
+#: src/mano.c:626
 msgid "View mode (read-only)"
 msgstr "Visualizza (sola lettura)"
 
-#: src/nano.c:628
+#: src/mano.c:628
 msgid "Don't hard-wrap long lines [default]"
 msgstr "Non interrompe le righe lunghe [impostazione predefinita]"
 
-#: src/nano.c:630
+#: src/mano.c:630
 msgid "Don't show the two help lines"
 msgstr "Non mostra la barra dei comandi"
 
-#: src/nano.c:632
+#: src/mano.c:632
 msgid "Make Ctrl+Right stop at word ends"
 msgstr "Ctrl+Right deve fermarsi a fine parola"
 
-#: src/nano.c:635
+#: src/mano.c:635
 msgid "List the names of available syntaxes"
 msgstr "Elenco dei nomi delle sintassi disponibili"
 
-#: src/nano.c:638
+#: src/mano.c:638
 msgid "Also try magic to determine syntax"
 msgstr "Prova una magia per determinare la sintassi"
 
-#: src/nano.c:641
+#: src/mano.c:641
 msgid "Accept 'filename:linenumber' notation"
 msgstr "Accetta la notazione 'NOMEFILE:NUMERORIGA'"
 
-#: src/nano.c:642
+#: src/mano.c:642
 msgid "Show some states on the title bar"
 msgstr "Mostra alcuni stati sulla barra del titolo"
 
-#: src/nano.c:643
+#: src/mano.c:643
 msgid "Show a feedback bar at the bottom"
 msgstr "Mostra una barra di feedback in basso"
 
-#: src/nano.c:644
+#: src/mano.c:644
 msgid "Hide all bars, use whole terminal"
 msgstr "Nascondi le barre, usa l'intero terminale"
 
-#: src/nano.c:645
+#: src/mano.c:645
 msgid "Scroll only the current line sideways"
 msgstr "Scorre solo la riga corrente lateralmente"
 
-#: src/nano.c:647
+#: src/mano.c:647
 msgid "Use better-known key bindings"
 msgstr "Utilizzare le combinazioni di tasti più conosciute"
 
-#: src/nano.c:657
+#: src/mano.c:657
 #, c-format
-msgid " GNU nano, version %s\n"
-msgstr " GNU nano versione %s\n"
+msgid " Mano, version %s\n"
+msgstr " Mano versione %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
-#: src/nano.c:661
+#: src/mano.c:661
 #, c-format
 msgid " (C) %s the Free Software Foundation and various contributors\n"
 msgstr " (C) %s la Free Software Foundation e vari contributori\n"
 
-#: src/nano.c:663
+#: src/mano.c:663
 #, c-format
 msgid " Compiled options:"
 msgstr " Opzioni di compilazione:"
 
-#: src/nano.c:798
+#: src/mano.c:798
 #, c-format
 msgid "Available syntaxes:\n"
 msgstr "Sintassi disponibili:\n"
 
-#: src/nano.c:845
+#: src/mano.c:845
 msgid "Could not reconnect stdin to keyboard\n"
 msgstr "Impossibile riconnettere stdin alla tastiera\n"
 
-#: src/nano.c:863
+#: src/mano.c:863
 #, c-format
 msgid "Reading data from keyboard; type ^D or ^D^D to finish.\n"
 msgstr "Lettura dal tastiera; premere ^D o ^D^D per terminare.\n"
 
-#: src/nano.c:872
+#: src/mano.c:872
 #, c-format
 msgid "Failed to open stdin: %s"
 msgstr "Apertura dello standard input non riuscita: %s"
 
-#: src/nano.c:954
+#: src/mano.c:954
 msgid "Received SIGHUP or SIGTERM\n"
 msgstr "Ricevuto SIGHUP o SIGTERM\n"
 
-#: src/nano.c:961
+#: src/mano.c:961
 #, c-format
-msgid "Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
-"Spiacenti, nano ha avuto un crash! Codice: %d. Contattare gli sviluppatori.\n"
+msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
+msgstr "Spiacenti, mano ha avuto un crash! Codice: %d. Contattare gli sviluppatori.\n"
 
-#: src/nano.c:977
+#: src/mano.c:977
 #, c-format
-msgid "Use \"fg\" to return to nano.\n"
-msgstr "Usare \"fg\" per tornare a nano.\n"
+msgid "Use \"fg\" to return to mano.\n"
+msgstr "Usare \"fg\" per tornare a mano.\n"
 
-#: src/nano.c:1120
+#: src/mano.c:1120
 msgid "Current syntax determines Tab"
 msgstr "La sintassi corrente richiede il Tab"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "enabled"
 msgstr "abilitato"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "disabled"
 msgstr "disabilitato"
 
 #. TRANSLATORS: This refers to a sequence of escape codes
 #. * (from the keyboard) that nano does not recognize.
-#: src/nano.c:1290
+#: src/mano.c:1290
 msgid "Unknown sequence"
 msgstr "Sequenza sconosciuta"
 
-#: src/nano.c:1293 src/rcfile.c:819
+#: src/mano.c:1293 src/rcfile.c:819
 #, c-format
 msgid "Unknown function: %s"
 msgstr "Funzione sconosciuta: %s"
 
-#: src/nano.c:1295
+#: src/mano.c:1295
 msgid "Missing }"
 msgstr "Parentesi } mancante"
 
 #. TRANSLATORS: This refers to an unbound function key.
-#: src/nano.c:1300
+#: src/mano.c:1300
 #, c-format
 msgid "Unbound key: F%i"
 msgstr "Tasto non assegnato: F%i"
 
-#: src/nano.c:1303
+#: src/mano.c:1303
 msgid "Unbound key"
 msgstr "Combinazione tasti non assegnata"
 
-#: src/nano.c:1307
+#: src/mano.c:1307
 #, c-format
 msgid "Unbindable key: M-^%c"
 msgstr "Combinazione tasti non assegnabile: M-^%c"
 
-#: src/nano.c:1312 src/nano.c:1315 src/nano.c:1319 src/nano.c:1322
+#: src/mano.c:1312 src/mano.c:1315 src/mano.c:1319 src/mano.c:1322
 #, c-format
 msgid "Unbound key: %s%c"
 msgstr "Combinazione tasti non assegnata: %s%c"
 
-#: src/nano.c:1317
+#: src/mano.c:1317
 msgid "Unbindable key: ^["
 msgstr "Combinazione tasti non assegnabile: ^["
 
-#: src/nano.c:1457
+#: src/mano.c:1457
 msgid "Flawed paste"
 msgstr "Errore nell'incollare"
 
-#: src/nano.c:1926 src/rcfile.c:1667
+#: src/mano.c:1926 src/rcfile.c:1667
 #, c-format
 msgid "Guide column \"%s\" is invalid"
 msgstr "Colonna guida \"%s\" non valida"
 
-#: src/nano.c:1972 src/rcfile.c:1672
+#: src/mano.c:1972 src/rcfile.c:1672
 #, c-format
 msgid "Requested tab size \"%s\" is invalid"
 msgstr "Lunghezza della tabulazione \"%s\" non valida"
 
-#: src/nano.c:2076 src/rcfile.c:1617
+#: src/mano.c:2076 src/rcfile.c:1617
 #, c-format
 msgid "Requested fill size \"%s\" is invalid"
 msgstr "Lunghezza del riempimento \"%s\" non valida"
 
-#: src/nano.c:2151
+#: src/mano.c:2151
 #, c-format
 msgid "Type '%s -h' for a list of available options.\n"
 msgstr "Usare \"%s -h\" per elencare le opzioni disponibili.\n"
 
-#: src/nano.c:2162
+#: src/mano.c:2162
 msgid "Standard output is not a terminal\n"
 msgstr "Lo standard output non è un terminale\n"
 
-#: src/nano.c:2357
+#: src/mano.c:2357
 #, c-format
 msgid "Bad quoting regex \"%s\": %s\n"
 msgstr "Espressione regolare non corretta \"%s\": %s\n"
 
-#: src/nano.c:2534
+#: src/mano.c:2534
 #, c-format
 msgid "Invalid search modifier '%c'"
 msgstr "Modificatore di ricerca non valido \"%c\""
 
-#: src/nano.c:2545
+#: src/mano.c:2545
 msgid "Empty search string"
 msgstr "Stringa di ricerca vuota"
 
-#: src/nano.c:2554 src/search.c:804
+#: src/mano.c:2554 src/search.c:804
 msgid "Invalid line or column number"
 msgstr "Numero di riga o di colonna non valido"
 
-#: src/nano.c:2590
+#: src/mano.c:2590
 msgid "Invalid number\n"
 msgstr "Numero non valido\n"
 
-#: src/nano.c:2636
+#: src/mano.c:2636
 msgid "Standard input is not a terminal\n"
 msgstr "Lo standard input non è un terminale\n"
 
-#: src/nano.c:2655
+#: src/mano.c:2655
 msgid "Can open just one file\n"
 msgstr "È possibile aprire solo un file\n"
 
-#: src/nano.c:2673
-msgid "Welcome to nano.  For basic help, type Ctrl+G."
-msgstr "Benvenuti a nano. Per la pagina d'aiuto, usare Ctrl+G."
+#: src/mano.c:2673
+msgid "Welcome to mano.  For basic help, type Ctrl+G."
+msgstr "Benvenuti a mano. Per la pagina d'aiuto, usare Ctrl+G."
 
 # penso sia opportuno non tradurlo
-#: src/nano.c:2720
+#: src/mano.c:2720
 msgid "Byte Order Mark"
 msgstr "Byte Order Mark (BOM)"
 
@@ -2542,11 +2479,8 @@ msgstr ""
 "Nessuna chiave associata alla funzione \"%s\" nel menu \"%s\". Uscita.\n"
 
 #: src/rcfile.c:1367
-msgid ""
-"If needed, use nano with the -I option to adjust your nanorc settings.\n"
-msgstr ""
-"Usare nano con l'opzione -I se occorre modificare le impostazioni di "
-"nanorc.\n"
+msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
+msgstr "Usare mano con l'opzione -I se occorre modificare le impostazioni di manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2948,8 +2882,8 @@ msgid "No matches"
 msgstr "Nessuna corrispondenza"
 
 #: src/utils.c:288 src/utils.c:299
-msgid "Nano is out of memory!\n"
-msgstr "Nano ha esaurito la memoria.\n"
+msgid "Mano is out of memory!\n"
+msgstr "Mano ha esaurito la memoria.\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -3028,8 +2962,8 @@ msgstr ""
 "riga %*zd/%zd (%2d%%), colonna %2zu/%2zu (%3d%%), carattere %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-msgid "The nano text editor"
-msgstr "L'editor di testi nano"
+msgid "The mano text editor"
+msgstr "L'editor di testi mano"
 
 #: src/winio.c:3666
 msgid "version"
@@ -3048,7 +2982,8 @@ msgid "The Free Software Foundation"
 msgstr "La Free Software Foundation"
 
 #: src/winio.c:3670
-msgid "the many translators and the TP"
+#, fuzzy
+msgid "the many translators"
 msgstr "i numerosi traduttori e il Translation Project"
 
 #: src/winio.c:3671
@@ -3060,8 +2995,8 @@ msgid "and anyone else we forgot..."
 msgstr "e chiunque altro abbiamo dimenticato..."
 
 #: src/winio.c:3673
-msgid "Thank you for using nano!"
-msgstr "Grazie di usare nano!"
+msgid "Thank you for using mano!"
+msgstr "Grazie di usare mano!"
 
 #: lib/getopt.c:283
 #, c-format

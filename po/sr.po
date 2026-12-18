@@ -6,20 +6,7 @@
 # Мирослав Николић <miroslavnikolic@rocketmail.com>, 2013-2026.
 #
 msgid ""
-msgstr ""
-"Project-Id-Version: nano-9.2-pre1\n"
-"Report-Msgid-Bugs-To: nano-devel@gnu.org\n"
-"POT-Creation-Date: 2026-10-21 08:38+0200\n"
-"PO-Revision-Date: 2026-09-11 07:13+0200\n"
-"Last-Translator: Мирослав Николић <miroslavnikolic@rocketmail.com>\n"
-"Language-Team: Serbian <(nothing)>\n"
-"Language: sr\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Bugs: Report translation errors to the Language-Team address.\n"
+msgstr "Project-Id-Version: Mano 9.3-mano\nReport-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\nPOT-Creation-Date: 2026-10-21 08:38+0200\nPO-Revision-Date: 2026-09-11 07:13+0200\nLast-Translator: Мирослав Николић <miroslavnikolic@rocketmail.com>\nLanguage-Team: Serbian <(nothing)>\nLanguage: sr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\nX-Bugs: Report translation errors to the Language-Team address.\n"
 
 #. TRANSLATORS: Anything more than 7 cells gets clipped.
 #: src/browser.c:186 src/browser.c:193
@@ -56,7 +43,7 @@ msgid " [Backwards]"
 msgstr " [уназад]"
 
 #: src/browser.c:322 src/browser.c:563 src/files.c:1120 src/files.c:1213
-#: src/files.c:2101 src/nano.c:321 src/search.c:113 src/search.c:292
+#: src/files.c:2101 src/mano.c:321 src/search.c:113 src/search.c:292
 #: src/search.c:726 src/search.c:793 src/text.c:2640 src/text.c:2841
 #: src/winio.c:98
 msgid "Cancelled"
@@ -495,7 +482,7 @@ msgid "Write to File"
 msgstr "Уписује у датотеку"
 
 #. TRANSLATORS: Concisely say the screen is too small.
-#: src/files.c:2159 src/nano.c:1087 src/nano.c:1096
+#: src/files.c:2159 src/mano.c:1087 src/mano.c:1096
 msgid "Too tiny"
 msgstr "Превиће мали"
 
@@ -546,7 +533,8 @@ msgid "Display this help text"
 msgstr "Приказује текст ове помоћи"
 
 #: src/global.c:596
-msgid "Close the current buffer / Exit from nano"
+#, fuzzy
+msgid "Close the current buffer / Exit from mano"
 msgstr "Затвара текућу међумеморију / излази из нана"
 
 #: src/global.c:598
@@ -1485,16 +1473,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid ""
-"Insert File Help Text\n"
-"\n"
-" Type in the name of a file to be inserted into the current file buffer at "
-"the current cursor location.\n"
-"\n"
-" If you have compiled nano with multiple file buffer support, and enable "
-"multiple file buffers with the -F or --multibuffer command line flags, the "
-"Meta-F toggle, or a nanorc file, inserting a file will cause it to be loaded "
-"into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
 msgstr ""
 "Помоћ за уметање датотеке\n"
 "\n"
@@ -1695,15 +1675,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-msgid ""
-"Main nano help text\n"
-"\n"
-" The nano editor is designed to emulate the functionality and ease-of-use of "
-"the UW Pico text editor.  There are four main sections of the editor.  The "
-"top line shows the program version, the current filename being edited, and "
-"whether or not the file has been modified.  Next is the main editor window "
-"showing the file being edited.  The status line is the third line from the "
-"bottom and shows important messages.  "
+#, fuzzy
+msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
 msgstr ""
 "Главна нанова помоћ\n"
 "\n"
@@ -1749,7 +1722,7 @@ msgstr ""
 msgid "enable/disable"
 msgstr "— укључује/искључује"
 
-#: src/help.c:584 src/nano.c:1660
+#: src/help.c:584 src/mano.c:1660
 msgid "^W = Ctrl+W    M-W = Alt+W"
 msgstr "^W = Ctrl+W    M-W = Alt+W"
 
@@ -1763,10 +1736,8 @@ msgstr ""
 "Потребан је за чување/учитавање историјата претраге или положаја курсора.\n"
 
 #: src/history.c:245
-#, c-format
-msgid ""
-"Path %s is not a directory and needs to be.\n"
-"Nano will be unable to load or save search history or cursor positions.\n"
+#, c-format, fuzzy
+msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
 "Путања „%s“ није директоријум а мора бити.\n"
 "Нано неће бити у могућности да учита или да сачува историјат претраге или "
@@ -1783,27 +1754,27 @@ msgstr "Не могу да ограничим овлашћења на „%s“: 
 msgid "Not possible with '%s'"
 msgstr "Није могуће са „%s“"
 
-#: src/nano.c:201
+#: src/mano.c:201
 msgid "Key is invalid in view mode"
 msgstr "Тастер је неисправан у режиму прегледа"
 
-#: src/nano.c:208
+#: src/mano.c:208
 msgid "This function is disabled in restricted mode"
 msgstr "Ова функција је искључена у ограниченом режиму"
 
-#: src/nano.c:223
+#: src/mano.c:223
 msgid "To suspend, type ^T^Z"
 msgstr "Да обуставите, упишите ^T^Z"
 
-#: src/nano.c:312
+#: src/mano.c:312
 msgid "No file name"
 msgstr "Нема назива датотеке"
 
-#: src/nano.c:314
+#: src/mano.c:314
 msgid "Save modified buffer? "
 msgstr "Да ипак измењену међумеморију? "
 
-#: src/nano.c:339
+#: src/mano.c:339
 #, c-format
 msgid ""
 "\n"
@@ -1812,7 +1783,7 @@ msgstr ""
 "\n"
 "Превише „.save“ датотека\n"
 
-#: src/nano.c:341
+#: src/mano.c:341
 #, c-format
 msgid ""
 "\n"
@@ -1821,18 +1792,14 @@ msgstr ""
 "\n"
 "Међумеморија је уписана у %s\n"
 
-#: src/nano.c:492
+#: src/mano.c:492
 #, c-format
-msgid ""
-"Usage: nano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n"
-"\n"
-msgstr ""
-"Употреба: nano [МОГУЋНОСТИ] [[+РЕД[,СТУБАЦ]] ДАТОТЕКА]...\n"
-"\n"
+msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
+msgstr "Употреба: mano [МОГУЋНОСТИ] [[+РЕД[,СТУБАЦ]] ДАТОТЕКА]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
-#: src/nano.c:496
+#: src/mano.c:496
 #, c-format
 msgid ""
 "To place the cursor on a specific line of a file, put the line number with\n"
@@ -1841,511 +1808,513 @@ msgstr ""
 "Да поставите курзор на одређени ред у датотеци, ставите број реда са\n"
 "знаком + пре назива датотеке.  Број ступца се може додати после зареза.\n"
 
-#: src/nano.c:498
-#, c-format
-msgid ""
-"When a filename is '-', nano reads data from standard input.\n"
-"\n"
+#: src/mano.c:498
+#, c-format, fuzzy
+msgid "When a filename is '-', mano reads data from standard input.\n\n"
 msgstr ""
 "Када је назив датотеке -, нано чита податке са стандардног улаза.\n"
 "\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Option"
 msgstr "Опција"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Long option"
 msgstr "Дуга опција"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Meaning"
 msgstr "Значење"
 
 #. TRANSLATORS: The next forty or so strings are option descriptions
 #. * for the --help output.  Try to keep them at most 40 characters.
-#: src/nano.c:503
+#: src/mano.c:503
 msgid "Enable smart home key"
 msgstr "Укључује паметни тастер „Почетак“"
 
-#: src/nano.c:505
+#: src/mano.c:505
 msgid "Save backups of existing files"
 msgstr "Чува резерве постојећих датотека"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "-C <dir>"
 msgstr "-C [дир]"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "--backupdir=<dir>"
 msgstr "--backupdir=[дир]"
 
-#: src/nano.c:507
+#: src/mano.c:507
 msgid "Directory for saving unique backup files"
 msgstr "Директоријум за чување јединствених датотека резерве"
 
-#: src/nano.c:510
+#: src/mano.c:510
 msgid "Use bold instead of reverse video text"
 msgstr "Користи подебљање уместо обрнутог видео текста"
 
-#: src/nano.c:512
+#: src/mano.c:512
 msgid "Convert typed tabs to spaces"
 msgstr "Претвара укуцане табулаторе у размаке"
 
-#: src/nano.c:516
+#: src/mano.c:516
 msgid "Read a file into a new buffer by default"
 msgstr "Чита датотеку у нову међумеморију по основи"
 
-#: src/nano.c:519
+#: src/mano.c:519
 msgid "Use (vim-style) lock files"
 msgstr "Користи (вим-стила) датотеке закључавања"
 
-#: src/nano.c:523
+#: src/mano.c:523
 msgid "Save & reload old search/replace strings"
 msgstr "Чува и поново учитава старе ниске претраге/замене"
 
-#: src/nano.c:526
-msgid "Don't look at nanorc files"
+#: src/mano.c:526
+#, fuzzy
+msgid "Don't look at manorc files"
 msgstr "Не тражи у нанорц датотекама"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "-J <number>"
 msgstr "-J <број>"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "--guidestripe=<number>"
 msgstr "--guidestripe=<број>"
 
-#: src/nano.c:530
+#: src/mano.c:530
 msgid "Show a guiding bar at this column"
 msgstr "Приказује траку водиљу у овом ступцу"
 
-#: src/nano.c:532
+#: src/mano.c:532
 msgid "Fix numeric keypad key confusion problem"
 msgstr "Поправља проблеме тастера нумеричке тастатуре"
 
-#: src/nano.c:534
+#: src/mano.c:534
 msgid "Don't add an automatic newline"
 msgstr "Не додаје аутоматски нови ред"
 
-#: src/nano.c:537
+#: src/mano.c:537
 msgid "Trim tail spaces when hard-wrapping"
 msgstr "Крати крајње размаке приликом јаког преламања"
 
-#: src/nano.c:540
+#: src/mano.c:540
 msgid "Don't convert files from DOS format"
 msgstr "Не претвара датотеке из ДОС записа"
 
-#: src/nano.c:541
+#: src/mano.c:541
 msgid "Leading whitespace means new paragraph"
 msgstr "Водећа празнина значи нови пасус"
 
-#: src/nano.c:545
+#: src/mano.c:545
 msgid "Save & restore position of the cursor"
 msgstr "Чува и враћа положај курзора"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "-Q <regex>"
 msgstr "-Q <регизраз>"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "--quotestr=<regex>"
 msgstr "--quotestr=<регизраз>"
 
 #. TRANSLATORS: This refers to email quoting,
 #. * like the > in: > quoted text.
-#: src/nano.c:551
+#: src/mano.c:551
 msgid "Regular expression to match quoting"
 msgstr "Регуларан израз за поклапање цитирања"
 
-#: src/nano.c:554
+#: src/mano.c:554
 msgid "Restrict access to the filesystem"
 msgstr "Ограничава приступ на систем фатотека"
 
-#: src/nano.c:556
+#: src/mano.c:556
 msgid "Display overlong lines on multiple rows"
 msgstr "Приказује предуге редове у више редова"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "-T <number>"
 msgstr "-T <број>"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "--tabsize=<number>"
 msgstr "--tabsize=<број>"
 
-#: src/nano.c:558
+#: src/mano.c:558
 msgid "Make a tab this number of columns wide"
 msgstr "Чини језичак широким овај број или оволико стубаца"
 
-#: src/nano.c:560
+#: src/mano.c:560
 msgid "Wipe status bar upon next keystroke"
 msgstr "Чисти траку стања на следећем откуцају тастера"
 
-#: src/nano.c:561
+#: src/mano.c:561
 msgid "Print version information and exit"
 msgstr "Исписује податке о издању и излази"
 
-#: src/nano.c:563
+#: src/mano.c:563
 msgid "Detect word boundaries more accurately"
 msgstr "Тачније открива границе речи"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "-X <string>"
 msgstr "-X <ниска>"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "--wordchars=<string>"
 msgstr "--wordchars=<ниска>"
 
-#: src/nano.c:565
+#: src/mano.c:565
 msgid "Which other characters are word parts"
 msgstr "Који други знаци су делови речи"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "-Y <name>"
 msgstr "-Y <назив>"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "--syntax=<name>"
 msgstr "--syntax=<назив>"
 
-#: src/nano.c:569
+#: src/mano.c:569
 msgid "Syntax definition to use for coloring"
 msgstr "Одредница синтаксе за обојавање"
 
-#: src/nano.c:572
+#: src/mano.c:572
 msgid "Let Bsp and Del erase a marked region"
 msgstr "Пушта да „Bsp“ и „Del“ обришу означену област"
 
-#: src/nano.c:573
+#: src/mano.c:573
 msgid "When soft-wrapping, do it at whitespace"
 msgstr "Приликом меког преламања, чини то на празнинама"
 
-#: src/nano.c:576
+#: src/mano.c:576
 msgid "Automatically hard-wrap overlong lines"
 msgstr "Аутоматски прелама јако предуге редове"
 
-#: src/nano.c:578
+#: src/mano.c:578
 msgid "Constantly show cursor position"
 msgstr "Непрекидно приказује положај курзора"
 
-#: src/nano.c:579
+#: src/mano.c:579
 msgid "Fix Backspace/Delete confusion problem"
 msgstr "Поправља проблеме тастера Поврати простор/Обриши"
 
-#: src/nano.c:581
+#: src/mano.c:581
 msgid "Keep the line below the title bar empty"
 msgstr "Одржава празним ред испод траке наслова"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "-f <file>"
 msgstr "-f <датотека>"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "--rcfile=<file>"
 msgstr "--rcfile=<датотека>"
 
-#: src/nano.c:585
-msgid "Use only this file for configuring nano"
+#: src/mano.c:585
+#, fuzzy
+msgid "Use only this file for configuring mano"
 msgstr "Користи само ову датотеку да подеси нано"
 
-#: src/nano.c:588
+#: src/mano.c:588
 msgid "Show cursor in file browser & help text"
 msgstr "Приказује курзор у прегледачу датотека и тексту помоћи"
 
-#: src/nano.c:590
+#: src/mano.c:590
 msgid "Show this help text and exit"
 msgstr "Приказује овај текст помоћи и излази"
 
-#: src/nano.c:592
+#: src/mano.c:592
 msgid "Automatically indent new lines"
 msgstr "Самостално увлачи нове редове"
 
-#: src/nano.c:593
+#: src/mano.c:593
 msgid "Scroll per half-screen, not per line"
 msgstr "Премиче по пола екрана, а не по један ред"
 
-#: src/nano.c:594
+#: src/mano.c:594
 msgid "Cut from cursor to end of line"
 msgstr "Исеца од курзора до краја реда"
 
-#: src/nano.c:597
+#: src/mano.c:597
 msgid "Show line numbers in front of the text"
 msgstr "Приказује бројеве редова испред текста"
 
-#: src/nano.c:600
+#: src/mano.c:600
 msgid "Enable the use of the mouse"
 msgstr "Укључује коришћење миша"
 
-#: src/nano.c:603
+#: src/mano.c:603
 msgid "Do not read the file (only write it)"
 msgstr "Не чита датотеку (само је пише)"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "-o <dir>"
 msgstr "-o [дир]"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=[дир]"
 
-#: src/nano.c:607
-msgid "Set operating directory"
+#: src/mano.c:607
+#, fuzzy
+msgid "Stay within this working directory"
 msgstr "Поставља радни директоријум"
 
-#: src/nano.c:609
+#: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
 msgstr "Очувава тастере XON (^Q) и XOFF (^S)"
 
-#: src/nano.c:611
+#: src/mano.c:611
 msgid "Show a position+portion indicator"
 msgstr "Приказује указивач положаја+порције"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "-r <number>"
 msgstr "-r <број>"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "--fill=<number>"
 msgstr "--fill=<број>"
 
-#: src/nano.c:615
+#: src/mano.c:615
 msgid "Set width for hard-wrap and justify"
 msgstr "Поставља ширину за јако преламање и поравнање"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "-s <program>"
 msgstr "-s <програм>"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "--speller=<program>"
 msgstr "--speller=<програм>"
 
-#: src/nano.c:620
+#: src/mano.c:620
 msgid "Use this alternative spell checker"
 msgstr "Користи ову заменску проверу правописа"
 
-#: src/nano.c:622
+#: src/mano.c:622
 msgid "Save changes on exit, don't prompt"
 msgstr "Чува измене при излазу, не поставља упит"
 
-#: src/nano.c:624
+#: src/mano.c:624
 msgid "Save a file by default in Unix format"
 msgstr "Чува датотеку по основи у Јуникс запису"
 
-#: src/nano.c:626
+#: src/mano.c:626
 msgid "View mode (read-only)"
 msgstr "Режим прегледа (само за читање)"
 
-#: src/nano.c:628
+#: src/mano.c:628
 msgid "Don't hard-wrap long lines [default]"
 msgstr "Не прелама јако дуге редове [основно]"
 
-#: src/nano.c:630
+#: src/mano.c:630
 msgid "Don't show the two help lines"
 msgstr "Не приказује два реда помоћи"
 
-#: src/nano.c:632
+#: src/mano.c:632
 msgid "Make Ctrl+Right stop at word ends"
 msgstr "Чини да се „Ктрл+Десно“ зустави на крају речи"
 
-#: src/nano.c:635
+#: src/mano.c:635
 msgid "List the names of available syntaxes"
 msgstr "Исписује називе доступних синтакси"
 
-#: src/nano.c:638
+#: src/mano.c:638
 msgid "Also try magic to determine syntax"
 msgstr "Такође покушава магију за одређивање синтаксе"
 
-#: src/nano.c:641
+#: src/mano.c:641
 msgid "Accept 'filename:linenumber' notation"
 msgstr "Прихвата „filename:linenumber“ записивање"
 
-#: src/nano.c:642
+#: src/mano.c:642
 msgid "Show some states on the title bar"
 msgstr "Приказује нека стања на насловној траци"
 
-#: src/nano.c:643
+#: src/mano.c:643
 msgid "Show a feedback bar at the bottom"
 msgstr "Приказује траку повратног одговора на дну"
 
-#: src/nano.c:644
+#: src/mano.c:644
 msgid "Hide all bars, use whole terminal"
 msgstr "Скрива све траке, користи читав терминал"
 
-#: src/nano.c:645
+#: src/mano.c:645
 msgid "Scroll only the current line sideways"
 msgstr "Премиче само текући ред на страну"
 
-#: src/nano.c:647
+#: src/mano.c:647
 msgid "Use better-known key bindings"
 msgstr "Користи познатије свезе тастера"
 
-#: src/nano.c:657
-#, c-format
-msgid " GNU nano, version %s\n"
+#: src/mano.c:657
+#, c-format, fuzzy
+msgid " Mano, version %s\n"
 msgstr " Гнуов нано, издање %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
-#: src/nano.c:661
+#: src/mano.c:661
 #, c-format
 msgid " (C) %s the Free Software Foundation and various contributors\n"
 msgstr " (©) %s Фондација слободног софтвера и разни доприносиоци\n"
 
-#: src/nano.c:663
+#: src/mano.c:663
 #, c-format
 msgid " Compiled options:"
 msgstr " Уграђене опције:"
 
-#: src/nano.c:798
+#: src/mano.c:798
 #, c-format
 msgid "Available syntaxes:\n"
 msgstr "Доступне синтаксе:\n"
 
-#: src/nano.c:845
+#: src/mano.c:845
 msgid "Could not reconnect stdin to keyboard\n"
 msgstr "Не могу поново да повежем стандардни улаз са тастатуром\n"
 
-#: src/nano.c:863
+#: src/mano.c:863
 #, c-format
 msgid "Reading data from keyboard; type ^D or ^D^D to finish.\n"
 msgstr "Читам податке са тастатуре; упишите „^D“ или „^D^D“ да завршите.\n"
 
-#: src/nano.c:872
+#: src/mano.c:872
 #, c-format
 msgid "Failed to open stdin: %s"
 msgstr "Нисам уепео да отворим стандардни улаз: %s"
 
-#: src/nano.c:954
+#: src/mano.c:954
 msgid "Received SIGHUP or SIGTERM\n"
 msgstr "Примих SIGHUP или SIGTERM\n"
 
-#: src/nano.c:961
-#, c-format
-msgid "Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"
+#: src/mano.c:961
+#, c-format, fuzzy
+msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr "Извините! Нано се урушио!  Код: %d.  Известите о грешци.\n"
 
-#: src/nano.c:977
-#, c-format
-msgid "Use \"fg\" to return to nano.\n"
+#: src/mano.c:977
+#, c-format, fuzzy
+msgid "Use \"fg\" to return to mano.\n"
 msgstr "Користите „fg“ да се вратите у нано.\n"
 
-#: src/nano.c:1120
+#: src/mano.c:1120
 msgid "Current syntax determines Tab"
 msgstr "Тренутна синтакса одређује Табулатор"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "enabled"
 msgstr "укључено"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "disabled"
 msgstr "искључено"
 
 #. TRANSLATORS: This refers to a sequence of escape codes
 #. * (from the keyboard) that nano does not recognize.
-#: src/nano.c:1290
+#: src/mano.c:1290
 msgid "Unknown sequence"
 msgstr "Непознати низ"
 
-#: src/nano.c:1293 src/rcfile.c:819
+#: src/mano.c:1293 src/rcfile.c:819
 #, c-format
 msgid "Unknown function: %s"
 msgstr "Непозната функција: %s"
 
-#: src/nano.c:1295
+#: src/mano.c:1295
 msgid "Missing }"
 msgstr "Недостаје }"
 
 #. TRANSLATORS: This refers to an unbound function key.
-#: src/nano.c:1300
+#: src/mano.c:1300
 #, c-format
 msgid "Unbound key: F%i"
 msgstr "Развежи тастер: F%i"
 
-#: src/nano.c:1303
+#: src/mano.c:1303
 msgid "Unbound key"
 msgstr "Развежи тастер"
 
-#: src/nano.c:1307
+#: src/mano.c:1307
 #, c-format
 msgid "Unbindable key: M-^%c"
 msgstr "Несвезиви тастер: M-^%c"
 
-#: src/nano.c:1312 src/nano.c:1315 src/nano.c:1319 src/nano.c:1322
+#: src/mano.c:1312 src/mano.c:1315 src/mano.c:1319 src/mano.c:1322
 #, c-format
 msgid "Unbound key: %s%c"
 msgstr "Развезан тастер: %s%c"
 
-#: src/nano.c:1317
+#: src/mano.c:1317
 msgid "Unbindable key: ^["
 msgstr "Несвезиви тастер: ^["
 
-#: src/nano.c:1457
+#: src/mano.c:1457
 msgid "Flawed paste"
 msgstr "Погрешно убацивање"
 
-#: src/nano.c:1926 src/rcfile.c:1667
+#: src/mano.c:1926 src/rcfile.c:1667
 #, c-format
 msgid "Guide column \"%s\" is invalid"
 msgstr "Стубац водича „%s“ је неисправан"
 
-#: src/nano.c:1972 src/rcfile.c:1672
+#: src/mano.c:1972 src/rcfile.c:1672
 #, c-format
 msgid "Requested tab size \"%s\" is invalid"
 msgstr "Тражена величина табулатора %s је неисправна"
 
-#: src/nano.c:2076 src/rcfile.c:1617
+#: src/mano.c:2076 src/rcfile.c:1617
 #, c-format
 msgid "Requested fill size \"%s\" is invalid"
 msgstr "Тражена величина попуне %s је неисправна"
 
-#: src/nano.c:2151
+#: src/mano.c:2151
 #, c-format
 msgid "Type '%s -h' for a list of available options.\n"
 msgstr "Укуцајте „%s -h“ за списак доступних опција.\n"
 
-#: src/nano.c:2162
+#: src/mano.c:2162
 msgid "Standard output is not a terminal\n"
 msgstr "Стандардни излаз није терминал\n"
 
-#: src/nano.c:2357
+#: src/mano.c:2357
 #, c-format
 msgid "Bad quoting regex \"%s\": %s\n"
 msgstr "Лош регуларни израз наводника „%s“: %s\n"
 
-#: src/nano.c:2534
+#: src/mano.c:2534
 #, c-format
 msgid "Invalid search modifier '%c'"
 msgstr "Неисправан измењивач претраге „%c“"
 
-#: src/nano.c:2545
+#: src/mano.c:2545
 msgid "Empty search string"
 msgstr "Празна ниска претраге"
 
-#: src/nano.c:2554 src/search.c:804
+#: src/mano.c:2554 src/search.c:804
 msgid "Invalid line or column number"
 msgstr "Неисправан број реда или ступца"
 
-#: src/nano.c:2590
+#: src/mano.c:2590
 msgid "Invalid number\n"
 msgstr "Неисправан број\n"
 
-#: src/nano.c:2636
+#: src/mano.c:2636
 msgid "Standard input is not a terminal\n"
 msgstr "Стандардни улаз није терминал\n"
 
-#: src/nano.c:2655
+#: src/mano.c:2655
 msgid "Can open just one file\n"
 msgstr "Могу да отворим само једну датотеку\n"
 
-#: src/nano.c:2673
-msgid "Welcome to nano.  For basic help, type Ctrl+G."
+#: src/mano.c:2673
+#, fuzzy
+msgid "Welcome to mano.  For basic help, type Ctrl+G."
 msgstr "Добро дошли у нано.  За основну помоћ, упишите „Ctrl+G“."
 
-#: src/nano.c:2720
+#: src/mano.c:2720
 msgid "Byte Order Mark"
 msgstr "Ознака поретка бајта"
 
@@ -2529,8 +2498,8 @@ msgid "No key is bound to function '%s' in menu '%s'.  Exiting.\n"
 msgstr "Ниједан тастер није свезан за функцију „%s“ у изборнику „%s“.  Одох.\n"
 
 #: src/rcfile.c:1367
-msgid ""
-"If needed, use nano with the -I option to adjust your nanorc settings.\n"
+#, fuzzy
+msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
 "Ако је потребно, користите нано са опцијом „-I“ да дотерате ваша подешавања "
 "нанорц-а.\n"
@@ -2941,7 +2910,8 @@ msgid "No matches"
 msgstr "Нема поклапања"
 
 #: src/utils.c:288 src/utils.c:299
-msgid "Nano is out of memory!\n"
+#, fuzzy
+msgid "Mano is out of memory!\n"
 msgstr "Нано нема више меморије!\n"
 
 #: src/winio.c:93
@@ -3022,7 +2992,8 @@ msgid "line %*zd/%zd (%2d%%), col %2zu/%2zu (%3d%%), char %*zu/%zu (%2d%%)"
 msgstr "ред %*zd/%zd (%2d%%), стубац %2zu/%2zu (%3d%%), знак %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-msgid "The nano text editor"
+#, fuzzy
+msgid "The mano text editor"
 msgstr "Уређивач текста нано"
 
 #: src/winio.c:3666
@@ -3042,7 +3013,8 @@ msgid "The Free Software Foundation"
 msgstr "Задужбини слободног софтвера"
 
 #: src/winio.c:3670
-msgid "the many translators and the TP"
+#, fuzzy
+msgid "the many translators"
 msgstr "многим преводиоцима и ТП-у"
 
 #: src/winio.c:3671
@@ -3054,7 +3026,8 @@ msgid "and anyone else we forgot..."
 msgstr "и свима осталима које смо пропустили..."
 
 #: src/winio.c:3673
-msgid "Thank you for using nano!"
+#, fuzzy
+msgid "Thank you for using mano!"
 msgstr "Хвала вам што користите нано!"
 
 #: lib/getopt.c:283

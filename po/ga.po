@@ -4,20 +4,7 @@
 #
 # Kevin Patrick Scannell <kscanne@gmail.com>, 2006, 2008, 2017, 2018.
 msgid ""
-msgstr ""
-"Project-Id-Version: nano 2.9.4-pre1\n"
-"Report-Msgid-Bugs-To: nano-devel@gnu.org\n"
-"POT-Creation-Date: 2026-10-21 08:38+0200\n"
-"PO-Revision-Date: 2018-03-04 05:44-0600\n"
-"Last-Translator: Kevin Scannell <kscanne@gmail.com>\n"
-"Language-Team: Irish <gaeilge-gnulinux@lists.sourceforge.net>\n"
-"Language: ga\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"X-Bugs: Report translation errors to the Language-Team address.\n"
-"Plural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :"
-"(n>6 && n<11) ? 3 : 4;\n"
+msgstr "Project-Id-Version: Mano 9.3-mano\nReport-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\nPOT-Creation-Date: 2026-10-21 08:38+0200\nPO-Revision-Date: 2018-03-04 05:44-0600\nLast-Translator: Kevin Scannell <kscanne@gmail.com>\nLanguage-Team: Irish <gaeilge-gnulinux@lists.sourceforge.net>\nLanguage: ga\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nX-Bugs: Report translation errors to the Language-Team address.\nPlural-Forms: nplurals=5; plural=n==1 ? 0 : n==2 ? 1 : (n>2 && n<7) ? 2 :(n>6 && n<11) ? 3 : 4;\n"
 
 # max 7 with parens on 80 col screen --kps
 #. TRANSLATORS: Anything more than 7 cells gets clipped.
@@ -55,7 +42,7 @@ msgid " [Backwards]"
 msgstr " [Siar]"
 
 #: src/browser.c:322 src/browser.c:563 src/files.c:1120 src/files.c:1213
-#: src/files.c:2101 src/nano.c:321 src/search.c:113 src/search.c:292
+#: src/files.c:2101 src/mano.c:321 src/search.c:113 src/search.c:292
 #: src/search.c:726 src/search.c:793 src/text.c:2640 src/text.c:2841
 #: src/winio.c:98
 msgid "Cancelled"
@@ -504,7 +491,7 @@ msgid "Write to File"
 msgstr ""
 
 #. TRANSLATORS: Concisely say the screen is too small.
-#: src/files.c:2159 src/nano.c:1087 src/nano.c:1096
+#: src/files.c:2159 src/mano.c:1087 src/mano.c:1096
 msgid "Too tiny"
 msgstr ""
 
@@ -558,8 +545,8 @@ msgid "Display this help text"
 msgstr "Taispeáin an chabhair seo"
 
 #: src/global.c:596
-msgid "Close the current buffer / Exit from nano"
-msgstr "Dún an maolán reatha / Scoir nano"
+msgid "Close the current buffer / Exit from mano"
+msgstr "Dún an maolán reatha / Scoir mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1496,27 +1483,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid ""
-"Insert File Help Text\n"
-"\n"
-" Type in the name of a file to be inserted into the current file buffer at "
-"the current cursor location.\n"
-"\n"
-" If you have compiled nano with multiple file buffer support, and enable "
-"multiple file buffers with the -F or --multibuffer command line flags, the "
-"Meta-F toggle, or a nanorc file, inserting a file will cause it to be loaded "
-"into a separate buffer (use Meta-< and > to switch between file buffers).  "
-msgstr ""
-"Cabhair: Ionsáigh Comhad\n"
-"\n"
-" Cuir isteach ainm an chomhaid is mian leat ionsá isteach sa mhaolán reatha "
-"ag an áit ina bhfuil an cúrsóir faoi láthair.\n"
-"\n"
-" Má thiomsaigh tú nano le tacaíocht do mhaoláin iomadúla, agus má "
-"chumasaíonn tú an mód ilmhaoláin leis an rogha -F nó --multibuffer ar líne "
-"na n-orduithe, leis an scorán Meta-F, nó le comhad nanorc, luchtófar an "
-"comhad ionsáite  i maolán ar leith (úsáid M-, agus M-. chun bogadh idir "
-"maoláin oscailte).  "
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+msgstr "Cabhair: Ionsáigh Comhad\n\n Cuir isteach ainm an chomhaid is mian leat ionsá isteach sa mhaolán reatha ag an áit ina bhfuil an cúrsóir faoi láthair.\n\n Má thiomsaigh tú mano le tacaíocht do mhaoláin iomadúla, agus má chumasaíonn tú an mód ilmhaoláin leis an rogha -F nó --multibuffer ar líne na n-orduithe, leis an scorán Meta-F, nó le comhad manorc, luchtófar an comhad ionsáite  i maolán ar leith (úsáid M-, agus M-. chun bogadh idir maoláin oscailte).  "
 
 #: src/help.c:94
 msgid ""
@@ -1682,25 +1650,8 @@ msgid ""
 msgstr ""
 
 #: src/help.c:190
-msgid ""
-"Main nano help text\n"
-"\n"
-" The nano editor is designed to emulate the functionality and ease-of-use of "
-"the UW Pico text editor.  There are four main sections of the editor.  The "
-"top line shows the program version, the current filename being edited, and "
-"whether or not the file has been modified.  Next is the main editor window "
-"showing the file being edited.  The status line is the third line from the "
-"bottom and shows important messages.  "
-msgstr ""
-"Príomhthéacs cabhrach: nano\n"
-"\n"
-" Dearadh nano d'fhonn aithris a dhéanamh ar fheidhmiúlacht agus ar "
-"áisiúlacht eagarthóra téacs UW Pico.  Tá ceithre phríomhrannán san "
-"eagarthóir.  Taispeántar uimhir an leagain ar an chéad líne in éineacht le "
-"hainm an chomhaid atá in eagar faoi láthair agus teachtaireacht nuair a "
-"athraíonn tú an comhad.  Ansin, feicfidh tú an phríomhfhuinneog ina bhfuil "
-"an comhad atá in eagar.  Taispeántar teachtaireachtaí tábhachtacha ar an "
-"líne stádais, an tríú líne ó bhun an scáileáin.  "
+msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
+msgstr "Príomhthéacs cabhrach: mano\n\n Dearadh mano d'fhonn aithris a dhéanamh ar fheidhmiúlacht agus ar áisiúlacht eagarthóra téacs UW Pico.  Tá ceithre phríomhrannán san eagarthóir.  Taispeántar uimhir an leagain ar an chéad líne in éineacht le hainm an chomhaid atá in eagar faoi láthair agus teachtaireacht nuair a athraíonn tú an comhad.  Ansin, feicfidh tú an phríomhfhuinneog ina bhfuil an comhad atá in eagar.  Taispeántar teachtaireachtaí tábhachtacha ar an líne stádais, an tríú líne ó bhun an scáileáin.  "
 
 #: src/help.c:200
 msgid ""
@@ -1737,7 +1688,7 @@ msgstr ""
 msgid "enable/disable"
 msgstr "(cumasú/díchumasú)"
 
-#: src/help.c:584 src/nano.c:1660
+#: src/help.c:584 src/mano.c:1660
 msgid "^W = Ctrl+W    M-W = Alt+W"
 msgstr ""
 
@@ -1753,13 +1704,8 @@ msgstr ""
 
 #: src/history.c:245
 #, c-format
-msgid ""
-"Path %s is not a directory and needs to be.\n"
-"Nano will be unable to load or save search history or cursor positions.\n"
-msgstr ""
-"Ní comhadlann é %s agus ní mór dó a bheith.\n"
-"Ní bheidh Nano in ann an stair chuardaigh nó ionadaithe cúrsóra a shábháil/"
-"lódáil.\n"
+msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
+msgstr "Ní comhadlann é %s agus ní mór dó a bheith.\nNí bheidh Mano in ann an stair chuardaigh nó ionadaithe cúrsóra a shábháil/lódáil.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1772,34 +1718,34 @@ msgstr ""
 msgid "Not possible with '%s'"
 msgstr ""
 
-#: src/nano.c:201
+#: src/mano.c:201
 msgid "Key is invalid in view mode"
 msgstr "Eochair neamhcheadaithe sa mhód amhairc"
 
-#: src/nano.c:208
+#: src/mano.c:208
 msgid "This function is disabled in restricted mode"
 msgstr "Níl an fheidhm seo ar fáil sa mhód teoranta"
 
-#: src/nano.c:223
+#: src/mano.c:223
 msgid "To suspend, type ^T^Z"
 msgstr ""
 
-#: src/nano.c:312
+#: src/mano.c:312
 msgid "No file name"
 msgstr "Gan ainm comhaid"
 
-#: src/nano.c:314
+#: src/mano.c:314
 msgid "Save modified buffer? "
 msgstr ""
 
-#: src/nano.c:339
+#: src/mano.c:339
 #, c-format
 msgid ""
 "\n"
 "Too many .save files\n"
 msgstr ""
 
-#: src/nano.c:341
+#: src/mano.c:341
 #, c-format
 msgid ""
 "\n"
@@ -1808,18 +1754,14 @@ msgstr ""
 "\n"
 "Scríobhadh an maolán i %s\n"
 
-#: src/nano.c:492
+#: src/mano.c:492
 #, c-format
-msgid ""
-"Usage: nano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n"
-"\n"
-msgstr ""
-"Úsáid: nano [ROGHANNA] [[+LÍNE[,COLÚN]] COMHAD]...\n"
-"\n"
+msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
+msgstr "Úsáid: mano [ROGHANNA] [[+LÍNE[,COLÚN]] COMHAD]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
-#: src/nano.c:496
+#: src/mano.c:496
 #, c-format
 msgid ""
 "To place the cursor on a specific line of a file, put the line number with\n"
@@ -1829,512 +1771,509 @@ msgstr ""
 "'+' roimh ainm an chomhaid. Is féidir uimhir an cholúin a chur tar éis "
 "camóg.\n"
 
-#: src/nano.c:498
+#: src/mano.c:498
 #, c-format
-msgid ""
-"When a filename is '-', nano reads data from standard input.\n"
-"\n"
-msgstr ""
-"Má thugtar '-' mar ainm comhaid, léann nano sonraí ón ionchur caighdeánach.\n"
-"\n"
+msgid "When a filename is '-', mano reads data from standard input.\n\n"
+msgstr "Má thugtar '-' mar ainm comhaid, léann mano sonraí ón ionchur caighdeánach.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Option"
 msgstr ""
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Long option"
 msgstr ""
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Meaning"
 msgstr ""
 
 #. TRANSLATORS: The next forty or so strings are option descriptions
 #. * for the --help output.  Try to keep them at most 40 characters.
-#: src/nano.c:503
+#: src/mano.c:503
 msgid "Enable smart home key"
 msgstr "Cumasaigh eochair bhaile chliste"
 
-#: src/nano.c:505
+#: src/mano.c:505
 msgid "Save backups of existing files"
 msgstr "Sábháil cúltacaí de chomhaid atá ann cheana"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "-C <dir>"
 msgstr "-C <comhadlann>"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "--backupdir=<dir>"
 msgstr "--backupdir=<comhadlann>"
 
-#: src/nano.c:507
+#: src/mano.c:507
 msgid "Directory for saving unique backup files"
 msgstr "Comhadlann a sábhálfar comhaid uathúla chúltaca inti"
 
-#: src/nano.c:510
+#: src/mano.c:510
 msgid "Use bold instead of reverse video text"
 msgstr "Úsáid cló trom in ionad téacs aisiompaithe"
 
-#: src/nano.c:512
+#: src/mano.c:512
 msgid "Convert typed tabs to spaces"
 msgstr "Tiontaigh táib chlóscríofa go spásanna"
 
-#: src/nano.c:516
+#: src/mano.c:516
 msgid "Read a file into a new buffer by default"
 msgstr "Léigh comhad i maolán nua de réir réamhshocraithe"
 
-#: src/nano.c:519
+#: src/mano.c:519
 msgid "Use (vim-style) lock files"
 msgstr "Úsáid comhaid ghlasála (ar nós vim)"
 
-#: src/nano.c:523
+#: src/mano.c:523
 msgid "Save & reload old search/replace strings"
 msgstr ""
 
-#: src/nano.c:526
-msgid "Don't look at nanorc files"
-msgstr "Ná húsáid comhaid nanorc"
+#: src/mano.c:526
+msgid "Don't look at manorc files"
+msgstr "Ná húsáid comhaid manorc"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "-J <number>"
 msgstr ""
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "--guidestripe=<number>"
 msgstr ""
 
-#: src/nano.c:530
+#: src/mano.c:530
 msgid "Show a guiding bar at this column"
 msgstr ""
 
-#: src/nano.c:532
+#: src/mano.c:532
 msgid "Fix numeric keypad key confusion problem"
 msgstr "Deisigh mearbhall maidir leis an eochaircheap uimhriúil"
 
-#: src/nano.c:534
+#: src/mano.c:534
 msgid "Don't add an automatic newline"
 msgstr ""
 
-#: src/nano.c:537
+#: src/mano.c:537
 msgid "Trim tail spaces when hard-wrapping"
 msgstr ""
 "Scrios spásanna ó dheireadh na líne agus timfhilleadh crua á chur i bhfeidhm"
 
-#: src/nano.c:540
+#: src/mano.c:540
 msgid "Don't convert files from DOS format"
 msgstr ""
 
-#: src/nano.c:541
+#: src/mano.c:541
 msgid "Leading whitespace means new paragraph"
 msgstr ""
 
-#: src/nano.c:545
+#: src/mano.c:545
 msgid "Save & restore position of the cursor"
 msgstr ""
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "-Q <regex>"
 msgstr ""
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "--quotestr=<regex>"
 msgstr ""
 
 #. TRANSLATORS: This refers to email quoting,
 #. * like the > in: > quoted text.
-#: src/nano.c:551
+#: src/mano.c:551
 msgid "Regular expression to match quoting"
 msgstr ""
 
-#: src/nano.c:554
+#: src/mano.c:554
 msgid "Restrict access to the filesystem"
 msgstr ""
 
-#: src/nano.c:556
+#: src/mano.c:556
 msgid "Display overlong lines on multiple rows"
 msgstr ""
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "-T <number>"
 msgstr ""
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "--tabsize=<number>"
 msgstr ""
 
-#: src/nano.c:558
+#: src/mano.c:558
 msgid "Make a tab this number of columns wide"
 msgstr ""
 
-#: src/nano.c:560
+#: src/mano.c:560
 msgid "Wipe status bar upon next keystroke"
 msgstr ""
 
-#: src/nano.c:561
+#: src/mano.c:561
 msgid "Print version information and exit"
 msgstr "Taispeáin eolas faoin leagan agus scoir"
 
-#: src/nano.c:563
+#: src/mano.c:563
 msgid "Detect word boundaries more accurately"
 msgstr "Braith teorainneacha idir focail i slí níos cruinne"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "-X <string>"
 msgstr ""
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "--wordchars=<string>"
 msgstr ""
 
-#: src/nano.c:565
+#: src/mano.c:565
 msgid "Which other characters are word parts"
 msgstr "Carachtair eile mar chuid d'fhocail"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "-Y <name>"
 msgstr "-Y <ainm>"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "--syntax=<name>"
 msgstr "--syntax=<ainm>"
 
-#: src/nano.c:569
+#: src/mano.c:569
 msgid "Syntax definition to use for coloring"
 msgstr "Sainmhíniú na comhréire le haghaidh dathaithe"
 
-#: src/nano.c:572
+#: src/mano.c:572
 msgid "Let Bsp and Del erase a marked region"
 msgstr ""
 
-#: src/nano.c:573
+#: src/mano.c:573
 msgid "When soft-wrapping, do it at whitespace"
 msgstr "Déan timfhilleadh bog ag spás bán"
 
-#: src/nano.c:576
+#: src/mano.c:576
 msgid "Automatically hard-wrap overlong lines"
 msgstr ""
 
-#: src/nano.c:578
+#: src/mano.c:578
 msgid "Constantly show cursor position"
 msgstr "Taispeáin ionad an chúrsóra i gcónaí"
 
-#: src/nano.c:579
+#: src/mano.c:579
 msgid "Fix Backspace/Delete confusion problem"
 msgstr "Deisigh mearbhall idir na heochracha \"Backspace\" agus \"Delete\""
 
-#: src/nano.c:581
+#: src/mano.c:581
 msgid "Keep the line below the title bar empty"
 msgstr ""
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "-f <file>"
 msgstr ""
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "--rcfile=<file>"
 msgstr ""
 
-#: src/nano.c:585
-msgid "Use only this file for configuring nano"
+#: src/mano.c:585
+msgid "Use only this file for configuring mano"
 msgstr ""
 
-#: src/nano.c:588
+#: src/mano.c:588
 msgid "Show cursor in file browser & help text"
 msgstr ""
 
-#: src/nano.c:590
+#: src/mano.c:590
 msgid "Show this help text and exit"
 msgstr "Taispeáin an chabhair seo agus scoir"
 
-#: src/nano.c:592
+#: src/mano.c:592
 msgid "Automatically indent new lines"
 msgstr "Eangaigh línte nua go huathoibríoch"
 
-#: src/nano.c:593
+#: src/mano.c:593
 msgid "Scroll per half-screen, not per line"
 msgstr ""
 
-#: src/nano.c:594
+#: src/mano.c:594
 msgid "Cut from cursor to end of line"
 msgstr "Gearr ón chúrsóir go deireadh na líne"
 
-#: src/nano.c:597
+#: src/mano.c:597
 msgid "Show line numbers in front of the text"
 msgstr "Taispeáin uimhreacha línte"
 
-#: src/nano.c:600
+#: src/mano.c:600
 msgid "Enable the use of the mouse"
 msgstr "Cumasaigh úsáid na luiche"
 
-#: src/nano.c:603
+#: src/mano.c:603
 msgid "Do not read the file (only write it)"
 msgstr "Ná léigh an comhad (scríobh amháin)"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "-o <dir>"
 msgstr "-o <comhadlann>"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<comhadlann>"
 
-#: src/nano.c:607
-msgid "Set operating directory"
+#: src/mano.c:607
+#, fuzzy
+msgid "Stay within this working directory"
 msgstr "Socraigh an chomhadlann oibre"
 
-#: src/nano.c:609
+#: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
 msgstr "Caomhnaigh eochracha XON (^Q) agus XOFF (^S)"
 
-#: src/nano.c:611
+#: src/mano.c:611
 msgid "Show a position+portion indicator"
 msgstr ""
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "-r <number>"
 msgstr ""
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "--fill=<number>"
 msgstr ""
 
-#: src/nano.c:615
+#: src/mano.c:615
 msgid "Set width for hard-wrap and justify"
 msgstr ""
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "-s <program>"
 msgstr ""
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "--speller=<program>"
 msgstr ""
 
-#: src/nano.c:620
+#: src/mano.c:620
 msgid "Use this alternative spell checker"
 msgstr ""
 
-#: src/nano.c:622
+#: src/mano.c:622
 msgid "Save changes on exit, don't prompt"
 msgstr ""
 
-#: src/nano.c:624
+#: src/mano.c:624
 msgid "Save a file by default in Unix format"
 msgstr "Sábháil comhaid i bhformáid Unix de réir réamhshocraithe"
 
-#: src/nano.c:626
+#: src/mano.c:626
 msgid "View mode (read-only)"
 msgstr "Mód amhairc (inléite amháin)"
 
-#: src/nano.c:628
+#: src/mano.c:628
 msgid "Don't hard-wrap long lines [default]"
 msgstr ""
 
-#: src/nano.c:630
+#: src/mano.c:630
 msgid "Don't show the two help lines"
 msgstr "Ná taispeáin an dá líne chabhrach"
 
-#: src/nano.c:632
+#: src/mano.c:632
 msgid "Make Ctrl+Right stop at word ends"
 msgstr ""
 
-#: src/nano.c:635
+#: src/mano.c:635
 msgid "List the names of available syntaxes"
 msgstr ""
 
-#: src/nano.c:638
+#: src/mano.c:638
 msgid "Also try magic to determine syntax"
 msgstr ""
 
-#: src/nano.c:641
+#: src/mano.c:641
 msgid "Accept 'filename:linenumber' notation"
 msgstr ""
 
-#: src/nano.c:642
+#: src/mano.c:642
 msgid "Show some states on the title bar"
 msgstr ""
 
-#: src/nano.c:643
+#: src/mano.c:643
 msgid "Show a feedback bar at the bottom"
 msgstr ""
 
-#: src/nano.c:644
+#: src/mano.c:644
 msgid "Hide all bars, use whole terminal"
 msgstr ""
 
-#: src/nano.c:645
+#: src/mano.c:645
 msgid "Scroll only the current line sideways"
 msgstr ""
 
-#: src/nano.c:647
+#: src/mano.c:647
 msgid "Use better-known key bindings"
 msgstr ""
 
-#: src/nano.c:657
+#: src/mano.c:657
 #, c-format
-msgid " GNU nano, version %s\n"
-msgstr " GNU nano, leagan %s\n"
+msgid " Mano, version %s\n"
+msgstr " Mano, leagan %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
-#: src/nano.c:661
+#: src/mano.c:661
 #, c-format
 msgid " (C) %s the Free Software Foundation and various contributors\n"
 msgstr ""
 
-#: src/nano.c:663
+#: src/mano.c:663
 #, c-format
 msgid " Compiled options:"
 msgstr " Roghanna tiomsaithe:"
 
-#: src/nano.c:798
+#: src/mano.c:798
 #, c-format
 msgid "Available syntaxes:\n"
 msgstr ""
 
-#: src/nano.c:845
+#: src/mano.c:845
 msgid "Could not reconnect stdin to keyboard\n"
 msgstr ""
 
-#: src/nano.c:863
+#: src/mano.c:863
 #, c-format
 msgid "Reading data from keyboard; type ^D or ^D^D to finish.\n"
 msgstr ""
 
-#: src/nano.c:872
+#: src/mano.c:872
 #, c-format
 msgid "Failed to open stdin: %s"
 msgstr "Níorbh fhéidir stdin a oscailt: %s"
 
-#: src/nano.c:954
+#: src/mano.c:954
 msgid "Received SIGHUP or SIGTERM\n"
 msgstr "Fuarthas SIGHUP nó SIGTERM\n"
 
-#: src/nano.c:961
+#: src/mano.c:961
 #, c-format
-msgid "Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"
+msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr ""
 
-#: src/nano.c:977
+#: src/mano.c:977
 #, c-format
-msgid "Use \"fg\" to return to nano.\n"
-msgstr "Úsáid \"fg\" chun filleadh ar nano.\n"
+msgid "Use \"fg\" to return to mano.\n"
+msgstr "Úsáid \"fg\" chun filleadh ar mano.\n"
 
-#: src/nano.c:1120
+#: src/mano.c:1120
 msgid "Current syntax determines Tab"
 msgstr ""
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "enabled"
 msgstr "cumasaithe"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "disabled"
 msgstr "díchumasaithe"
 
 #. TRANSLATORS: This refers to a sequence of escape codes
 #. * (from the keyboard) that nano does not recognize.
-#: src/nano.c:1290
+#: src/mano.c:1290
 msgid "Unknown sequence"
 msgstr "Seicheamh anaithnid"
 
-#: src/nano.c:1293 src/rcfile.c:819
+#: src/mano.c:1293 src/rcfile.c:819
 #, c-format
 msgid "Unknown function: %s"
 msgstr ""
 
-#: src/nano.c:1295
+#: src/mano.c:1295
 msgid "Missing }"
 msgstr ""
 
 #. TRANSLATORS: This refers to an unbound function key.
-#: src/nano.c:1300
+#: src/mano.c:1300
 #, c-format
 msgid "Unbound key: F%i"
 msgstr "Eochair gan cheangal: F%i"
 
-#: src/nano.c:1303
+#: src/mano.c:1303
 msgid "Unbound key"
 msgstr "Eochair neamhcheangailte"
 
-#: src/nano.c:1307
+#: src/mano.c:1307
 #, c-format
 msgid "Unbindable key: M-^%c"
 msgstr ""
 
-#: src/nano.c:1312 src/nano.c:1315 src/nano.c:1319 src/nano.c:1322
+#: src/mano.c:1312 src/mano.c:1315 src/mano.c:1319 src/mano.c:1322
 #, c-format
 msgid "Unbound key: %s%c"
 msgstr ""
 
-#: src/nano.c:1317
+#: src/mano.c:1317
 msgid "Unbindable key: ^["
 msgstr ""
 
-#: src/nano.c:1457
+#: src/mano.c:1457
 msgid "Flawed paste"
 msgstr ""
 
-#: src/nano.c:1926 src/rcfile.c:1667
+#: src/mano.c:1926 src/rcfile.c:1667
 #, c-format
 msgid "Guide column \"%s\" is invalid"
 msgstr ""
 
-#: src/nano.c:1972 src/rcfile.c:1672
+#: src/mano.c:1972 src/rcfile.c:1672
 #, c-format
 msgid "Requested tab size \"%s\" is invalid"
 msgstr "Iarradh méid táib neamhbhailí \"%s\""
 
-#: src/nano.c:2076 src/rcfile.c:1617
+#: src/mano.c:2076 src/rcfile.c:1617
 #, c-format
 msgid "Requested fill size \"%s\" is invalid"
 msgstr "Iarradh méid líonta neamhbhailí \"%s\""
 
-#: src/nano.c:2151
+#: src/mano.c:2151
 #, c-format
 msgid "Type '%s -h' for a list of available options.\n"
 msgstr "Úsáid '%s -h' chun liosta na roghanna a fháil.\n"
 
-#: src/nano.c:2162
+#: src/mano.c:2162
 msgid "Standard output is not a terminal\n"
 msgstr ""
 
-#: src/nano.c:2357
+#: src/mano.c:2357
 #, c-format
 msgid "Bad quoting regex \"%s\": %s\n"
 msgstr ""
 
-#: src/nano.c:2534
+#: src/mano.c:2534
 #, c-format
 msgid "Invalid search modifier '%c'"
 msgstr ""
 
-#: src/nano.c:2545
+#: src/mano.c:2545
 msgid "Empty search string"
 msgstr ""
 
-#: src/nano.c:2554 src/search.c:804
+#: src/mano.c:2554 src/search.c:804
 msgid "Invalid line or column number"
 msgstr "Uimhir líne nó uimhir cholúin neamhbhailí"
 
-#: src/nano.c:2590
+#: src/mano.c:2590
 msgid "Invalid number\n"
 msgstr ""
 
-#: src/nano.c:2636
+#: src/mano.c:2636
 msgid "Standard input is not a terminal\n"
 msgstr ""
 
-#: src/nano.c:2655
+#: src/mano.c:2655
 msgid "Can open just one file\n"
 msgstr ""
 
-#: src/nano.c:2673
-msgid "Welcome to nano.  For basic help, type Ctrl+G."
+#: src/mano.c:2673
+msgid "Welcome to mano.  For basic help, type Ctrl+G."
 msgstr ""
 
-#: src/nano.c:2720
+#: src/mano.c:2720
 msgid "Byte Order Mark"
 msgstr ""
 
@@ -2521,10 +2460,8 @@ msgid "No key is bound to function '%s' in menu '%s'.  Exiting.\n"
 msgstr ""
 
 #: src/rcfile.c:1367
-msgid ""
-"If needed, use nano with the -I option to adjust your nanorc settings.\n"
-msgstr ""
-"Más gá, úsáid nano leis an rogha -I chun do chuid socruithe nanorc a athrú.\n"
+msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
+msgstr "Más gá, úsáid mano leis an rogha -I chun do chuid socruithe manorc a athrú.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2939,7 +2876,7 @@ msgid "No matches"
 msgstr "Gan torthaí"
 
 #: src/utils.c:288 src/utils.c:299
-msgid "Nano is out of memory!\n"
+msgid "Mano is out of memory!\n"
 msgstr ""
 
 #: src/winio.c:93
@@ -3024,8 +2961,8 @@ msgid "line %*zd/%zd (%2d%%), col %2zu/%2zu (%3d%%), char %*zu/%zu (%2d%%)"
 msgstr ""
 
 #: src/winio.c:3665
-msgid "The nano text editor"
-msgstr "Eagarthóir téacs nano"
+msgid "The mano text editor"
+msgstr "Eagarthóir téacs mano"
 
 #: src/winio.c:3666
 msgid "version"
@@ -3044,7 +2981,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-msgid "the many translators and the TP"
+#, fuzzy
+msgid "the many translators"
 msgstr "na haistritheoirí go léir agus Tionscadal Aistriúcháin GNU"
 
 #: src/winio.c:3671
@@ -3056,8 +2994,8 @@ msgid "and anyone else we forgot..."
 msgstr "agus de gach duine eile a ndearnamar dearmad orthu..."
 
 #: src/winio.c:3673
-msgid "Thank you for using nano!"
-msgstr "Go raibh maith agat as úsáid nano!"
+msgid "Thank you for using mano!"
+msgstr "Go raibh maith agat as úsáid mano!"
 
 #: lib/getopt.c:283
 #, c-format

@@ -7,20 +7,7 @@
 # Boyuan Yang <073plan@gmail.com>, 2018, 2019, 2020, 2021, 2022.
 # Wenbin Lv <wenbin816@gmail.com>, 2022, 2024, 2025, 2026
 msgid ""
-msgstr ""
-"Project-Id-Version: nano 9.3-pre1\n"
-"Report-Msgid-Bugs-To: nano-devel@gnu.org\n"
-"POT-Creation-Date: 2026-10-21 08:38+0200\n"
-"PO-Revision-Date: 2026-10-09 18:05+0800\n"
-"Last-Translator: Wenbin Lv <wenbin816@gmail.com>\n"
-"Language-Team: Chinese (simplified) <i18n-zh@googlegroups.com>\n"
-"Language: zh_CN\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
-"X-Bugs: Report translation errors to the Language-Team address.\n"
-"X-Generator: Poedit 3.9\n"
+msgstr "Project-Id-Version: Mano 9.3-mano\nReport-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\nPOT-Creation-Date: 2026-10-21 08:38+0200\nPO-Revision-Date: 2026-10-09 18:05+0800\nLast-Translator: Wenbin Lv <wenbin816@gmail.com>\nLanguage-Team: Chinese (simplified) <i18n-zh@googlegroups.com>\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\nX-Bugs: Report translation errors to the Language-Team address.\nX-Generator: Poedit 3.9\n"
 
 #. TRANSLATORS: Anything more than 7 cells gets clipped.
 #: src/browser.c:186 src/browser.c:193
@@ -57,7 +44,7 @@ msgid " [Backwards]"
 msgstr " [向后搜索]"
 
 #: src/browser.c:322 src/browser.c:563 src/files.c:1120 src/files.c:1213
-#: src/files.c:2101 src/nano.c:321 src/search.c:113 src/search.c:292
+#: src/files.c:2101 src/mano.c:321 src/search.c:113 src/search.c:292
 #: src/search.c:726 src/search.c:793 src/text.c:2640 src/text.c:2841
 #: src/winio.c:98
 msgid "Cancelled"
@@ -486,7 +473,7 @@ msgid "Write to File"
 msgstr "写入到文件"
 
 #. TRANSLATORS: Concisely say the screen is too small.
-#: src/files.c:2159 src/nano.c:1087 src/nano.c:1096
+#: src/files.c:2159 src/mano.c:1087 src/mano.c:1096
 msgid "Too tiny"
 msgstr "屏幕过小"
 
@@ -537,8 +524,8 @@ msgid "Display this help text"
 msgstr "显示帮助"
 
 #: src/global.c:596
-msgid "Close the current buffer / Exit from nano"
-msgstr "关闭当前缓冲区 / 离开 nano"
+msgid "Close the current buffer / Exit from mano"
+msgstr "关闭当前缓冲区 / 离开 mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1472,24 +1459,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid ""
-"Insert File Help Text\n"
-"\n"
-" Type in the name of a file to be inserted into the current file buffer at "
-"the current cursor location.\n"
-"\n"
-" If you have compiled nano with multiple file buffer support, and enable "
-"multiple file buffers with the -F or --multibuffer command line flags, the "
-"Meta-F toggle, or a nanorc file, inserting a file will cause it to be loaded "
-"into a separate buffer (use Meta-< and > to switch between file buffers).  "
-msgstr ""
-"插入文件辅助说明\n"
-"\n"
-" 先把文件的名称键入，它将会插入在当前缓冲区的游标所在之处。\n"
-"\n"
-" 如果您所编译的 nano 支持多重文件缓冲区，并且将此功能以命令列旗标-F 或--"
-"multibuffer、Meta-F 开关，或者 nanorc 文件来启动的话，所插入的文件 将会被载入"
-"另外的缓冲区中 (利用 M-, 和 M-. 在文件缓冲区间切换)。 "
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+msgstr "插入文件辅助说明\n\n 先把文件的名称键入，它将会插入在当前缓冲区的游标所在之处。\n\n 如果您所编译的 mano 支持多重文件缓冲区，并且将此功能以命令列旗标-F 或--multibuffer、Meta-F 开关，或者 manorc 文件来启动的话，所插入的文件 将会被载入另外的缓冲区中 (利用 M-, 和 M-. 在文件缓冲区间切换)。 "
 
 #: src/help.c:94
 msgid ""
@@ -1666,22 +1637,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-msgid ""
-"Main nano help text\n"
-"\n"
-" The nano editor is designed to emulate the functionality and ease-of-use of "
-"the UW Pico text editor.  There are four main sections of the editor.  The "
-"top line shows the program version, the current filename being edited, and "
-"whether or not the file has been modified.  Next is the main editor window "
-"showing the file being edited.  The status line is the third line from the "
-"bottom and shows important messages.  "
-msgstr ""
-"nano 主帮助文档\n"
-"\n"
-" nano 编辑器被设计用来模仿华盛顿大学 Pico 文本编辑器， 且具有类似的功能性与易"
-"用性。它包括四个主要部分： 顶行显示程序版本、当前被编辑的文件名以及该文件是否"
-"已被修改。 接着是主要编辑区，显示正在编辑的文件。 状态行位于倒数第三行，用来"
-"显示重要的信息。 "
+msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
+msgstr "mano 主帮助文档\n\n mano 编辑器被设计用来模仿华盛顿大学 Pico 文本编辑器， 且具有类似的功能性与易用性。它包括四个主要部分： 顶行显示程序版本、当前被编辑的文件名以及该文件是否已被修改。 接着是主要编辑区，显示正在编辑的文件。 状态行位于倒数第三行，用来显示重要的信息。 "
 
 #: src/help.c:200
 msgid ""
@@ -1714,7 +1671,7 @@ msgstr ""
 msgid "enable/disable"
 msgstr "启用/关闭"
 
-#: src/help.c:584 src/nano.c:1660
+#: src/help.c:584 src/mano.c:1660
 msgid "^W = Ctrl+W    M-W = Alt+W"
 msgstr "^W = Ctrl+W    M-W = Alt+W"
 
@@ -1729,12 +1686,8 @@ msgstr ""
 
 #: src/history.c:245
 #, c-format
-msgid ""
-"Path %s is not a directory and needs to be.\n"
-"Nano will be unable to load or save search history or cursor positions.\n"
-msgstr ""
-"路径 %s 应为一个目录，但现在不是。\n"
-"Nano 将无法载入或保存搜索历史或光标位置。\n"
+msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
+msgstr "路径 %s 应为一个目录，但现在不是。\nMano 将无法载入或保存搜索历史或光标位置。\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1747,27 +1700,27 @@ msgstr "无法在 %s 上限制权限：%s"
 msgid "Not possible with '%s'"
 msgstr "使用 \"%s\" 时无法做到"
 
-#: src/nano.c:201
+#: src/mano.c:201
 msgid "Key is invalid in view mode"
 msgstr "观看模式中此按键无效"
 
-#: src/nano.c:208
+#: src/mano.c:208
 msgid "This function is disabled in restricted mode"
 msgstr "在限制模式中此功能被禁用"
 
-#: src/nano.c:223
+#: src/mano.c:223
 msgid "To suspend, type ^T^Z"
 msgstr "如需挂起，输入 ^T^Z"
 
-#: src/nano.c:312
+#: src/mano.c:312
 msgid "No file name"
 msgstr "无文件名"
 
-#: src/nano.c:314
+#: src/mano.c:314
 msgid "Save modified buffer? "
 msgstr "保存已修改的缓冲区？"
 
-#: src/nano.c:339
+#: src/mano.c:339
 #, c-format
 msgid ""
 "\n"
@@ -1776,7 +1729,7 @@ msgstr ""
 "\n"
 ".save 文件太多\n"
 
-#: src/nano.c:341
+#: src/mano.c:341
 #, c-format
 msgid ""
 "\n"
@@ -1785,18 +1738,14 @@ msgstr ""
 "\n"
 "缓冲内容已写入 %s\n"
 
-#: src/nano.c:492
+#: src/mano.c:492
 #, c-format
-msgid ""
-"Usage: nano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n"
-"\n"
-msgstr ""
-"用法: nano [选项] [[+行[,列]] 文件名]...\n"
-"\n"
+msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
+msgstr "用法: mano [选项] [[+行[,列]] 文件名]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
-#: src/nano.c:496
+#: src/mano.c:496
 #, c-format
 msgid ""
 "To place the cursor on a specific line of a file, put the line number with\n"
@@ -1805,511 +1754,508 @@ msgstr ""
 "如需启动时将游标置放在文件的特定行上，请在文件名前使用“+”符号加上行号以\n"
 "进行指定。如需同时指定特定列，可以在其后添加半角逗号和列号。\n"
 
-#: src/nano.c:498
+#: src/mano.c:498
 #, c-format
-msgid ""
-"When a filename is '-', nano reads data from standard input.\n"
-"\n"
-msgstr ""
-"当文件名为“-”时，nano 从标准输入读取数据。\n"
-"\n"
+msgid "When a filename is '-', mano reads data from standard input.\n\n"
+msgstr "当文件名为“-”时，mano 从标准输入读取数据。\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Option"
 msgstr "选项"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Long option"
 msgstr "长选项"
 
-#: src/nano.c:500
+#: src/mano.c:500
 msgid "Meaning"
 msgstr "意义"
 
 #. TRANSLATORS: The next forty or so strings are option descriptions
 #. * for the --help output.  Try to keep them at most 40 characters.
-#: src/nano.c:503
+#: src/mano.c:503
 msgid "Enable smart home key"
 msgstr "启用智能 HOME 键"
 
-#: src/nano.c:505
+#: src/mano.c:505
 msgid "Save backups of existing files"
 msgstr "储存既有文件的备份"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "-C <dir>"
 msgstr "-C <目录>"
 
-#: src/nano.c:506
+#: src/mano.c:506
 msgid "--backupdir=<dir>"
 msgstr "--backupdir=<目录>"
 
-#: src/nano.c:507
+#: src/mano.c:507
 msgid "Directory for saving unique backup files"
 msgstr "用以储存独一备份文件的目录"
 
-#: src/nano.c:510
+#: src/mano.c:510
 msgid "Use bold instead of reverse video text"
 msgstr "用粗体替代颜色反转"
 
-#: src/nano.c:512
+#: src/mano.c:512
 msgid "Convert typed tabs to spaces"
 msgstr "将已输入的制表符转换为空白"
 
-#: src/nano.c:516
+#: src/mano.c:516
 msgid "Read a file into a new buffer by default"
 msgstr "默认从文件读入到一个新的缓冲区"
 
-#: src/nano.c:519
+#: src/mano.c:519
 msgid "Use (vim-style) lock files"
 msgstr "使用（vim 风格）锁文件"
 
-#: src/nano.c:523
+#: src/mano.c:523
 msgid "Save & reload old search/replace strings"
 msgstr "保存并重新加载搜索/替换字符串"
 
-#: src/nano.c:526
-msgid "Don't look at nanorc files"
-msgstr "不要参考 nanorc 文件"
+#: src/mano.c:526
+msgid "Don't look at manorc files"
+msgstr "不要参考 manorc 文件"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "-J <number>"
 msgstr "-J <数字>"
 
-#: src/nano.c:529
+#: src/mano.c:529
 msgid "--guidestripe=<number>"
 msgstr "--guidestripe=<数字>"
 
-#: src/nano.c:530
+#: src/mano.c:530
 msgid "Show a guiding bar at this column"
 msgstr "在此栏显示一个导引条"
 
-#: src/nano.c:532
+#: src/mano.c:532
 msgid "Fix numeric keypad key confusion problem"
 msgstr "修正数字键区按键混淆问题"
 
-#: src/nano.c:534
+#: src/mano.c:534
 msgid "Don't add an automatic newline"
 msgstr "不要自动添加换行符"
 
-#: src/nano.c:537
+#: src/mano.c:537
 msgid "Trim tail spaces when hard-wrapping"
 msgstr "强制折行时移除末尾空白"
 
-#: src/nano.c:540
+#: src/mano.c:540
 msgid "Don't convert files from DOS format"
 msgstr "不要从 DOS 格式转换文件"
 
-#: src/nano.c:541
+#: src/mano.c:541
 msgid "Leading whitespace means new paragraph"
 msgstr "以空白字符起始表示新的段落"
 
-#: src/nano.c:545
+#: src/mano.c:545
 msgid "Save & restore position of the cursor"
 msgstr "保存和恢复光标位置"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "-Q <regex>"
 msgstr "-Q <正则表达式>"
 
-#: src/nano.c:548
+#: src/mano.c:548
 msgid "--quotestr=<regex>"
 msgstr "--quotestr=<正则表达式>"
 
 #. TRANSLATORS: This refers to email quoting,
 #. * like the > in: > quoted text.
-#: src/nano.c:551
+#: src/mano.c:551
 msgid "Regular expression to match quoting"
 msgstr "匹配引用的正则表达式"
 
-#: src/nano.c:554
+#: src/mano.c:554
 msgid "Restrict access to the filesystem"
 msgstr "限制对文件系统的访问"
 
-#: src/nano.c:556
+#: src/mano.c:556
 msgid "Display overlong lines on multiple rows"
 msgstr "以多行显示过长的行"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "-T <number>"
 msgstr "-T <数字>"
 
-#: src/nano.c:557
+#: src/mano.c:557
 msgid "--tabsize=<number>"
 msgstr "--tabsize=<数字>"
 
-#: src/nano.c:558
+#: src/mano.c:558
 msgid "Make a tab this number of columns wide"
 msgstr "令制表符宽度为指定行数"
 
-#: src/nano.c:560
+#: src/mano.c:560
 msgid "Wipe status bar upon next keystroke"
 msgstr "在下一次按键后清除状态栏内容"
 
-#: src/nano.c:561
+#: src/mano.c:561
 msgid "Print version information and exit"
 msgstr "显示版本信息并离开"
 
-#: src/nano.c:563
+#: src/mano.c:563
 msgid "Detect word boundaries more accurately"
 msgstr "更正确地侦测单字边界"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "-X <string>"
 msgstr "-X <字符串>"
 
-#: src/nano.c:564
+#: src/mano.c:564
 msgid "--wordchars=<string>"
 msgstr "--wordchars=<字符串>"
 
-#: src/nano.c:565
+#: src/mano.c:565
 msgid "Which other characters are word parts"
 msgstr "指定哪些其它特殊字符也是单词的一部分"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "-Y <name>"
 msgstr "-Y <名称>"
 
-#: src/nano.c:568
+#: src/mano.c:568
 msgid "--syntax=<name>"
 msgstr "--syntax=<名称>"
 
-#: src/nano.c:569
+#: src/mano.c:569
 msgid "Syntax definition to use for coloring"
 msgstr "用于加亮的语法定义"
 
-#: src/nano.c:572
+#: src/mano.c:572
 msgid "Let Bsp and Del erase a marked region"
 msgstr "让退格键和删除键清除选中的区域"
 
-#: src/nano.c:573
+#: src/mano.c:573
 msgid "When soft-wrapping, do it at whitespace"
 msgstr "软折行时在空白处进行"
 
-#: src/nano.c:576
+#: src/mano.c:576
 msgid "Automatically hard-wrap overlong lines"
 msgstr "对过长的行自动强制换行"
 
-#: src/nano.c:578
+#: src/mano.c:578
 msgid "Constantly show cursor position"
 msgstr "持续显示游标位置"
 
-#: src/nano.c:579
+#: src/mano.c:579
 msgid "Fix Backspace/Delete confusion problem"
 msgstr "修正退格键/删除键混淆问题"
 
-#: src/nano.c:581
+#: src/mano.c:581
 msgid "Keep the line below the title bar empty"
 msgstr "保持标题栏下面的行一直为空"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "-f <file>"
 msgstr "-f <文件>"
 
-#: src/nano.c:584
+#: src/mano.c:584
 msgid "--rcfile=<file>"
 msgstr "--rcfile=<文件>"
 
-#: src/nano.c:585
-msgid "Use only this file for configuring nano"
-msgstr "只使用这个文件配置 nano"
+#: src/mano.c:585
+msgid "Use only this file for configuring mano"
+msgstr "只使用这个文件配置 mano"
 
-#: src/nano.c:588
+#: src/mano.c:588
 msgid "Show cursor in file browser & help text"
 msgstr "在文件浏览器和帮助文本中显示游标"
 
-#: src/nano.c:590
+#: src/mano.c:590
 msgid "Show this help text and exit"
 msgstr "显示本帮助文本并退出"
 
-#: src/nano.c:592
+#: src/mano.c:592
 msgid "Automatically indent new lines"
 msgstr "自动缩进新行"
 
-#: src/nano.c:593
+#: src/mano.c:593
 msgid "Scroll per half-screen, not per line"
 msgstr "按半屏幕滚动文本，不按行"
 
-#: src/nano.c:594
+#: src/mano.c:594
 msgid "Cut from cursor to end of line"
 msgstr "从游标剪切至行尾"
 
-#: src/nano.c:597
+#: src/mano.c:597
 msgid "Show line numbers in front of the text"
 msgstr "在文本之前显示行号"
 
-#: src/nano.c:600
+#: src/mano.c:600
 msgid "Enable the use of the mouse"
 msgstr "启用鼠标功能"
 
-#: src/nano.c:603
+#: src/mano.c:603
 msgid "Do not read the file (only write it)"
 msgstr "不要读取文件（仅写入）"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "-o <dir>"
 msgstr "-o <目录>"
 
-#: src/nano.c:606
+#: src/mano.c:606
 msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<目录>"
 
-#: src/nano.c:607
-msgid "Set operating directory"
+#: src/mano.c:607
+#, fuzzy
+msgid "Stay within this working directory"
 msgstr "设定操作目录"
 
-#: src/nano.c:609
+#: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
 msgstr "保留XON (^Q) 和XOFF (^S) 按键"
 
-#: src/nano.c:611
+#: src/mano.c:611
 msgid "Show a position+portion indicator"
 msgstr "显示位置+部分指示器"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "-r <number>"
 msgstr "-r <数字>"
 
-#: src/nano.c:614
+#: src/mano.c:614
 msgid "--fill=<number>"
 msgstr "--fill=<数字>"
 
-#: src/nano.c:615
+#: src/mano.c:615
 msgid "Set width for hard-wrap and justify"
 msgstr "设置强制换行宽度并进行重排"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "-s <program>"
 msgstr "-s <程序>"
 
-#: src/nano.c:619
+#: src/mano.c:619
 msgid "--speller=<program>"
 msgstr "--speller=<程序>"
 
-#: src/nano.c:620
+#: src/mano.c:620
 msgid "Use this alternative spell checker"
 msgstr "使用此替代的拼写检查程序"
 
-#: src/nano.c:622
+#: src/mano.c:622
 msgid "Save changes on exit, don't prompt"
 msgstr "退出时自动保存修改，不要提示"
 
-#: src/nano.c:624
+#: src/mano.c:624
 msgid "Save a file by default in Unix format"
 msgstr "默认将文件保存为 Unix 格式"
 
-#: src/nano.c:626
+#: src/mano.c:626
 msgid "View mode (read-only)"
 msgstr "查看（只读）模式"
 
-#: src/nano.c:628
+#: src/mano.c:628
 msgid "Don't hard-wrap long lines [default]"
 msgstr "不要为过长行强制折行 [默认]"
 
-#: src/nano.c:630
+#: src/mano.c:630
 msgid "Don't show the two help lines"
 msgstr "不要显示辅助区"
 
-#: src/nano.c:632
+#: src/mano.c:632
 msgid "Make Ctrl+Right stop at word ends"
 msgstr "使 Ctrl+Right 在单词末尾处停止"
 
-#: src/nano.c:635
+#: src/mano.c:635
 msgid "List the names of available syntaxes"
 msgstr "列出可用语法的名称"
 
-#: src/nano.c:638
+#: src/mano.c:638
 msgid "Also try magic to determine syntax"
 msgstr "也尝试自动推测语法"
 
-#: src/nano.c:641
+#: src/mano.c:641
 msgid "Accept 'filename:linenumber' notation"
 msgstr "接受“文件名:行号”表示法"
 
-#: src/nano.c:642
+#: src/mano.c:642
 msgid "Show some states on the title bar"
 msgstr "在标题栏显示某些状态"
 
-#: src/nano.c:643
+#: src/mano.c:643
 msgid "Show a feedback bar at the bottom"
 msgstr "在底部显示一个反馈条"
 
-#: src/nano.c:644
+#: src/mano.c:644
 msgid "Hide all bars, use whole terminal"
 msgstr "隐藏所有横栏，使用整个终端"
 
-#: src/nano.c:645
+#: src/mano.c:645
 msgid "Scroll only the current line sideways"
 msgstr "仅左右滚动当前行"
 
-#: src/nano.c:647
+#: src/mano.c:647
 msgid "Use better-known key bindings"
 msgstr "使用更加知名的按键绑定"
 
-#: src/nano.c:657
+#: src/mano.c:657
 #, c-format
-msgid " GNU nano, version %s\n"
-msgstr " GNU nano，版本 %s\n"
+msgid " Mano, version %s\n"
+msgstr " Mano，版本 %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
-#: src/nano.c:661
+#: src/mano.c:661
 #, c-format
 msgid " (C) %s the Free Software Foundation and various contributors\n"
 msgstr " (C) %s 自由软件基金会和其他贡献者\n"
 
-#: src/nano.c:663
+#: src/mano.c:663
 #, c-format
 msgid " Compiled options:"
 msgstr " 编译选项："
 
-#: src/nano.c:798
+#: src/mano.c:798
 #, c-format
 msgid "Available syntaxes:\n"
 msgstr "可用的语法：\n"
 
-#: src/nano.c:845
+#: src/mano.c:845
 msgid "Could not reconnect stdin to keyboard\n"
 msgstr "无法从键盘设备重新连接标准输入\n"
 
-#: src/nano.c:863
+#: src/mano.c:863
 #, c-format
 msgid "Reading data from keyboard; type ^D or ^D^D to finish.\n"
 msgstr "正在从键盘读取数据；输入 ^D 或 ^D^D 以结束。\n"
 
-#: src/nano.c:872
+#: src/mano.c:872
 #, c-format
 msgid "Failed to open stdin: %s"
 msgstr "打开标准输入失败：%s"
 
-#: src/nano.c:954
+#: src/mano.c:954
 msgid "Received SIGHUP or SIGTERM\n"
 msgstr "接收到 SIGHUP 或 SIGTERM\n"
 
-#: src/nano.c:961
+#: src/mano.c:961
 #, c-format
-msgid "Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"
-msgstr "抱歉！Nano 崩溃了！代码：%d。请报告这个问题。\n"
+msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
+msgstr "抱歉！Mano 崩溃了！代码：%d。请报告这个问题。\n"
 
-#: src/nano.c:977
+#: src/mano.c:977
 #, c-format
-msgid "Use \"fg\" to return to nano.\n"
-msgstr "使用 \"fg\" 返回 nano。\n"
+msgid "Use \"fg\" to return to mano.\n"
+msgstr "使用 \"fg\" 返回 mano。\n"
 
-#: src/nano.c:1120
+#: src/mano.c:1120
 msgid "Current syntax determines Tab"
 msgstr "当前语法决定制表符"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "enabled"
 msgstr "已启用"
 
-#: src/nano.c:1147
+#: src/mano.c:1147
 msgid "disabled"
 msgstr "已禁用"
 
 #. TRANSLATORS: This refers to a sequence of escape codes
 #. * (from the keyboard) that nano does not recognize.
-#: src/nano.c:1290
+#: src/mano.c:1290
 msgid "Unknown sequence"
 msgstr "未知序列"
 
-#: src/nano.c:1293 src/rcfile.c:819
+#: src/mano.c:1293 src/rcfile.c:819
 #, c-format
 msgid "Unknown function: %s"
 msgstr "未知功能：%s"
 
-#: src/nano.c:1295
+#: src/mano.c:1295
 msgid "Missing }"
 msgstr "缺少 }"
 
 #. TRANSLATORS: This refers to an unbound function key.
-#: src/nano.c:1300
+#: src/mano.c:1300
 #, c-format
 msgid "Unbound key: F%i"
 msgstr "按键未绑定：F%i"
 
-#: src/nano.c:1303
+#: src/mano.c:1303
 msgid "Unbound key"
 msgstr "按键未绑定"
 
-#: src/nano.c:1307
+#: src/mano.c:1307
 #, c-format
 msgid "Unbindable key: M-^%c"
 msgstr "不可绑定的按键：M-^%c"
 
-#: src/nano.c:1312 src/nano.c:1315 src/nano.c:1319 src/nano.c:1322
+#: src/mano.c:1312 src/mano.c:1315 src/mano.c:1319 src/mano.c:1322
 #, c-format
 msgid "Unbound key: %s%c"
 msgstr "按键未绑定：%s%c"
 
-#: src/nano.c:1317
+#: src/mano.c:1317
 msgid "Unbindable key: ^["
 msgstr "不可绑定的按键：^["
 
-#: src/nano.c:1457
+#: src/mano.c:1457
 msgid "Flawed paste"
 msgstr "粘贴有问题"
 
-#: src/nano.c:1926 src/rcfile.c:1667
+#: src/mano.c:1926 src/rcfile.c:1667
 #, c-format
 msgid "Guide column \"%s\" is invalid"
 msgstr "指导栏“%s”无效"
 
-#: src/nano.c:1972 src/rcfile.c:1672
+#: src/mano.c:1972 src/rcfile.c:1672
 #, c-format
 msgid "Requested tab size \"%s\" is invalid"
 msgstr "所要求的制表符宽度%s 无效"
 
-#: src/nano.c:2076 src/rcfile.c:1617
+#: src/mano.c:2076 src/rcfile.c:1617
 #, c-format
 msgid "Requested fill size \"%s\" is invalid"
 msgstr "所要求的填满行数\"%s\" 无效"
 
-#: src/nano.c:2151
+#: src/mano.c:2151
 #, c-format
 msgid "Type '%s -h' for a list of available options.\n"
 msgstr "输入“%s -h”以获取所有可用选项的列表。\n"
 
-#: src/nano.c:2162
+#: src/mano.c:2162
 msgid "Standard output is not a terminal\n"
 msgstr "标准输出不是一个终端\n"
 
-#: src/nano.c:2357
+#: src/mano.c:2357
 #, c-format
 msgid "Bad quoting regex \"%s\": %s\n"
 msgstr "非法的正则表达式 \"%s\": %s\n"
 
-#: src/nano.c:2534
+#: src/mano.c:2534
 #, c-format
 msgid "Invalid search modifier '%c'"
 msgstr "无效的搜索修饰符“%c”"
 
-#: src/nano.c:2545
+#: src/mano.c:2545
 msgid "Empty search string"
 msgstr "空搜索字符串"
 
-#: src/nano.c:2554 src/search.c:804
+#: src/mano.c:2554 src/search.c:804
 msgid "Invalid line or column number"
 msgstr "无效的列号或行号"
 
-#: src/nano.c:2590
+#: src/mano.c:2590
 msgid "Invalid number\n"
 msgstr "无效的数字\n"
 
-#: src/nano.c:2636
+#: src/mano.c:2636
 msgid "Standard input is not a terminal\n"
 msgstr "标准输入不是一个终端\n"
 
-#: src/nano.c:2655
+#: src/mano.c:2655
 msgid "Can open just one file\n"
 msgstr "无法只打开一个文件\n"
 
-#: src/nano.c:2673
-msgid "Welcome to nano.  For basic help, type Ctrl+G."
-msgstr "欢迎使用 nano。  如需基本帮助信息，请按下 Ctrl+G。"
+#: src/mano.c:2673
+msgid "Welcome to mano.  For basic help, type Ctrl+G."
+msgstr "欢迎使用 mano。  如需基本帮助信息，请按下 Ctrl+G。"
 
-#: src/nano.c:2720
+#: src/mano.c:2720
 msgid "Byte Order Mark"
 msgstr "字节顺序标记"
 
@@ -2493,9 +2439,8 @@ msgid "No key is bound to function '%s' in menu '%s'.  Exiting.\n"
 msgstr "没有绑定到功能“%s”的按键（在菜单“%s”中）。退出。\n"
 
 #: src/rcfile.c:1367
-msgid ""
-"If needed, use nano with the -I option to adjust your nanorc settings.\n"
-msgstr "如有需要，请在启动 nano 时带上 -I 选项以调整您的 nanorc 设置。\n"
+msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
+msgstr "如有需要，请在启动 mano 时带上 -I 选项以调整您的 manorc 设置。\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2892,8 +2837,8 @@ msgid "No matches"
 msgstr "没有匹配"
 
 #: src/utils.c:288 src/utils.c:299
-msgid "Nano is out of memory!\n"
-msgstr "Nano 已耗尽内存！\n"
+msgid "Mano is out of memory!\n"
+msgstr "Mano 已耗尽内存！\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2969,8 +2914,8 @@ msgid "line %*zd/%zd (%2d%%), col %2zu/%2zu (%3d%%), char %*zu/%zu (%2d%%)"
 msgstr "行 %*zd/%zd (%2d%%)，列 %2zu/%2zu (%3d%%)，字符 %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-msgid "The nano text editor"
-msgstr "nano 文本编辑器"
+msgid "The mano text editor"
+msgstr "mano 文本编辑器"
 
 #: src/winio.c:3666
 msgid "version"
@@ -2989,7 +2934,8 @@ msgid "The Free Software Foundation"
 msgstr "自由软件基金会"
 
 #: src/winio.c:3670
-msgid "the many translators and the TP"
+#, fuzzy
+msgid "the many translators"
 msgstr "TP 项目和众多翻译人员"
 
 #: src/winio.c:3671
@@ -3001,8 +2947,8 @@ msgid "and anyone else we forgot..."
 msgstr "以及其他我们不记得的人..."
 
 #: src/winio.c:3673
-msgid "Thank you for using nano!"
-msgstr "感谢您使用 nano！"
+msgid "Thank you for using mano!"
+msgstr "感谢您使用 mano！"
 
 #: lib/getopt.c:283
 #, c-format

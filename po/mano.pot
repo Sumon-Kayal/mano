@@ -1622,7 +1622,7 @@ msgstr ""
 #, c-format
 msgid ""
 "Path %s is not a directory and needs to be.\n"
-"Nano will be unable to load or save search history or cursor positions.\n"
+"Mano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
 
 #: src/history.c:338 src/history.c:476
@@ -1935,7 +1935,7 @@ msgid "--operatingdir=<dir>"
 msgstr ""
 
 #: src/mano.c:607
-msgid "Set operating directory"
+msgid "Stay within this working directory"
 msgstr ""
 
 #: src/mano.c:609
@@ -2067,7 +2067,7 @@ msgstr ""
 
 #: src/mano.c:961
 #, c-format
-msgid "Sorry! Nano crashed!  Code: %d.  Please report a bug.\n"
+msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr ""
 
 #: src/mano.c:977
@@ -2775,7 +2775,7 @@ msgid "No matches"
 msgstr ""
 
 #: src/utils.c:288 src/utils.c:299
-msgid "Nano is out of memory!\n"
+msgid "Mano is out of memory!\n"
 msgstr ""
 
 #: src/winio.c:93

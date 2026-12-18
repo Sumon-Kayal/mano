@@ -243,7 +243,7 @@ bool have_statedir(void)
 		}
 	} else if (!S_ISDIR(dirinfo.st_mode)) {
 		jot_error(N_("Path %s is not a directory and needs to be.\n"
-								"Nano will be unable to load or save "
+								"Mano will be unable to load or save "
 								"search history or cursor positions.\n"),
 								statedir);
 		return FALSE;
