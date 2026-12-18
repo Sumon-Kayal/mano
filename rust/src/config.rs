@@ -5,6 +5,20 @@ use std::{collections::{HashMap,HashSet},env,fs,io,path::{Path,PathBuf}};
 #[derive(Clone,Debug)]
 pub struct Config {
     pub numbers: bool,
+    pub nohelp: bool,
+    pub emptyline: bool,
+    pub minibar: bool,
+    pub indicator: bool,
+    pub jumpy: bool,
+    pub atblanks: bool,
+    pub stateflags: bool,
+    pub boldtext: bool,
+    pub showcursor: bool,
+    pub guidestripe: Option<usize>,
+    pub wordbounds: bool,
+    pub wordchars: String,
+    pub afterends: bool,
+    pub colonparsing: bool,
     pub autoindent: bool,
     pub tabsize: usize,
     pub tabs_to_spaces: bool,
@@ -36,7 +50,7 @@ pub struct Config {
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { let mut cfg=Self {numbers:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
@@ -115,6 +129,25 @@ impl Config {
                     let enabled=action=="set";
                     match arg {
                         "linenumbers"=>self.numbers=enabled,
+                        "nohelp"=>self.nohelp=enabled,
+                        "emptyline"=>self.emptyline=enabled,
+                        "minibar"=>self.minibar=enabled,
+                        "indicator"=>self.indicator=enabled,
+                        "jumpyscrolling"=>self.jumpy=enabled,
+                        "atblanks"=>self.atblanks=enabled,
+                        "stateflags"=>self.stateflags=enabled,
+                        "boldtext"=>self.boldtext=enabled,
+                        "showcursor"=>self.showcursor=enabled,
+                        "wordbounds"=>self.wordbounds=enabled,
+                        "afterends"=>self.afterends=enabled,
+                        "colonparsing"=>self.colonparsing=enabled,
+                        "wordchars" if enabled=>self.wordchars=parts.get(2).cloned().unwrap_or_default(),
+                        "wordchars"=>self.wordchars.clear(),
+                        "guidestripe" if enabled=>{
+                            if let Some(n)=parts.get(2).and_then(|x|x.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)){self.guidestripe=Some(n);}
+                            else{warn=Some("invalid guidestripe".into());}
+                        }
+                        "guidestripe"=>self.guidestripe=None,
                         "autoindent"=>self.autoindent=enabled,
                         "tabstospaces"=>self.tabs_to_spaces=enabled,
                         "backup"=>self.backup=enabled,
@@ -128,7 +161,7 @@ impl Config {
                         "locking"=>self.locking=enabled,
                         "suspendable"=>self.suspend=enabled,
                         "smarthome"=>self.smart_home=enabled,
-                        "newbuffer"=>self.read_new_buffer=enabled,
+                        "newbuffer"|"multibuffer"=>self.read_new_buffer=enabled,
                         "cutfromcursor"=>self.cut_from_cursor=enabled,
                         "constantshow"=>self.constant_show=enabled,
                         "saveonexit"=>self.save_on_exit=enabled,

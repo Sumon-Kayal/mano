@@ -103,28 +103,38 @@ fn clip(s:&str,limit:usize)->String {
     out
 }
 fn safe_line(out:&mut Stdout,y:u16,s:&str,w:usize,reverse:bool)->io::Result<()> {
+    styled_line(out,y,s,w,reverse,false)
+}
+fn styled_line(out:&mut Stdout,y:u16,s:&str,w:usize,highlight:bool,bold:bool)->io::Result<()> {
     queue!(out,MoveTo(0,y),Clear(ClearType::CurrentLine))?;
-    if reverse {queue!(out,SetAttribute(Attribute::Reverse))?;}
+    if highlight {queue!(out,SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}))?;}
     let t=clip(s,w);let n=width(&t.chars().collect::<Vec<_>>(),8);
     queue!(out,Print(t),Print(" ".repeat(w.saturating_sub(n))),SetAttribute(Attribute::Reset))?;
     Ok(())
 }
 #[derive(Debug)]
 struct VisualRow { line: usize, range: Range<usize>, start_col: usize }
-fn display_rows(b:&Buffer,lines:&[Range<usize>],avail:usize,tab:usize,soft:bool)->Vec<VisualRow>{
+fn display_rows(b:&Buffer,lines:&[Range<usize>],avail:usize,tab:usize,soft:bool,atblanks:bool)->Vec<VisualRow>{
     let mut rows=Vec::new();
     for (line,r) in lines.iter().enumerate(){
         let mut start=r.start;let mut start_col=0;let mut col=0;
         if soft {
             let text:String=b.text[r.clone()].iter().collect();
-            let mut i=r.start;
+            let mut i=r.start;let mut last_blank=None;
             for g in text.graphemes(true) {
                 let cw=glyph(g,col,tab).1;
                 if i>start && col-start_col+cw>avail {
-                    rows.push(VisualRow{line,range:start..i,start_col});
-                    start=i;start_col=col;
+                    // Wrap at the most recent completed whitespace grapheme,
+                    // but never create a zero-length visual row.
+                    let (end,end_col)=last_blank.filter(|&(p,c)|p>start && c>start_col).unwrap_or((i,col));
+                    rows.push(VisualRow{line,range:start..end,start_col});
+                    start=end;start_col=end_col;last_blank=None;
+                    if i>start && col-start_col+cw>avail{
+                        rows.push(VisualRow{line,range:start..i,start_col});start=i;start_col=col;
+                    }
                 }
                 col+=cw;i+=g.chars().count();
+                if atblanks && g.chars().all(char::is_whitespace){last_blank=Some((i,col));}
             }
         }
         rows.push(VisualRow{line,range:start..r.end,start_col});
@@ -133,6 +143,17 @@ fn display_rows(b:&Buffer,lines:&[Range<usize>],avail:usize,tab:usize,soft:bool)
         }
     }
     rows
+}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+struct Layout{top:usize,body:usize,status:usize,help:bool}
+fn layout(cfg:&Config,h:usize)->Layout{
+    let top=if cfg.minibar{0}else{1+usize::from(cfg.emptyline)};
+    let help=!cfg.nohelp&&!cfg.minibar;
+    let status=h.saturating_sub(if help{3}else{1});
+    Layout{top,body:status.saturating_sub(top),status,help}
+}
+fn word_char(c:char,wordbounds:bool,wordchars:&str)->bool{
+    c.is_alphanumeric() || (wordbounds && !c.is_whitespace() && !c.is_control()) || wordchars.contains(c) || c=='_'
 }
 fn screen_cursor(rows:&[VisualRow],line:usize,cursor:usize)->usize{
     rows.iter().rposition(|r|r.line==line && r.range.start<=cursor).unwrap_or(0)
@@ -304,8 +325,13 @@ impl App {
         let (w,h)=terminal::size()?;let w=w as usize;let h=h as usize;
         queue!(out,Hide,SetAttribute(Attribute::Reset),Clear(ClearType::All))?;
         if w<12 || h<5 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
-        let body=h-4;
+        let layout=layout(&self.cfg,h);let body=layout.body;
+        if body==0 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
+        let indicator=self.cfg.indicator;let atblanks=self.cfg.atblanks;let jumpy=self.cfg.jumpy;
+        let guide=self.cfg.guidestripe;let bold=self.cfg.boldtext;let stateflags=self.cfg.stateflags;
+        let minibar=self.cfg.minibar;let recording=self.recording;
+        let autoindent=self.cfg.autoindent;let hardwrap=self.cfg.hardwrap;
         let cat=self.cfg.cat;let soft=self.cfg.softwrap;let constant=self.cfg.constant_show;
         let colors=if let Some(s)=self.syntax(){
             let key=(self.active,self.b().revision(),s.name.clone());
@@ -319,19 +345,29 @@ impl App {
         let b=self.bmut();
         let lines=b.lines();let (row,_)=b.location();
         let gutter=if nums {(lines.len().to_string().len()+2).min(w/2)}else{0};
-        let avail=w-gutter;
+        let avail=w-gutter-usize::from(indicator);
         let visual=width(&b.text[lines[row].start..b.cursor],tab);
-        let rows=display_rows(b,&lines,avail,tab,soft);
+        let rows=display_rows(b,&lines,avail,tab,soft,atblanks);
         let cursor_row=screen_cursor(&rows,row,b.cursor);
-        if cursor_row<b.top {b.top=cursor_row} else if cursor_row>=b.top+body {b.top=cursor_row+1-body}
+        if cursor_row<b.top {
+            b.top=if jumpy{cursor_row.saturating_sub(body/2)}else{cursor_row}
+        }else if cursor_row>=b.top+body{
+            b.top=if jumpy{cursor_row.saturating_sub(body/2)}else{cursor_row+1-body}
+        }
         if soft {b.left=0} else if visual<b.left {b.left=visual} else if visual>=b.left+avail {b.left=visual+1-avail}
         let name=b.path.as_ref().map(|x|x.to_string_lossy().into_owned()).unwrap_or_else(||"New Buffer".into());
         let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.dirty(){"  Modified"}else{""});
-        safe_line(out,0,&title,w,true)?;
+        if !minibar {
+            styled_line(out,0,&title,w,true,bold)?;
+            if stateflags {
+                let flags=format!("{}{}{}{}{}",if autoindent{"I"}else{" "},if b.mark.is_some(){"M"}else{" "},if hardwrap{"L"}else{" "},if recording{"R"}else{" "},if soft{"S"}else{" "});
+                queue!(out,MoveTo((w-6) as u16,0),SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}),Print(flags),SetAttribute(Attribute::Reset))?;
+            }
+        }
         let selection=b.selection();
         for (screen,item) in rows.iter().skip(b.top).take(body).enumerate() {
             let line=&item.range;let left=if soft {item.start_col}else{b.left};
-            let y=(screen+1) as u16;queue!(out,MoveTo(0,y))?;
+            let y=(screen+layout.top) as u16;queue!(out,MoveTo(0,y))?;
             if nums {queue!(out,SetAttribute(Attribute::Dim),Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
             let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=syntax::Paint::default();
             let text:String=b.text[line.clone()].iter().collect();
@@ -343,23 +379,39 @@ impl App {
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
                 let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end) || spotlight.as_ref().is_some_and(|r|r.start<index && start<r.end);
-                let color=colors.as_ref().map_or(syntax::Paint::default(),|c|c[start]);
+                let mut color=colors.as_ref().map_or(syntax::Paint::default(),|c|c[start]);
+                if guide.is_some_and(|g|g-1>=col && g-1<col+cw){color.bg=crossterm::style::Color::DarkGrey;}
                 if color!=last_color || selected!=is_selected {
                     queue!(out,SetAttribute(Attribute::Reset),SetForegroundColor(color.fg),SetBackgroundColor(color.bg))?;
                     if color.bold{queue!(out,SetAttribute(Attribute::Bold))?;}
                     if color.italic{queue!(out,SetAttribute(Attribute::Italic))?;}
-                    if is_selected{queue!(out,SetAttribute(Attribute::Reverse))?;}
+                    if is_selected{queue!(out,SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}))?;}
                     last_color=color;selected=is_selected;
                 }
                 queue!(out,Print(s))?;col+=cw;output+=cw;
             }
             queue!(out,SetAttribute(Attribute::Reset))?;
+            if let Some(g)=guide.and_then(|g|g.checked_sub(1+left)){
+                if g>=output && g<avail {queue!(out,MoveTo((gutter+g) as u16,y),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;}
+            }
             if !soft && b.left>0 {queue!(out,MoveTo(gutter as u16,y),SetAttribute(Attribute::Reverse),Print("<"),SetAttribute(Attribute::Reset))?;}
-            if !soft && width(&b.text[line.clone()],tab)>b.left+avail {queue!(out,MoveTo((w-1) as u16,y),SetAttribute(Attribute::Reverse),Print(">"),SetAttribute(Attribute::Reset))?;}
+            if !soft && width(&b.text[line.clone()],tab)>b.left+avail {queue!(out,MoveTo((gutter+avail-1) as u16,y),SetAttribute(Attribute::Reverse),Print(">"),SetAttribute(Attribute::Reset))?;}
+        }
+        if let Some(g)=guide.and_then(|g|g.checked_sub(1+if soft{0}else{b.left})).filter(|g|*g<avail){
+            for screen in rows.len().saturating_sub(b.top).min(body)..body{
+                queue!(out,MoveTo((gutter+g) as u16,(layout.top+screen) as u16),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;
+            }
+        }
+        if indicator {
+            let total_rows=rows.len().max(body);let thumb=(body*body/total_rows).max(1);
+            let start=if total_rows<=body{0}else{b.top.min(total_rows-body)*(body-thumb)/(total_rows-body)};
+            for screen in 0..body{
+                queue!(out,MoveTo((w-1) as u16,(layout.top+screen) as u16),SetAttribute(if screen>=start&&screen<start+thumb{Attribute::Reverse}else{Attribute::Dim}),Print(if screen>=start&&screen<start+thumb{" "}else{"│"}),SetAttribute(Attribute::Reset))?;
+            }
         }
         if cat && b.text.is_empty() && body>=12 && avail>=18 {
             let art_h=CAT.len().min(body-2);let art_w=(art_h*40/CAT.len()).min(avail-2);
-            let top=2+(body-art_h)/2;let left=gutter+(avail-art_w)/2;
+            let top=layout.top+1+(body-art_h)/2;let left=gutter+(avail-art_w)/2;
             queue!(out,SetAttribute(Attribute::Dim))?;
             for y in 0..art_h {
                 let line=CAT[y*CAT.len()/art_h].as_bytes();
@@ -369,12 +421,15 @@ impl App {
             queue!(out,SetAttribute(Attribute::Reset))?;
         }
         let cursor_left=if soft {rows[cursor_row].start_col}else{b.left};
-        let (cursor_x,cursor_y)=((gutter+visual.saturating_sub(cursor_left)).min(w-1) as u16,(1+cursor_row-b.top) as u16);
+        let (cursor_x,cursor_y)=((gutter+visual.saturating_sub(cursor_left)).min(gutter+avail-1) as u16,(layout.top+cursor_row-b.top) as u16);
         let position=format!("Line {}, column {}",row+1,b.cursor-lines[row].start+1);
-        let status:&str=if self.status.is_empty(){if constant{&position}else{"^G for help"}}else{&self.status};
-        safe_line(out,(h-3) as u16,status,w,true)?;
-        safe_line(out,(h-2) as u16,"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save",w,false)?;
-        safe_line(out,(h-1) as u16,"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo",w,false)?;
+        let mini=format!("{title} | {position}");
+        let status:&str=if self.status.is_empty(){if minibar{&mini}else if constant{&position}else{"^G for help"}}else{&self.status};
+        styled_line(out,layout.status as u16,status,w,true,bold)?;
+        if layout.help{
+            safe_line(out,(h-2) as u16,"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save",w,false)?;
+            safe_line(out,(h-1) as u16,"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo",w,false)?;
+        }
         queue!(out,MoveTo(cursor_x,cursor_y),Show)?;
         out.flush()
     }
@@ -396,9 +451,10 @@ impl App {
             let space=(w as usize).saturating_sub(prefix_w).max(1);
             let mut start=0;while start<at && width(&s[start..at],8)>=space {start+=1;}
             let visible=clip(&s[start..].iter().collect::<String>(),space);
-            safe_line(out,h-3,&format!("{prefix}{visible}"),w as usize,true)?;
+            let status=layout(&self.cfg,h as usize).status as u16;
+            styled_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext)?;
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
-            queue!(out,MoveTo(x as u16,h-3),Show)?;out.flush()?;
+            queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
                 Event::Paste(t)=>{let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>match (k.code,k.modifiers) {
@@ -465,6 +521,7 @@ impl App {
                 safe_line(out,(i-top+1) as u16,&format!("{name}{}",if *is_dir{"/"}else{""}),w as usize,i==selected)?;
             }
             if h>1{safe_line(out,h-1,"Arrows: select  Enter: open  Esc: cancel",w as usize,true)?}
+            if self.cfg.showcursor && h>1 {queue!(out,MoveTo(0,(selected-top+1).min(h as usize-1) as u16),Show)?;}
             out.flush()?;
             if let Event::Key(k)=self.next_event()?{
                 if k.kind==KeyEventKind::Release{continue}
@@ -491,6 +548,7 @@ impl App {
                 for (i,l) in HELP.iter().skip(top).take(h.saturating_sub(2) as usize).enumerate() {safe_line(out,(i+1) as u16,l,w as usize,false)?;}
                 safe_line(out,h-1,"^X Close Help",w as usize,true)?;
             }
+            if self.cfg.showcursor && h>1 {queue!(out,MoveTo(0,1),Show)?;}
             out.flush()?;
             if let Event::Key(k)=self.next_event()? {if k.kind==KeyEventKind::Release {continue}
                 match k.code {KeyCode::Esc|KeyCode::Char('x')=>return Ok(()),
@@ -567,7 +625,7 @@ impl App {
             re.find_iter(text).map(|m|posix::Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect()
         };
         if self.whole_word{matches.retain(|m|{
-            let r=m.range();!r.is_empty() && !text[..r.start].chars().next_back().is_some_and(is_word) && !text[r.end..].chars().next().is_some_and(is_word)
+            let r=m.range();!r.is_empty() && !text[..r.start].chars().next_back().is_some_and(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars)) && !text[r.end..].chars().next().is_some_and(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars))
         });}
         Ok(matches)
     }
@@ -652,8 +710,8 @@ impl App {
         let Ok((w,_))=terminal::size()else{self.bmut().vertical(delta);return};
         let b=self.b();let lines=b.lines();
         let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
-        let avail=(w as usize).saturating_sub(gutter).max(1);let tab=self.cfg.tabsize;
-        let rows=display_rows(b,&lines,avail,tab,true);
+        let avail=(w as usize).saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1);let tab=self.cfg.tabsize;
+        let rows=display_rows(b,&lines,avail,tab,true,self.cfg.atblanks);
         let (line,_)=b.location();let current=screen_cursor(&rows,line,b.cursor);
         let col=width(&b.text[lines[line].start..b.cursor],tab).saturating_sub(rows[current].start_col);
         let desired=b.preferred.unwrap_or(col);
@@ -676,14 +734,14 @@ impl App {
         if shift && self.b().mark.is_none(){let cursor=self.b().cursor;self.bmut().mark=Some(cursor);}
         match k.code{
             KeyCode::Up=>{self.vertical(-1);return},KeyCode::Down=>{self.vertical(1);return},
-            KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.vertical(if k.code==KeyCode::PageUp{-n}else{n});return},
+            KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|layout(&self.cfg,h as usize).body.saturating_sub(1).max(1)) as isize;self.vertical(if k.code==KeyCode::PageUp{-n}else{n});return},
             _=>{}
         }
-        let smart_home=self.cfg.smart_home;
+        let smart_home=self.cfg.smart_home;let afterends=self.cfg.afterends;let bounds=self.cfg.wordbounds;let chars=self.cfg.wordchars.clone();
         let b=self.bmut();
         match k.code {
-            KeyCode::Left=>{let n=if ctrl{b.word_left()}else{b.left_grapheme()};b.move_to(n)}
-            KeyCode::Right=>{let n=if ctrl{b.word_right()}else{b.right_grapheme()};b.move_to(n)}
+            KeyCode::Left=>{let n=if ctrl{b.word_left(|c|word_char(c,bounds,&chars))}else{b.left_grapheme()};b.move_to(n)}
+            KeyCode::Right=>{let n=if ctrl{b.word_right(|c|word_char(c,bounds,&chars),afterends)}else{b.right_grapheme()};b.move_to(n)}
             KeyCode::Home=>{let n=if ctrl{0}else{
                 let start=b.line_start(b.cursor);
                 if smart_home{
@@ -702,13 +760,14 @@ impl App {
             MouseEventKind::ScrollDown=>self.vertical(3),
             MouseEventKind::Down(MouseButton::Left)=>{
                 let Ok((w,h))=terminal::size()else{return};
-                if m.row==0 || m.row>=h.saturating_sub(3){return}
+                let layout=layout(&self.cfg,h as usize);
+                if (m.row as usize)<layout.top || m.row as usize>=layout.status || (self.cfg.indicator && m.column==w.saturating_sub(1)){return}
                 let lines=self.b().lines();
                 let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
-                let avail=(w as usize).saturating_sub(gutter).max(1);
+                let avail=(w as usize).saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1);
                 let tab=self.cfg.tabsize;
-                let rows=display_rows(self.b(),&lines,avail,tab,self.cfg.softwrap);
-                if let Some(r)=rows.get(self.b().top+m.row as usize-1){
+                let rows=display_rows(self.b(),&lines,avail,tab,self.cfg.softwrap,self.cfg.atblanks);
+                if let Some(r)=rows.get(self.b().top+m.row as usize-layout.top){
                     let left=if self.cfg.softwrap{r.start_col}else{self.b().left};
                     let target=left+(m.column as usize).saturating_sub(gutter);
                     let mut col=r.start_col;let mut index=r.range.start;
@@ -842,7 +901,7 @@ impl App {
                 'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},
                 'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
                 'p'=>self.vertical(-1),'n'=>self.vertical(1),
-                'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.vertical(if c=='y'{-n}else{n})},
+                'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|layout(&self.cfg,h as usize).body.saturating_sub(1).max(1)) as isize;self.vertical(if c=='y'{-n}else{n})},
                 'd'=>if self.writable(){self.bmut().delete()},
                 'h'=>if self.writable(){self.bmut().backspace()},
                 'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
@@ -853,8 +912,14 @@ impl App {
         match k.code {
             KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown=>self.move_cursor(k),
             KeyCode::Esc=>self.bmut().mark=None,
-            KeyCode::Backspace=>if self.writable(){self.bmut().backspace()},
-            KeyCode::Delete=>if self.writable(){self.bmut().delete()},
+            KeyCode::Backspace=>if self.writable(){
+                if ctrl && self.b().selection().is_none(){let b=self.b();let start=b.word_left(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars));let end=b.cursor;self.bmut().replace(start..end,vec![]);}
+                else{self.bmut().backspace()}
+            },
+            KeyCode::Delete=>if self.writable(){
+                if ctrl && self.b().selection().is_none(){let b=self.b();let start=b.cursor;let end=b.word_right(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars),self.cfg.afterends);self.bmut().replace(start..end,vec![]);}
+                else{self.bmut().delete()}
+            },
             KeyCode::Enter=>if self.writable(){
                 let indent=if self.cfg.autoindent {let b=self.b();b.text[b.line_start(b.cursor)..b.cursor].iter().take_while(|&&c|c==' '||c=='\t').collect::<String>()}else{String::new()};
                 self.bmut().insert(&format!("\n{indent}"));
@@ -914,10 +979,24 @@ mod tests {
     #[test] fn control_characters_are_visible_not_executed() {assert_eq!(clip("\x1b[2J",20),"^[[2J");}
     #[test] fn soft_wrap_rows_and_cursor() {
         let b=Buffer::from_text("abcdef\nxy");
-        let rows=display_rows(&b,&b.lines(),3,8,true);
+        let rows=display_rows(&b,&b.lines(),3,8,true,false);
         assert_eq!(rows.iter().map(|r|r.range.clone()).collect::<Vec<_>>(),vec![0..3,3..6,6..6,7..9]);
         assert_eq!(screen_cursor(&rows,0,3),1);
         assert_eq!(screen_cursor(&rows,0,6),2);
+    }
+    #[test] fn visual_rows_at_blanks_and_layout(){
+        let b=Buffer::from_text("one two");
+        let rows=display_rows(&b,&b.lines(),5,8,true,true);
+        assert_eq!(rows.iter().map(|r|r.range.clone()).collect::<Vec<_>>(),vec![0..4,4..7]);
+        let mut cfg=Config::default();assert_eq!(layout(&cfg,30),Layout{top:1,body:26,status:27,help:true});
+        cfg.nohelp=true;cfg.emptyline=true;assert_eq!(layout(&cfg,30),Layout{top:2,body:27,status:29,help:false});
+        cfg.minibar=true;assert_eq!(layout(&cfg,30),Layout{top:0,body:29,status:29,help:false});
+    }
+    #[test] fn custom_word_motion(){
+        let mut b=Buffer::from_text("foo-bar baz");let word=|c|word_char(c,false,"-");
+        assert_eq!(b.word_right(word,true),7);assert_eq!(b.word_right(word,false),8);
+        b.move_to(8);assert_eq!(b.word_left(word),0);
+        assert!(word_char('.',true,""));
     }
     #[test] fn grapheme_display_width(){
         let chars="👨‍👩‍👧‍👦e\u{301}".chars().collect::<Vec<_>>();

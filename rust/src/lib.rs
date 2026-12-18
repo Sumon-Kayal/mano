@@ -15,7 +15,21 @@ use std::{env,io::{self,IsTerminal,Read},path::PathBuf,process::ExitCode};
 const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\
   -h, --help           Show help\n  -V, --version        Show version\n\
   -I, --ignorercfiles   Ignore manorc files\n  -f, --rcfile FILE     Read only this configuration\n\
-  -l, --linenumbers    Show line numbers\n  -i, --autoindent     Auto-indent new lines\n\
+  -l, --linenumbers    Show line numbers\n\
+  -x, --nohelp         Hide shortcut rows\n\
+  -e, --emptyline      Leave a blank line below the title\n\
+  -_, --minibar        Use a compact bottom information bar\n\
+  -q, --indicator      Show viewport scrollbar\n\
+  -J, --guidestripe N  Show a width guide\n\
+  -j, --jumpyscrolling Scroll by half a window\n\
+  -a, --atblanks       Soft wrap at whitespace\n\
+  -%, --stateflags     Show active editing modes\n\
+  -D, --boldtext       Use bold interface labels\n\
+  -g, --showcursor     Show cursor in browser and help\n\
+  -W, --wordbounds     Treat punctuation as part of words\n\
+  -X, --wordchars CHARS Additional word characters\n\
+  -y, --afterends      Stop word movement at word ends\n\
+  -@, --colonparsing   Accept existing filename:line[:column]\n  -i, --autoindent     Auto-indent new lines\n\
   -E, --tabstospaces    Convert inserted tabs to spaces\n  -T, --tabsize N      Set tab width (1-32)\n\
   -B, --backup         Save original file to filename~ (never overwrite a backup)\n\
   -v, --view           Read-only mode\n  -R, --restricted     Edit only files named at startup\n\
@@ -53,19 +67,47 @@ fn parse_pos(s:&str)->Option<(usize,usize)> {
     let (a,b)=s.split_once(',').unwrap_or((s,"1"));
     Some((a.parse::<usize>().ok()?.saturating_sub(1),b.parse::<usize>().ok()?.saturating_sub(1)))
 }
-fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
-    let mut args=Vec::new();let mut options=true;
-    for arg in env::args().skip(1){
-        if arg=="--"{options=false;args.push(arg);continue}
-        if options {
-            if let Some((name,value))=arg.split_once('='){
-                if matches!(name,"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"){
-                    args.push(name.to_owned());args.push(value.to_owned());continue
+fn parse_colon_path(path:&std::path::Path)->Option<(PathBuf,(usize,usize))>{
+    // Prefer literal existing filenames, including filenames containing colons.
+    if path.exists(){return None}
+    let s=path.to_str()?;let (prefix,n)=s.rsplit_once(':')?;
+    let number=n.parse::<usize>().ok()?.checked_sub(1)?;
+    if std::path::Path::new(prefix).is_file(){return Some((PathBuf::from(prefix),(number,0)))}
+    let (prefix,line)=prefix.rsplit_once(':')?;
+    let line=line.parse::<usize>().ok()?.checked_sub(1)?;
+    std::path::Path::new(prefix).is_file().then(||(PathBuf::from(prefix),(line,number)))
+}
+// Split combined short switches and attached values without interpreting a
+// following option argument as another switch.
+fn normalize_args(raw:impl IntoIterator<Item=String>)->Vec<String>{
+    let mut result=Vec::new();let mut options=true;let mut value=false;
+    for arg in raw{
+        if !options || value{result.push(arg);value=false;continue}
+        if arg=="--"{options=false;result.push(arg);continue}
+        if arg.starts_with("--"){
+            if let Some((name,v))=arg.split_once('='){
+                if matches!(name,"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe"){
+                    result.push(name.to_owned());result.push(v.to_owned());continue
                 }
             }
+            value=matches!(arg.as_str(),"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe");
+            result.push(arg);continue
         }
-        args.push(arg);
+        if let Some(s)=arg.strip_prefix('-').filter(|s|!s.is_empty()){
+            for (i,c) in s.char_indices(){
+                result.push(format!("-{c}"));
+                if matches!(c,'f'|'T'|'Y'|'r'|'s'|'X'|'J'){
+                    let tail=&s[i+c.len_utf8()..];
+                    if tail.is_empty(){value=true}else{result.push(tail.to_owned())}
+                    break
+                }
+            }
+        }else{result.push(arg);}
     }
+    result
+}
+fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
+    let args=normalize_args(env::args().skip(1));
     let mut cfg=Config::default();
     let mut restricted=force_restricted;
     let mut options=true;
@@ -78,7 +120,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         match args[i].as_str() {
             "-I"|"--ignorercfiles"=>ignore=true,
             "-f"|"--rcfile"=>{i+=1;rc=Some(args.get(i).ok_or("Missing configuration filename")?.clone());},
-            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"|"-s"|"--speller"=>{i+=1;}
+            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"|"-s"|"--speller"|"-X"|"--wordchars"|"-J"|"--guidestripe"=>{i+=1;}
             _=>{}
         }
         i+=1;
@@ -100,6 +142,20 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-I"|"--ignorercfiles"=>{},
                 "-f"|"--rcfile"=>{i+=1;}
                 "-l"|"--linenumbers"=>cfg.numbers=true,
+                "-x"|"--nohelp"=>cfg.nohelp=true,
+                "-e"|"--emptyline"=>cfg.emptyline=true,
+                "-_"|"--minibar"=>cfg.minibar=true,
+                "-q"|"--indicator"=>cfg.indicator=true,
+                "-j"|"--jumpyscrolling"=>cfg.jumpy=true,
+                "-a"|"--atblanks"=>cfg.atblanks=true,
+                "-%"|"--stateflags"=>cfg.stateflags=true,
+                "-D"|"--boldtext"=>cfg.boldtext=true,
+                "-g"|"--showcursor"=>cfg.showcursor=true,
+                "-W"|"--wordbounds"=>cfg.wordbounds=true,
+                "-y"|"--afterends"=>cfg.afterends=true,
+                "-@"|"--colonparsing"=>cfg.colonparsing=true,
+                "-X"|"--wordchars"=>{i+=1;cfg.wordchars=args.get(i).ok_or("Missing word characters")?.clone();},
+                "-J"|"--guidestripe"=>{i+=1;cfg.guidestripe=Some(args.get(i).and_then(|s|s.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)).ok_or("Invalid guide column")?);},
                 "-i"|"--autoindent"=>cfg.autoindent=true,
                 "-E"|"--tabstospaces"=>cfg.tabs_to_spaces=true,
                 "-B"|"--backup"=>cfg.backup=true,
@@ -118,7 +174,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "--suspendable"=>cfg.suspend=true,
                 "-z"|"--listsyntaxes"=>{let mut names=cfg.syntaxes.iter().map(|s|s.name.as_str()).collect::<Vec<_>>();names.sort_unstable();names.dedup();for name in names{println!("{name}");}return Ok(())},
                 "-A"|"--smarthome"=>cfg.smart_home=true,
-                "-F"|"--newbuffer"=>cfg.read_new_buffer=true,
+                "-F"|"--newbuffer"|"--multibuffer"=>cfg.read_new_buffer=true,
                 "-k"|"--cutfromcursor"=>cfg.cut_from_cursor=true,
                 "-c"|"--constantshow"=>cfg.constant_show=true,
                 "-t"|"--saveonexit"=>cfg.save_on_exit=true,
@@ -148,7 +204,8 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
     if let Some(name)=&cfg.syntax_name {if name!="none" && !cfg.syntaxes.iter().any(|s|&s.name==name){return Err(format!("Unknown syntax: {name}").into())}}
     let mut buffers=Vec::new();
     let mut stdin_used=false;
-    for input in inputs {
+    for mut input in inputs {
+        if cfg.colonparsing && input.pos.is_none(){if let Some((path,pos))=parse_colon_path(&input.path){input.path=path;input.pos=Some(pos);}}
         let mut b=if input.path==PathBuf::from("-") {
             if restricted || stdin_used || io::stdin().is_terminal() {
                 return Err("Standard input is unavailable or restricted".into());
@@ -185,5 +242,17 @@ pub fn entry(restricted:bool)->ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn combined_short_options_and_values(){
+        let raw=["-ixJ80","-X","-","--syntax=rust","--","-literal"];
+        assert_eq!(normalize_args(raw.into_iter().map(str::to_owned)),vec!["-i","-x","-J","80","-X","-","--syntax","rust","--","-literal"]);
+    }
+    #[test] fn colon_paths_prefer_existing_files(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("note");
+        std::fs::write(&p,"abc").unwrap();
+        let candidate=PathBuf::from(format!("{}:2:3",p.display()));
+        assert_eq!(parse_colon_path(&candidate),Some((p.clone(),(1,2))));
+        std::fs::write(&candidate,"literal").unwrap();assert_eq!(parse_colon_path(&candidate),None);
+        assert_eq!(parse_colon_path(&d.path().join("new:2")),None);
+    }
     #[test] fn positions() {assert_eq!(parse_pos("+12,3"),Some((11,2)));assert_eq!(parse_pos("+x"),None);}
 }

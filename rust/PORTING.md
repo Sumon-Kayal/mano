@@ -12,13 +12,14 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Opt-in cursor position persistence, advisory sidecar locking and best-effort recovery copies on terminal errors or termination signals. Restricted mode disables history, backups, locking, recovery copies and opening new files.
 - Grapheme-aware rendering, horizontal cursor movement and deletion, UTF-8 input, consistent CRLF and classic Mac CR newline handling. Invalid UTF-8 files open in labeled lossless byte mode (Latin-1 mapping); edits outside U+0000..U+00FF are refused rather than silently transcoded.
 - Explicitly invoked external commands, file-snapshot linter with diagnostic navigation, configured in-place snapshot or stdout formatter with confirmation, and interactive spelling-list correction (aspell list by default). Restricted mode blocks external tools. Terminal suspension on SIGTSTP, and Ctrl-Z when enabled.
+- Configurable compact minibar, hidden help, blank title spacing, scrollbar, width guide, state flags, bold labels, browser/help cursor, half-window scrolling, and blank-aware soft-wrap. Word-boundary options, Ctrl-word deletion, existing-file colon positions, combined short flags and attached option values.
 - Additional Nano CLI compatibility: syntax listing, smart home, new-buffer reads, cut-from-cursor, cursor position, save-on-exit, no-convert/Unix output and speller flags.
 - Linux package-building script for a .deb and tar.gz per CI environment; checked-in Cargo.lock and locked CI builds.
 
 ## Remaining compatibility work
 
 - Full Nano syntax/configuration parity: magic detection differences (optional external file command), additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and command-line options.
-- Terminal-specific ambiguous-width and grapheme positioning parity, advanced visual wrap navigation and paragraph/selection behavior. Rendered clusters use UnicodeWidthStr; terminal/font behavior can still differ.
+- Terminal-specific ambiguous-width and grapheme positioning parity, advanced visual wrap navigation and paragraph/selection behavior (including exact minibar and zero-mode behavior). Rendered clusters use UnicodeWidthStr; terminal/font behavior can still differ.
 - Advanced search modes and history interoperability, platform-specific POSIX regex extensions and complete Nano replacement semantics.
 - Exact Nano browser behavior, advanced completion ordering, advanced mouse handling, macro commands involving prompts and exact anchor and undo parity.
 - Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume parity with Nano, emergency recovery for additional signals and failure cases.

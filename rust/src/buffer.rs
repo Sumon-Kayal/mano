@@ -186,16 +186,21 @@ impl Buffer {
             self.move_to(e.after); self.mark=None; self.undo.push(e);
         }
     }
-    pub fn word_left(&self) -> usize {
+    pub fn word_left(&self,word:impl Fn(char)->bool) -> usize {
         let mut i=self.cursor;
         while i>0 && !word(self.text[i-1]) { i-=1; }
         while i>0 && word(self.text[i-1]) { i-=1; }
         i
     }
-    pub fn word_right(&self) -> usize {
+    pub fn word_right(&self,word:impl Fn(char)->bool,afterends:bool) -> usize {
         let mut i=self.cursor;
-        while i<self.text.len() && word(self.text[i]) { i+=1; }
-        while i<self.text.len() && !word(self.text[i]) { i+=1; }
+        if afterends {
+            while i<self.text.len() && !word(self.text[i]) { i+=1; }
+            while i<self.text.len() && word(self.text[i]) { i+=1; }
+        }else{
+            while i<self.text.len() && word(self.text[i]) { i+=1; }
+            while i<self.text.len() && !word(self.text[i]) { i+=1; }
+        }
         i
     }
     pub fn matching_bracket(&self) -> Option<usize> {
@@ -213,7 +218,6 @@ impl Buffer {
         None
     }
 }
-fn word(c:char)->bool { c.is_alphanumeric() || c=='_' }
 
 #[cfg(test)]
 mod tests {

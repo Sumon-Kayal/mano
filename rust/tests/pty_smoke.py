@@ -61,7 +61,7 @@ def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True):
             if result:
                 reaped = True
                 assert os.waitstatus_to_exitcode(status) == exit_code, bytes(data[-2000:])
-                return
+                return bytes(data)
         raise AssertionError(f"Editor did not exit; output tail={bytes(data[-2000:])!r}")
     finally:
         if not reaped:
@@ -277,6 +277,26 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "xyzxyz"
+        p.write_text("first\nabc-def next",encoding="utf-8")
+        output=run_editor(mano, ["-xeqD", "-J12", "-@", "-y", "-X-", str(p)+":2:1"], [
+            (b"\x1b[1;5C", b"Mano 9.3-rust"),  # Ctrl-Right to word end
+            (b"!", b"Modified"),
+            (b"\x0f", b"File Name to Write: "),
+            (b"\r", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert b"^X Exit   ^R Read File" not in output
+        assert p.read_text(encoding="utf-8") == "first\nabc-def! next"
+        p.write_text("abc",encoding="utf-8")
+        output=run_editor(mano, ["-_", str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x0f", b"File Name to Write: "),
+            (b"\r", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert b"^X Exit   ^R Read File" not in output
+        assert p.read_text(encoding="utf-8") == "abc!"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":
