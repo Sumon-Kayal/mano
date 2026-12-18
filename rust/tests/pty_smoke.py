@@ -118,6 +118,19 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "one two\nthree!"
+        p.write_text("lower", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1bt", b"format command: "),
+            (b"tr a-z A-Z\r", b"Apply formatter output?"),
+            (b"y\r", b"Formatter applied"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "LOWER"
+        run_editor(rmano, [str(p)], [
+            (b"\x14", b"Restricted mode: external tools disabled"),
+            (b"\x18", None),
+        ])
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

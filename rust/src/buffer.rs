@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Rust editing model. Mano is derived from GNU nano; see AUTHORS and COPYING.
-use std::{collections::BTreeSet, ops::Range, path::PathBuf};
+use std::{cell::RefCell,collections::BTreeSet, ops::Range, path::PathBuf,rc::Rc};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Debug)]
@@ -20,12 +20,15 @@ pub struct Buffer {
     pub path: Option<PathBuf>,
     pub disk: Option<Vec<u8>>,
     pub crlf: bool,
+    pub cr: bool,
     pub top: usize,
     pub left: usize,
     pub preferred: Option<usize>,
     pub anchors: BTreeSet<usize>,
     pub lock: Option<crate::storage::FileLock>,
     clean: Vec<char>,
+    revision:u64,
+    line_cache:RefCell<Option<Rc<Vec<Range<usize>>>>>,
     undo: Vec<Edit>,
     redo: Vec<Edit>,
 }
@@ -42,24 +45,29 @@ impl Buffer {
         self.mark.filter(|&m| m != self.cursor)
             .map(|m| m.min(self.cursor)..m.max(self.cursor))
     }
-    pub fn line_start(&self, pos: usize) -> usize {
-        self.text[..pos].iter().rposition(|&c| c == '\n').map_or(0, |i| i+1)
+    pub fn revision(&self)->u64{self.revision}
+    fn invalidate(&mut self){self.revision=self.revision.wrapping_add(1);*self.line_cache.get_mut()=None;}
+    pub fn line_start(&self,pos:usize)->usize{
+        let lines=self.lines();let row=lines.partition_point(|r|r.start<=pos).saturating_sub(1);
+        lines[row].start
     }
-    pub fn line_end(&self, pos: usize) -> usize {
-        self.text[pos..].iter().position(|&c| c == '\n').map_or(self.text.len(), |i| pos+i)
+    pub fn line_end(&self,pos:usize)->usize{
+        let lines=self.lines();let row=lines.partition_point(|r|r.start<=pos).saturating_sub(1);
+        lines[row].end
     }
-    pub fn lines(&self) -> Vec<Range<usize>> {
-        let mut out = Vec::new();
-        let mut start = 0;
-        for (i, &c) in self.text.iter().enumerate() {
-            if c == '\n' { out.push(start..i); start=i+1; }
+    pub fn lines(&self)->Rc<Vec<Range<usize>>>{
+        if let Some(lines)=self.line_cache.borrow().as_ref(){return Rc::clone(lines)}
+        let mut out=Vec::new();let mut start=0;
+        for (i,&c) in self.text.iter().enumerate(){
+            if c=='\n'{out.push(start..i);start=i+1;}
         }
         out.push(start..self.text.len());
-        out
+        let out=Rc::new(out);
+        *self.line_cache.borrow_mut()=Some(Rc::clone(&out));out
     }
-    pub fn location(&self) -> (usize, usize) {
-        (self.text[..self.cursor].iter().filter(|&&c| c == '\n').count(),
-         self.cursor - self.line_start(self.cursor))
+    pub fn location(&self)->(usize,usize){
+        let lines=self.lines();let row=lines.partition_point(|r|r.start<=self.cursor).saturating_sub(1);
+        (row,self.cursor-lines[row].start)
     }
     pub fn goto(&mut self, row: usize, col: usize) {
         let lines=self.lines();
@@ -84,6 +92,7 @@ impl Buffer {
         let removed=self.text[range.clone()].to_vec();
         self.shift_anchors(at,removed.len(),inserted.len());
         self.text.splice(range, inserted.iter().copied());
+        self.invalidate();
         self.cursor=at+inserted.len();
         self.mark=None;
         self.preferred=None;
@@ -131,6 +140,7 @@ impl Buffer {
         if let Some(e)=self.undo.pop() {
             self.shift_anchors(e.at,e.inserted.len(),e.removed.len());
             self.text.splice(e.at..e.at+e.inserted.len(), e.removed.iter().copied());
+            self.invalidate();
             self.move_to(e.before); self.mark=None; self.redo.push(e);
         }
     }
@@ -138,6 +148,7 @@ impl Buffer {
         if let Some(e)=self.redo.pop() {
             self.shift_anchors(e.at,e.removed.len(),e.inserted.len());
             self.text.splice(e.at..e.at+e.removed.len(),e.inserted.iter().copied());
+            self.invalidate();
             self.move_to(e.after); self.mark=None; self.undo.push(e);
         }
     }
@@ -186,6 +197,12 @@ mod tests {
         b.mark=Some(0); b.insert("z"); assert_eq!(b.string(),"zg");
         b.undo(); assert_eq!(b.string(),"abc\nx\nlong");
     }
+    #[test] fn line_index_invalidation(){
+        let mut b=Buffer::from_text("abc\ndef");
+        assert_eq!(b.lines().len(),2);b.move_to(1);b.insert("\n");
+        assert_eq!(b.lines().len(),3);assert_eq!(b.location(),(1,0));
+        b.undo();assert_eq!(b.lines().len(),2);b.redo();assert_eq!(b.lines().len(),3);
+    }
     #[test] fn grapheme_deletion() {
         let mut b=Buffer::from_text("a👨‍👩‍👧‍👦e\u{301}");
         b.move_to(b.text.len());b.backspace();assert_eq!(b.string(),"a👨‍👩‍👧‍👦");
@@ -193,7 +210,7 @@ mod tests {
     }
     #[test] fn empty_and_brackets() {
         let mut b=Buffer::default(); b.delete(); b.backspace();
-        assert_eq!(b.lines(),vec![0..0]);
+        assert_eq!(&*b.lines(),&vec![0..0]);
         b.insert("([x])"); b.move_to(0); assert_eq!(b.matching_bracket(),Some(4));
     }
 }

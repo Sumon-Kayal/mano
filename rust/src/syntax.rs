@@ -15,6 +15,8 @@ pub struct Syntax {
     pub files: Vec<Regex>,
     pub headers: Vec<Regex>,
     pub comment: String,
+    pub linter: Option<String>,
+    pub formatter: Option<String>,
     pub rules: Vec<Rule>,
 }
 
@@ -27,7 +29,7 @@ pub fn pattern(s: &str, insensitive: bool) -> Result<Regex, regex::Error> {
 impl Syntax {
     pub fn new(name: &str) -> Self {
         Self { name: name.into(), files: Vec::new(), headers: Vec::new(),
-            comment: String::new(), rules: Vec::new() }
+            comment: String::new(), linter:None, formatter:None, rules: Vec::new() }
     }
     pub fn color(&mut self, fg: Color, s: &str, end: Option<&str>, insensitive: bool)
         -> Result<(), regex::Error> {

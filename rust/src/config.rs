@@ -18,6 +18,8 @@ pub struct Config {
     pub positionlog: bool,
     pub historylog: bool,
     pub locking: bool,
+    pub suspend: bool,
+    pub speller: Option<String>,
     pub case: bool,
     pub regex: bool,
     pub syntax_name: Option<String>,
@@ -29,7 +31,7 @@ impl Default for Config {
     fn default()->Self { Self {numbers:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
-        locking:false,case:false,regex:false,syntax_name:None,syntaxes:syntax::builtins(),
+        locking:false,suspend:false,speller:None,case:false,regex:false,syntax_name:None,syntaxes:syntax::builtins(),
         bindings:HashMap::new(),warnings:Vec::new()} }
 }
 
@@ -92,6 +94,9 @@ impl Config {
                         "positionlog"=>self.positionlog=enabled,
                         "historylog"=>self.historylog=enabled,
                         "locking"=>self.locking=enabled,
+                        "suspendable"=>self.suspend=enabled,
+                        "speller" if enabled=>self.speller=Some(parts[2..].join(" ")),
+                        "speller"=>self.speller=None,
                         "casesensitive"=>self.case=enabled,
                         "regexp"=>self.regex=enabled,
                         "tabsize"|"fill" if enabled=>{
@@ -128,11 +133,13 @@ impl Config {
                     }
                     self.syntaxes.push(s);current=Some(self.syntaxes.len()-1);
                 }
-                "header"|"comment"|"color"|"icolor"=>{
+                "header"|"comment"|"color"|"icolor"|"linter"|"formatter"=>{
                     if let Some(s)=current.and_then(|i|self.syntaxes.get_mut(i)) {
                         match action {
                             "header"=>for p in &parts[1..] {match syntax::pattern(p,false){Ok(r)=>s.headers.push(r),Err(e)=>warn=Some(e.to_string())}},
                             "comment"=>s.comment=arg.into(),
+                            "linter"=>s.linter=Some(line.trim_start().strip_prefix("linter").unwrap_or("").trim().into()),
+                            "formatter"=>s.formatter=Some(line.trim_start().strip_prefix("formatter").unwrap_or("").trim().into()),
                             _=>{
                                 if let Some(fg)=syntax::color(arg) {
                                     let mut i=2;

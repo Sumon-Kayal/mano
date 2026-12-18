@@ -26,6 +26,7 @@ The binaries are available in target/release as mano and rmano. Install locally 
 - UTF-8 file reading, CRLF preservation for consistently CRLF files, atomic file replacement, external modification detection, optional non-overwriting backups.
 - Syntax highlighting, manorc includes and a subset of syntax and main-menu key binding directives.
 - Soft/hard wrapping, paragraph justification, comments, word completion, anchors, direct-edit macros, file browser, filename completion and optional mouse input.
+- Explicit external command execution, linter snapshot, stdout formatter, spelling-list tool and opt-in Ctrl-Z suspension.
 - Optional cursor/search persistence, advisory lock sidecars and best-effort recovery copies; view mode and limited restricted editing through rmano.
 - Monochrome ASCII cat background (disable with MANO_NO_CAT_BACKGROUND or --no-cat).
 

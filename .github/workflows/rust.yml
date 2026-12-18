@@ -28,10 +28,8 @@ jobs:
           persist-credentials: false
       - name: Select stable Rust
         run: rustup update stable && rustup default stable
-      - name: Resolve and record Cargo dependencies
-        run: |
-          cargo generate-lockfile
-          cat Cargo.lock
+      - name: Verify locked dependencies
+        run: cargo metadata --locked --format-version 1 --no-deps >/dev/null
       - name: Test all targets
         run: cargo test --locked --all-targets
       - name: Build release binaries

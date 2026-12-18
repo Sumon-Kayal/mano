@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use crate::{buffer::Buffer,config::Config,editing,storage,state,syntax};
+use crate::{buffer::Buffer,config::Config,editing,external,storage,state,syntax};
 use crossterm::{
     cursor::{Hide,MoveTo,Show},
     event::{self,DisableBracketedPaste,EnableBracketedPaste,Event,KeyCode,KeyEvent,KeyEventKind,KeyModifiers,DisableMouseCapture,EnableMouseCapture,MouseEvent,MouseEventKind,MouseButton},
@@ -28,6 +28,8 @@ const HELP:&[&str]=&[
     "M-W Complete word  M-Z Toggle anchor  M-P/M-Q Next/previous anchor",
     "M-: Record macro  M-; Replay macro (direct edits only)",
     "File prompts: Tab filename completion, ^T file browser",
+    "^T Execute tool  M-L Lint  M-T Format  M-$ Spell list",
+    "^Z Suspend (when enabled)",
     "^C Cursor position                 M-D Count words",
     "",
     "The English-only Rust port does not yet support every Nano command.",
@@ -167,7 +169,8 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,last_search:String,case:bool,regex:bool,
-    stop:Arc<AtomicBool>,recording:bool,macro_keys:Vec<KeyEvent>,
+    stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<KeyEvent>,
+    color_cache:Option<(usize,u64,String,Arc<Vec<Color>>)>,
 }
 impl App {
     fn b(&self)->&Buffer {&self.buffers[self.active]}
@@ -177,8 +180,53 @@ impl App {
     fn next_event(&self)->io::Result<Event>{
         loop {
             if self.stop.load(Ordering::Relaxed){return Err(io::Error::new(io::ErrorKind::Interrupted,"Termination requested"))}
+            if self.suspend.swap(false,Ordering::Relaxed){
+                self.suspend_terminal()?;
+                let (w,h)=terminal::size()?;return Ok(Event::Resize(w,h))
+            }
             if event::poll(Duration::from_millis(100))? {return event::read()}
         }
+    }
+    fn suspend_terminal(&self)->io::Result<()>{
+        #[cfg(unix)]{
+            execute!(io::stdout(),SetAttribute(Attribute::Reset),Show,DisableMouseCapture,DisableBracketedPaste,LeaveAlternateScreen)?;
+            terminal::disable_raw_mode()?;
+            signal_hook::low_level::raise(signal_hook::consts::SIGSTOP)?;
+            terminal::enable_raw_mode()?;
+            execute!(io::stdout(),EnterAlternateScreen,EnableBracketedPaste,Hide)?;
+            if self.cfg.mouse{execute!(io::stdout(),EnableMouseCapture)?;}
+        }
+        Ok(())
+    }
+    fn tool(&mut self,out:&mut Stdout,kind:&str)->io::Result<()>{
+        if self.restricted{self.message("Restricted mode: external tools disabled");return Ok(())}
+        if kind=="format" && !self.writable(){return Ok(())}
+        let configured=match kind{
+            "lint"=>self.syntax().and_then(|s|s.linter.clone()),
+            "format"=>self.syntax().and_then(|s|s.formatter.clone()),
+            "spell"=>Some(self.cfg.speller.clone().unwrap_or_else(||"aspell list".into())),
+            _=>None
+        }.unwrap_or_default();
+        let Some(command)=self.prompt(out,&format!("{kind} command: "),&configured)?else{return Ok(())};
+        if command.trim().is_empty(){return Ok(())}
+        let input=self.b().string();
+        let result=match external::run(&command,&input,self.b().path.as_deref(),kind=="lint"){
+            Ok(r)=>r,Err(e)=>{self.message(format!("Tool failed: {e}"));return Ok(())}
+        };
+        if kind=="format" && result.success{
+            let Some(answer)=self.prompt(out,"Apply formatter output? Y/N ","")?else{return Ok(())};
+            if answer.eq_ignore_ascii_case("y"){
+                let len=self.b().text.len();self.bmut().replace(0..len,result.stdout.chars().collect());
+                self.message("Formatter applied");
+            }
+        }else{
+            let result_text=format!("{}{}",result.stdout,if result.stderr.is_empty(){String::new()}else{format!("\n[stderr]\n{}",result.stderr)});
+            if !result_text.is_empty(){
+                self.buffers.push(Buffer::from_text(&result_text));self.active=self.buffers.len()-1;
+            }
+            self.message(if result.success{"Tool completed"}else{"Tool returned nonzero status"});
+        }
+        Ok(())
     }
     fn syntax(&self)->Option<&syntax::Syntax>{
         let b=self.b();let first:String=b.text[..b.line_end(0)].iter().collect();
@@ -191,7 +239,13 @@ impl App {
         let body=h-4;
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
         let cat=self.cfg.cat;let soft=self.cfg.softwrap;
-        let colors=self.syntax().map(|s|s.paint(&self.b().text));
+        let colors=if let Some(s)=self.syntax(){
+            let key=(self.active,self.b().revision(),s.name.clone());
+            if let Some((active,rev,name,colors))=&self.color_cache{
+                if (*active,*rev,name.as_str())==(key.0,key.1,key.2.as_str()){Some(Arc::clone(colors))}
+                else {let colors=Arc::new(s.paint(&self.b().text));self.color_cache=Some((key.0,key.1,key.2,Arc::clone(&colors)));Some(colors)}
+            } else {let colors=Arc::new(s.paint(&self.b().text));self.color_cache=Some((key.0,key.1,key.2,Arc::clone(&colors)));Some(colors)}
+        }else{None};
         let total=self.buffers.len();let active=self.active+1;
         let b=self.bmut();
         let lines=b.lines();let (row,_)=b.location();
@@ -382,6 +436,7 @@ impl App {
             }
         }
         if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.message(format!("Position log: {e}"));}}}
+        self.color_cache=None;
         self.buffers.remove(self.active);
         if self.buffers.is_empty(){return Ok(true)}
         self.active=self.active.min(self.buffers.len()-1);self.message("Buffer closed");Ok(false)
@@ -569,6 +624,110 @@ impl App {
                 's'=>{self.cfg.softwrap=!self.cfg.softwrap;self.bmut().top=0;},
                 'j'=>if self.writable(){let limit=self.cfg.fill;let tab=self.cfg.tabsize;editing::justify(self.bmut(),limit,tab);},
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
+                'l'=>self.tool(out,"lint")?,
+                't'=>self.tool(out,"format")?,
+                ' && !editing::complete_word(self.bmut()){self.message("No word completion");},
+                'z'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
+                'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
+                'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
+                '/'=>{self.regex=!self.regex;self.message(if self.regex{"Regex search"}else{"Literal search"});},
+                ']'=>{if let Some(i)=self.b().matching_bracket(){self.bmut().move_to(i)}else{self.message("No matching bracket")}},
+                'd'=>{let b=self.b();self.message(format!("{} lines, {} words, {} characters",b.lines().len(),b.string().split_whitespace().count(),b.text.len()));},
+                '\\'=>self.bmut().move_to(0),
+                _=>self.message("Shortcut not implemented"),
+            }return Ok(false)}
+        }
+        if ctrl {
+            if let KeyCode::Char(c)=k.code {match c.to_ascii_lowercase() {
+                'x'=>return self.close(out),'g'=>self.help(out)?,
+                't'=>self.tool(out,"execute")?,
+                'z'=>if self.cfg.suspend{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
+                'o'=>{self.write(out,true)?;},'s'=>{self.write(out,false)?;},
+                'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
+                'r'=>self.read_file(out,false)?,'\\'=>self.replace_all(out)?,
+                '_'=>self.goto(out)?,'k'=>self.cut_copy(true),
+                'u'=>if self.writable(){let s=self.clipboard.clone();self.bmut().insert(&s);},
+                'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},
+                'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
+                'p'=>self.bmut().vertical(-1),'n'=>self.bmut().vertical(1),
+                'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.bmut().vertical(if c=='y'{-n}else{n})},
+                'd'=>if self.writable(){self.bmut().delete()},
+                'h'=>if self.writable(){self.bmut().backspace()},
+                'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
+                'l'=>{},'6'=>{let b=self.bmut();b.mark=if b.mark.is_some(){None}else{Some(b.cursor)};},
+                _=>self.message("Shortcut not implemented"),
+            }return Ok(false)}
+        }
+        match k.code {
+            KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown=>self.move_cursor(k),
+            KeyCode::Esc=>self.bmut().mark=None,
+            KeyCode::Backspace=>if self.writable(){self.bmut().backspace()},
+            KeyCode::Delete=>if self.writable(){self.bmut().delete()},
+            KeyCode::Enter=>if self.writable(){
+                let indent=if self.cfg.autoindent {let b=self.b();b.text[b.line_start(b.cursor)..b.cursor].iter().take_while(|&&c|c==' '||c=='\t').collect::<String>()}else{String::new()};
+                self.bmut().insert(&format!("\n{indent}"));
+            },
+            KeyCode::Tab=>if self.writable(){if self.cfg.tabs_to_spaces{let b=self.b();let n=width(&b.text[b.line_start(b.cursor)..b.cursor],self.cfg.tabsize);let s=" ".repeat(self.cfg.tabsize-n%self.cfg.tabsize);self.bmut().insert(&s);}else{self.bmut().insert("\t");}},
+            KeyCode::Char(c) if !c.is_control()=>if self.writable(){let mut s=[0;4];self.insert_typed(c.encode_utf8(&mut s));},
+            _=>{}
+        }
+        Ok(false)
+    }
+}
+pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
+    let stop=Arc::new(AtomicBool::new(false));
+    let suspend=Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    signal_hook::flag::register(signal_hook::consts::SIGTSTP,Arc::clone(&suspend))?;
+    #[cfg(unix)]
+    for sig in [signal_hook::consts::SIGTERM,signal_hook::consts::SIGHUP,signal_hook::consts::SIGINT] {
+        signal_hook::flag::register(sig,Arc::clone(&stop))?;
+    }
+    let session=Session::enter(cfg.mouse)?;
+    let mut out=io::stdout();
+    let last_search=if cfg.historylog{state::search()}else{String::new()};
+    let case=cfg.case;let regex=cfg.regex;
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,stop,suspend,recording:false,macro_keys:Vec::new(),color_cache:None};
+    let result=(||->io::Result<()>{
+        loop {
+            app.render(&mut out)?;
+            match app.next_event()? {
+                Event::Key(k)=>{if app.key(&mut out,k)?{return Ok(())}},
+                Event::Paste(s)=>if !app.recording && app.writable(){app.bmut().insert(&s);},
+                Event::Mouse(m)=>app.mouse(m),
+                _=>{}
+            }
+        }
+    })();
+    drop(session);
+    if result.is_err() {
+        // Never overwrite the original file. Recovery is best effort and is
+        // intentionally disabled for restricted sessions.
+        if !restricted {
+            for b in app.buffers.iter().filter(|b|b.dirty()) {
+                match storage::emergency(b){
+                    Ok(p)=>eprintln!("Recovery saved: {}",p.display()),
+                    Err(e)=>eprintln!("Recovery failed: {e}"),
+                }
+            }
+        }
+    }
+    result
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test] fn control_characters_are_visible_not_executed() {assert_eq!(clip("\x1b[2J",20),"^[[2J");}
+    #[test] fn soft_wrap_rows_and_cursor() {
+        let b=Buffer::from_text("abcdef\nxy");
+        let rows=display_rows(&b,&b.lines(),3,8,true);
+        assert_eq!(rows.iter().map(|r|r.range.clone()).collect::<Vec<_>>(),vec![0..3,3..6,6..6,7..9]);
+        assert_eq!(screen_cursor(&rows,0,3),1);
+        assert_eq!(screen_cursor(&rows,0,6),2);
+    }
+    #[test] fn wide_and_tab_cells() {assert_eq!(width(&['猫','\t','x'],8),9);}
+}
+=>self.tool(out,"spell")?,
                 'w'=>if self.writable() && !editing::complete_word(self.bmut()){self.message("No word completion");},
                 'z'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
                 'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},

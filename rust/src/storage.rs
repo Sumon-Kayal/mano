@@ -28,13 +28,16 @@ pub fn emergency(b:&Buffer)->io::Result<PathBuf> {
     let parent=b.path.as_deref().and_then(Path::parent).unwrap_or(Path::new("."));
     let mut tmp=tempfile::Builder::new().prefix("mano-recovery-").tempfile_in(parent)
         .or_else(|_|tempfile::Builder::new().prefix("mano-recovery-").tempfile())?;
-    let mut s=b.string();
-    if b.crlf {s=s.replace('\n',"\r\n");}
+    let s=encoded(b);
     tmp.write_all(s.as_bytes())?;tmp.as_file().sync_all()?;
     let (_,path)=tmp.keep().map_err(|e|e.error)?;
     Ok(path)
 }
 
+fn encoded(b:&Buffer)->String{
+    let s=b.string();
+    if b.crlf{s.replace('\n',"\r\n")}else if b.cr{s.replace('\n',"\r")}else{s}
+}
 fn invalid(msg: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidInput,msg) }
 
 pub fn expand(path: &str) -> PathBuf {
@@ -70,8 +73,9 @@ pub fn open(path:&Path) -> io::Result<Buffer> {
         .map_err(|_|invalid("File is not valid UTF-8; refusing lossy editing"))?;
     let crlf=s.contains("\r\n") && s.as_bytes().iter().enumerate()
         .all(|(i,&c)| c!=b'\n' || (i>0 && s.as_bytes()[i-1]==b'\r'));
-    let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else { s.to_owned() });
-    b.path=Some(path); b.disk=disk; b.crlf=crlf; Ok(b)
+    let cr=s.contains('\r') && !s.contains('\n');
+    let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else if cr{s.replace('\r',"\n")}else { s.to_owned() });
+    b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; Ok(b)
 }
 pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     let path=resolved(path)?;
@@ -97,8 +101,7 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
         }
         tmp.as_file().set_permissions(metadata.permissions())?;
     }
-    let mut s=b.string();
-    if b.crlf { s=s.replace('\n',"\r\n"); }
+    let s=encoded(b);
     tmp.write_all(s.as_bytes())?;
     tmp.as_file().sync_all()?;
     // Recheck before publishing; this is not a cross-process locking protocol.
@@ -140,6 +143,13 @@ mod tests {
         let mut other=Buffer::from_text("bad");
         assert!(save(&mut other,&p,false).is_err());
         assert_eq!(fs::read(&p).unwrap(),b"new");
+    }
+    #[test] fn classic_mac_roundtrip(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("mac.txt");
+        fs::write(&p,b"first\rsecond\r").unwrap();
+        let mut b=open(&p).unwrap();assert!(b.cr);assert_eq!(b.string(),"first\nsecond\n");
+        b.goto(1,6);b.insert("!");save(&mut b,&p,false).unwrap();
+        assert_eq!(fs::read(&p).unwrap(),b"first\rsecond!\r");
     }
     #[test] fn locking_and_emergency() {
         let d=tempfile::tempdir().unwrap();let p=d.path().join("x");

@@ -3,6 +3,7 @@
 mod buffer;
 mod config;
 mod editing;
+mod external;
 mod syntax;
 mod storage;
 mod state;
@@ -27,6 +28,7 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -H, --historylog     Save and restore last search\n\
       --casesensitive  Start with case-sensitive search\n\
   --regexp             Start with regular-expression search\n\
+  -z, --suspendable    Enable Ctrl-Z terminal suspension\n\
   --no-cat             Disable the cat background\n  --                   End option processing\n\
   -                    Read UTF-8 text from standard input\n";
 
@@ -87,6 +89,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-H"|"--historylog"=>cfg.historylog=true,
                 "--casesensitive"=>cfg.case=true,
                 "--regexp"=>cfg.regex=true,
+                "-z"|"--suspendable"=>cfg.suspend=true,
                 "-Y"|"--syntax"=>{i+=1;cfg.syntax_name=Some(args.get(i).ok_or("Missing syntax name")?.clone());},
                 "-r"|"--fill"=>{i+=1;cfg.fill=args.get(i).and_then(|s|s.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)).ok_or("Invalid fill width")?;},
                 "-T"|"--tabsize"=>{
