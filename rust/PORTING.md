@@ -6,23 +6,23 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 
 - Editing, undo/redo, multi-buffer support, selection and navigation.
 - Bundled original syntax definitions (44 files), fallback TOML highlighting, compound foreground/background, bold/italic and RGB colors, header/comment/tabgives, extendsyntax, multiline expressions, include globbing with cycle/depth checks and supported main-menu bindings. Linux and Android use a bounded platform POSIX ERE adapter, with Nano-style numbered replacement captures.
-- Soft-wrap display, hard-wrap while typing, paragraph justification, line comments, word completion and anchors.
-- File browser in filename prompts, filename completion, opt-in mouse selection and scroll, limited direct-edit keyboard macro recording and playback.
+- Soft-wrap display, hard-wrap while typing, paragraph justification, line and paired comments, cycling word completion and anchors.
+- File browser in filename prompts, filename completion, opt-in mouse selection and scroll, keyboard macros with editing/navigation and bracketed paste (no file prompts or external tools).
 - Selection-aware interactive replacement with yes/no/all/cancel decisions and single-transaction undo, highlighted matches, literal/regex/whole-word search, prompt case/direction toggles, and navigable opt-in search/replacement history.
 - Opt-in cursor position persistence, advisory sidecar locking and best-effort recovery copies on terminal errors or termination signals. Restricted mode disables history, backups, locking, recovery copies and opening new files.
 - Grapheme-aware rendering, horizontal cursor movement and deletion, UTF-8 input, consistent CRLF and classic Mac CR newline handling. Invalid UTF-8 files open in labeled lossless byte mode (Latin-1 mapping); edits outside U+0000..U+00FF are refused rather than silently transcoded.
-- Explicitly invoked external commands, file-snapshot linter, stdout formatter with confirmation and spelling-list tool (aspell list by default). Restricted mode blocks external tools. Terminal suspension on SIGTSTP, and Ctrl-Z when enabled.
+- Explicitly invoked external commands, file-snapshot linter with diagnostic navigation, configured in-place snapshot or stdout formatter with confirmation, and interactive spelling-list correction (aspell list by default). Restricted mode blocks external tools. Terminal suspension on SIGTSTP, and Ctrl-Z when enabled.
 - Additional Nano CLI compatibility: syntax listing, smart home, new-buffer reads, cut-from-cursor, cursor position, save-on-exit, no-convert/Unix output and speller flags.
 - Linux package-building script for a .deb and tar.gz per CI environment; checked-in Cargo.lock and locked CI builds.
 
 ## Remaining compatibility work
 
-- Full Nano syntax/configuration parity: magic detection, additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and command-line options.
+- Full Nano syntax/configuration parity: magic detection differences (optional external file command), additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and command-line options.
 - Terminal-specific ambiguous-width and grapheme positioning parity, advanced visual wrap navigation and paragraph/selection behavior. Rendered clusters use UnicodeWidthStr; terminal/font behavior can still differ.
 - Advanced search modes and history interoperability, platform-specific POSIX regex extensions and complete Nano replacement semantics.
-- Exact Nano browser behavior, multi-choice word completion, advanced mouse handling, macro commands beyond direct edits and exact anchor and undo parity.
+- Exact Nano browser behavior, advanced completion ordering, advanced mouse handling, macro commands involving prompts and exact anchor and undo parity.
 - Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume parity with Nano, emergency recovery for additional signals and failure cases.
-- Interactive spell correction, Nano-style diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.
+- Exact Nano spell correction, diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.
 - Native decoding of additional character encodings, mixed newline modes, non-Linux ACL/xattr preservation and full backup/overwrite compatibility. Ordinary Linux xattrs are copied or saving fails; capability-bearing files are refused; ACL-specific and security-label testing remains incomplete.
 - Large-file performance beyond cached line indexing and syntax coloring, and comprehensive behavioral comparison against the C implementation.
 - The arm64 Android cross-build workflow prepares candidate Termux binaries; real Termux runtime validation is still needed. Debian runtime validation, MSRV and packaging/install parity.

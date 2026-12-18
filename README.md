@@ -26,7 +26,7 @@ The binaries are available in target/release as mano and rmano. Install locally 
 - UTF-8 file reading, lossless byte-mode fallback for invalid UTF-8, classic Mac CR and consistent CRLF preservation, atomic file replacement, external modification detection, optional non-overwriting backups.
 - Bundled original syntax highlighting, compound colors, manorc includes/extendsyntax and a subset of main-menu key binding directives. POSIX ERE search on Linux/Android with numbered replacement captures.
 - Soft/hard wrapping, paragraph justification, comments, word completion, anchors, direct-edit macros, file browser, filename completion and optional mouse input.
-- Explicit external command execution, linter snapshot, stdout formatter, spelling-list tool and opt-in Ctrl-Z suspension.
+- Explicit external command execution, snapshot linter with diagnostic navigation, stdout/in-place formatter, interactive spelling-list correction and opt-in Ctrl-Z suspension.
 - Optional cursor/search persistence, advisory lock sidecars and best-effort recovery copies; view mode and limited restricted editing through rmano.
 - Monochrome ASCII cat background (disable with MANO_NO_CAT_BACKGROUND or --no-cat).
 

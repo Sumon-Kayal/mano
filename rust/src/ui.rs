@@ -27,10 +27,11 @@ const HELP:&[&str]=&[
     "M-C Search case toggle             Alt-/ Regex toggle",
     "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
     "M-S Soft wrap  M-J Justify  M-3 Toggle line comment",
-    "M-W Complete word  M-Z Toggle anchor  M-P/M-Q Next/previous anchor",
-    "M-: Record macro  M-; Replay macro (direct edits only)",
+    "^] / M-W Cycle word completion  M-Z Toggle anchor  M-P/M-Q Next/previous anchor",
+    "M-: Record macro  M-; Replay macro (editing and movement)",
     "File prompts: Tab filename completion, ^T file browser",
-    "^T Execute tool  M-L Lint  M-T Format  M-$ Spell list",
+    "^T Execute tool  M-L Lint  M-T Format  M-$ Spelling correction",
+    "M-< / M-> Previous / next linter diagnostic",
     "^Z Suspend (when enabled)",
     "^C Cursor position                 M-D Count words",
     "",
@@ -179,11 +180,15 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
     };
     Some(KeyEvent::new(KeyCode::Char(ch),m))
 }
+#[derive(Clone)]
+enum MacroAction{Key(KeyEvent),Paste(String)}
+struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
-    stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<KeyEvent>,
+    diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
+    stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
     color_cache:Option<(usize,u64,String,Arc<Vec<syntax::Paint>>)>,
 }
 impl App {
@@ -212,9 +217,44 @@ impl App {
         }
         Ok(())
     }
+    fn diagnostic_move(&mut self,delta:isize){
+        let Some((origin,revision))=self.diagnostic_origin else{self.message("No linter diagnostics");return};
+        if self.buffers.get(origin).is_none_or(|b|b.revision()!=revision){
+            self.diagnostic_origin=None;self.message("Diagnostics expired after editing");return
+        }
+        if self.diagnostics.is_empty(){self.message("No linter diagnostics");return}
+        self.diagnostic_index=self.diagnostic_index.saturating_add_signed(delta).min(self.diagnostics.len()-1);
+        let d=self.diagnostics[self.diagnostic_index].clone();
+        self.active=origin;self.bmut().goto(d.row,d.col);
+        self.message(format!("Diagnostic {}/{}: {}",self.diagnostic_index+1,self.diagnostics.len(),d.message));
+    }
+    fn spell_correct(&mut self,out:&mut Stdout,words:&str)->io::Result<()>{
+        let input=self.b().string();
+        let original_cursor=self.b().cursor;
+        let mut unique=std::collections::BTreeSet::new();let mut accepted=Vec::new();
+        let offsets:Vec<_>=input.char_indices().map(|(i,_)|i).chain(std::iter::once(input.len())).collect();
+        fn spell_char(c:char)->bool{is_word(c)||matches!(c,'\''|'-')}
+        for word in words.lines().map(str::trim).filter(|s|!s.is_empty()&&s.chars().all(spell_char)).take(500){
+            if !unique.insert(word){continue}
+            let ranges:Vec<_>=input.match_indices(word).filter_map(|(a,_)|{
+                let b=a+word.len();
+                if input[..a].chars().next_back().is_some_and(spell_char)||input[b..].chars().next().is_some_and(spell_char){return None}
+                Some(offsets.binary_search(&a).ok()?..offsets.binary_search(&b).ok()?)
+            }).collect();
+            if ranges.is_empty(){continue}
+            self.bmut().move_to(ranges[0].start);self.spotlight=Some(ranges[0].clone());
+            let Some(replacement)=self.prompt(out,&format!("Spell: {word} -> "),"")?else{break};
+            if replacement.is_empty()||replacement==word{continue}
+            for r in ranges{accepted.push((r,replacement.chars().collect::<Vec<_>>()));}
+        }
+        self.spotlight=None;let count=accepted.len();self.bmut().move_to(original_cursor);
+        if count>0{self.bmut().replace_many(accepted);}
+        self.message(format!("Corrected {count} words"));Ok(())
+    }
     fn tool(&mut self,out:&mut Stdout,kind:&str)->io::Result<()>{
         if self.restricted{self.message("Restricted mode: external tools disabled");return Ok(())}
-        if kind=="format" && !self.writable(){return Ok(())}
+        if matches!(kind,"format"|"spell") && !self.writable(){return Ok(())}
+        if matches!(kind,"format"|"spell") && self.b().byte_mode{self.message("Text tools require UTF-8 mode");return Ok(())}
         let configured=match kind{
             "lint"=>self.syntax().and_then(|s|s.linter.clone()),
             "format"=>self.syntax().and_then(|s|s.formatter.clone()),
@@ -224,18 +264,31 @@ impl App {
         let Some(command)=self.prompt(out,&format!("{kind} command: "),&configured)?else{return Ok(())};
         if command.trim().is_empty(){return Ok(())}
         let input=self.b().string();
-        let result=match external::run(&command,&input,self.b().path.as_deref(),kind=="lint"){
+        let in_place=kind=="format" && !configured.is_empty() && command==configured;
+        let result=match external::run(&command,&input,self.b().path.as_deref(),kind=="lint"||in_place){
             Ok(r)=>r,Err(e)=>{self.message(format!("Tool failed: {e}"));return Ok(())}
         };
         if kind=="format" && result.success{
+            let formatted=if in_place{
+                let Some(snapshot)=result.snapshot else{self.message("Formatter removed or invalidated its temporary file");return Ok(())};snapshot
+            }else{result.stdout};
+            if formatted==input{self.message("Formatter made no changes");return Ok(())}
             let Some(answer)=self.prompt(out,"Apply formatter output? Y/N ","")?else{return Ok(())};
             if answer.eq_ignore_ascii_case("y"){
-                if self.b().byte_mode && result.stdout.chars().any(|c|c as u32>255){self.message("Formatter produced text outside byte mode");return Ok(())}
-                let len=self.b().text.len();self.bmut().replace(0..len,result.stdout.chars().collect());
+                let len=self.b().text.len();self.bmut().replace(0..len,formatted.chars().collect());
                 self.message("Formatter applied");
             }
+        }else if kind=="spell" && result.success {
+            self.spell_correct(out,&result.stdout)?;
         }else{
             let result_text=format!("{}{}",result.stdout,if result.stderr.is_empty(){String::new()}else{format!("\n[stderr]\n{}",result.stderr)});
+            if kind=="lint"{
+                let diagnostics=external::diagnostics(&result_text,&result.snapshot_path);
+                if !diagnostics.is_empty(){
+                    self.diagnostics=diagnostics;self.diagnostic_origin=Some((self.active,self.b().revision()));self.diagnostic_index=0;
+                    self.diagnostic_move(0);return Ok(())
+                }
+            }
             if !result_text.is_empty(){
                 self.buffers.push(Buffer::from_text(&result_text));self.active=self.buffers.len()-1;
             }
@@ -245,7 +298,7 @@ impl App {
     }
     fn syntax(&self)->Option<&syntax::Syntax>{
         let b=self.b();let first:String=b.text[..b.line_end(0)].iter().collect();
-        syntax::choose(&self.cfg.syntaxes,b.path.as_deref(),&first,self.cfg.syntax_name.as_deref())
+        syntax::choose(&self.cfg.syntaxes,b.path.as_deref(),&first,self.cfg.syntax_name.as_deref(),b.magic.as_deref())
     }
     fn render(&mut self,out:&mut Stdout)->io::Result<()> {
         let (w,h)=terminal::size()?;let w=w as usize;let h=h as usize;
@@ -483,7 +536,7 @@ impl App {
             }
         }
         if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.message(format!("Position log: {e}"));}}}
-        self.color_cache=None;
+        self.color_cache=None;self.diagnostic_origin=None;
         self.buffers.remove(self.active);
         if self.buffers.is_empty(){return Ok(true)}
         self.active=self.active.min(self.buffers.len()-1);self.message("Buffer closed");Ok(false)
@@ -495,7 +548,7 @@ impl App {
         if name.is_empty(){return Ok(())}
         let p=storage::expand(&name);
         if new_buffer {
-            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
+            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
         } else {
             match storage::read(&p).and_then(|v|String::from_utf8(v).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))) {
                 Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.message(format!("Read failed: {e}"))
@@ -682,26 +735,55 @@ impl App {
         if !self.insert_text(s){return}
         if hard{editing::wrap_line(self.bmut(),fill,tab);}
     }
+    fn complete(&mut self){
+        if !self.writable(){return}
+        let mut completion=if let Some(c)=self.completion.take().filter(|c|c.buffer==self.active && c.revision==self.b().revision() && c.end==self.b().cursor){
+            Completion{index:(c.index+1)%c.choices.len(),..c}
+        }else{
+            let Some((range,choices))=editing::complete_candidates(self.b())else{self.message("No word completion");return};
+            Completion{buffer:self.active,revision:self.b().revision(),start:range.start,end:range.end,choices,index:0}
+        };
+        let choice=completion.choices[completion.index].clone();
+        self.bmut().replace(completion.start..completion.end,choice.chars().collect());
+        completion.end=self.b().cursor;completion.revision=self.b().revision();
+        self.message(format!("Completion {}/{}",completion.index+1,completion.choices.len()));
+        self.completion=Some(completion);
+    }
+    fn paste_event(&mut self,s:String){
+        self.completion=None;self.spotlight=None;
+        if !self.writable(){return}
+        if self.recording{
+            if self.macro_keys.len()>=10000 || self.macro_bytes.saturating_add(s.len())>1024*1024{self.message("Macro recording limit reached");return}
+            self.macro_bytes+=s.len();self.macro_keys.push(MacroAction::Paste(s.clone()));
+        }
+        self.insert_text(&s);
+    }
     fn key(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool>{
         if k.kind==KeyEventKind::Release{return Ok(false)}
         let mapped=self.cfg.bindings.get(&key_name(k)).cloned();
         let k=match mapped {Some(Some(name))=>binding_target(&name).unwrap_or(k),Some(None)=>{self.message("Unbound key");return Ok(false)},None=>k};
         if k.modifiers.contains(KeyModifiers::ALT) && k.code==KeyCode::Char(':'){
             self.recording=!self.recording;
-            if self.recording{self.macro_keys.clear();}
+            if self.recording{self.macro_keys.clear();self.macro_bytes=0;}
             self.message(if self.recording{"Recording macro"}else{"Macro recorded"});return Ok(false)
         }
         if k.modifiers.contains(KeyModifiers::ALT) && k.code==KeyCode::Char(';'){
             if self.recording{self.message("Finish recording first");return Ok(false)}
             if !self.writable(){return Ok(false)}
-            for key in self.macro_keys.clone(){self.dispatch(out,key)?;}
+            for action in self.macro_keys.clone(){match action{MacroAction::Key(key)=>{self.dispatch(out,key)?;},MacroAction::Paste(text)=>self.paste_event(text)}}
             self.message("Macro replayed");return Ok(false)
         }
         if self.recording {
-            let direct=!k.modifiers.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT) &&
-                matches!(k.code,KeyCode::Char(_)|KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::Enter|KeyCode::Tab|KeyCode::Backspace|KeyCode::Delete);
-            if direct && self.macro_keys.len()<10000{self.macro_keys.push(k);}
-            else {self.message("Macro recording accepts direct edit and movement keys only");return Ok(false)}
+            let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
+            let movement=!alt && matches!(k.code,KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown);
+            let typing=!ctrl&&!alt && matches!(k.code,KeyCode::Char(_)|KeyCode::Enter|KeyCode::Tab|KeyCode::Backspace|KeyCode::Delete|KeyCode::Esc);
+            let editing=match k.code{
+                KeyCode::Char(c) if ctrl&&!alt=>matches!(c.to_ascii_lowercase(),'a'|'e'|'p'|'n'|'y'|'v'|'d'|'h'|'k'|'u'|'6'|']'),
+                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'3'|'w'|'z'|'p'|'q'|']'|'u'|'e'),
+                _=>false
+            };
+            if (movement||typing||editing) && self.macro_keys.len()<10000{self.macro_keys.push(MacroAction::Key(k));}
+            else {self.message("Macro supports editing and navigation, not prompts or external commands");return Ok(false)}
         }
         self.dispatch(out,k)
     }
@@ -710,6 +792,7 @@ impl App {
         self.status.clear();self.spotlight=None;
         let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);
         let alt=k.modifiers.contains(KeyModifiers::ALT);
+        if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
             if matches!(k.code,KeyCode::Left|KeyCode::Right) {
                 let len=self.buffers.len();self.active=(self.active+if k.code==KeyCode::Left{len-1}else{1})%len;return Ok(false)
@@ -729,10 +812,12 @@ impl App {
                 's'=>{self.cfg.softwrap=!self.cfg.softwrap;self.bmut().top=0;},
                 'j'=>if self.writable(){let limit=self.cfg.fill;let tab=self.cfg.tabsize;editing::justify(self.bmut(),limit,tab);},
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
+                '<'=>self.diagnostic_move(-1),
+                '>'=>self.diagnostic_move(1),
                 'l'=>self.tool(out,"lint")?,
                 't'=>self.tool(out,"format")?,
                 '$'=>self.tool(out,"spell")?,
-                'w'=>if self.writable() && !editing::complete_word(self.bmut()){self.message("No word completion");},
+                'w'=>self.complete(),
                 'z'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
                 'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
                 'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
@@ -752,6 +837,7 @@ impl App {
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
                 'r'=>self.read_file(out,self.cfg.read_new_buffer)?,'\\'=>self.replace_all(out)?,
                 '_'=>self.goto(out)?,'k'=>self.cut_copy(true),
+                ']'=>self.complete(),
                 'u'=>if self.writable(){let s=self.clipboard.clone();self.insert_text(&s);},
                 'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},
                 'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
@@ -795,13 +881,13 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     let replace_history=if cfg.historylog{state::history(true)}else{Vec::new()};
     let last_search=search_history.first().cloned().unwrap_or_default();
     let case=cfg.case;let regex=cfg.regex;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,search_backwards:false,whole_word:false,spotlight:None,stop,suspend,recording:false,macro_keys:Vec::new(),color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,color_cache:None};
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;
             match app.next_event()? {
                 Event::Key(k)=>{if app.key(&mut out,k)?{return Ok(())}},
-                Event::Paste(s)=>if !app.recording && app.writable(){app.insert_text(&s);},
+                Event::Paste(s)=>app.paste_event(s),
                 Event::Mouse(m)=>app.mouse(m),
                 _=>{}
             }

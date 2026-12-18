@@ -13,7 +13,7 @@ import tempfile
 import termios
 import time
 
-def run_editor(binary, args, actions, env=None, exit_code=0):
+def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True):
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["TERM"] = "xterm-256color"
@@ -21,7 +21,7 @@ def run_editor(binary, args, actions, env=None, exit_code=0):
         if env:
             os.environ.update(env)
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
-        os.execv(binary, [binary, "-I", *args])
+        os.execv(binary, [binary, *(["-I"] if ignore_rc else []), *args])
     data = bytearray()
     reaped = False
 
@@ -217,6 +217,66 @@ def main():
             (b"\r", b"Match found"),
             (b"\x18", None),
         ], env=env)
+        p.write_text("typo and typo", encoding="utf-8")
+        run_editor(mano, ["-s", "echo typo", str(p)], [
+            (b"\x1b$", b"spell command: "),
+            (b"\r", b"Spell: typo -> "),
+            (b"fixed\r", b"Corrected 2 words"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "fixed and fixed"
+        lint = Path(folder) / "lint-demo.sh"
+        lint.write_text("#!/bin/sh\nprintf '%s:1:2: first\\n%s:2:1: second\\n' \"$1\" \"$1\"\n", encoding="utf-8")
+        lint.chmod(0o755)
+        p.write_text("first\nsecond", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1bl", b"lint command: "),
+            (str(lint).encode()+b"\r", b"Diagnostic 1/2: first"),
+            (b"\x1b>", b"Diagnostic 2/2: second"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "first\n!second"
+        rc=Path(folder)/"custom.rc"
+        rc.write_text('syntax demo "\\.demo$"\nformatter sed -i s/lower/UPPER/\n',encoding="utf-8")
+        demo=Path(folder)/"sample.demo";demo.write_text("lower",encoding="utf-8")
+        run_editor(mano, ["-f", str(rc), str(demo)], [
+            (b"\x1bt", b"format command: "),
+            (b"\r", b"Apply formatter output?"),
+            (b"y\r", b"Formatter applied"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], ignore_rc=False)
+        assert demo.read_text(encoding="utf-8") == "UPPER"
+        html=Path(folder)/"magic_probe";html.write_text("<!DOCTYPE html>\n<html><body>Hello</body></html>\n",encoding="utf-8")
+        run_editor(mano, ["-!", str(html)], [
+            (b"\x1b3", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert html.read_text(encoding="utf-8").startswith("<!-- <!DOCTYPE html> -->\n")
+        p.write_text("alpha alpine al", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"\x1bw", b"Completion 1/2"),
+            (b"\x1bw", b"Completion 2/2"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "alpha alpine alpine"
+        p.write_text("", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1b:", b"Recording macro"),
+            (b"x", b"Modified"),
+            (b"\x1b[200~yz\x1b[201~", b"Modified"),
+            (b"\x1b:", b"Macro recorded"),
+            (b"\x1b;", b"Macro replayed"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "xyzxyz"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

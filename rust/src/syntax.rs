@@ -117,11 +117,12 @@ pub fn style(s:&str)->Option<Paint>{
     if parts.next().is_some(){return None}
     Some(paint)
 }
-pub fn choose<'a>(syntaxes: &'a [Syntax], path: Option<&Path>, first: &str, name: Option<&str>) -> Option<&'a Syntax> {
+pub fn choose<'a>(syntaxes: &'a [Syntax], path: Option<&Path>, first: &str, name: Option<&str>,magic:Option<&str>) -> Option<&'a Syntax> {
     if let Some(name) = name { return syntaxes.iter().rev().find(|s| s.name == name); }
     let path = path.map(|p| p.to_string_lossy()).unwrap_or_default();
     syntaxes.iter().rev().find(|s| s.files.iter().any(|r| r.is_match(&path)))
         .or_else(||syntaxes.iter().rev().find(|s|s.headers.iter().any(|r|r.is_match(first))))
+        .or_else(||magic.and_then(|m|syntaxes.iter().rev().find(|s|s.magic.iter().any(|r|r.is_match(m)))))
         .or_else(|| syntaxes.iter().rev().find(|s| s.name == "default"))
 }
 pub fn builtins() -> Vec<Syntax> {

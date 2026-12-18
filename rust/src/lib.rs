@@ -24,6 +24,7 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -r, --fill N         Wrap and justify at N columns (1-4096)\n\
   -m, --mouse          Enable mouse input\n\
   -Y, --syntax NAME    Select syntax highlighting (none disables)\n\
+  -!, --magic          Try file-type detection for unmatched syntax\n\
   -G, --locking        Use advisory Mano sidecar locks\n\
   -P, --positionlog    Save and restore cursor positions\n\
   -H, --historylog     Save and restore last search\n\
@@ -108,6 +109,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-S"|"--softwrap"=>cfg.softwrap=true,
                 "-b"|"--breaklonglines"=>cfg.hardwrap=true,
                 "-m"|"--mouse"=>cfg.mouse=true,
+                "-!"|"--magic"=>cfg.magic=true,
                 "-G"|"--locking"=>cfg.locking=true,
                 "-P"|"--positionlog"=>cfg.positionlog=true,
                 "-H"|"--historylog"=>cfg.historylog=true,
@@ -141,7 +143,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         i+=1;
     }
     if next_pos.is_some() {return Err("Position requires a filename".into())}
-    if restricted {cfg.backup=false;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;}
+    if restricted {cfg.backup=false;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;cfg.magic=false;}
     if !cfg.warnings.is_empty() {for warning in cfg.warnings.iter().take(20) {eprintln!("mano: {warning}");}}
     if let Some(name)=&cfg.syntax_name {if name!="none" && !cfg.syntaxes.iter().any(|s|&s.name==name){return Err(format!("Unknown syntax: {name}").into())}}
     let mut buffers=Vec::new();
@@ -156,6 +158,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
             let mut b=buffer::Buffer::default();b.insert(&s);b
         } else {storage::open_with_conversion(&input.path,!cfg.no_convert)?};
         if cfg.unix_output {b.crlf=false;b.cr=false;}
+        if cfg.magic {detect_magic(&mut b);}
         if cfg.locking && !cfg.view {if let Some(path)=&b.path {b.lock=Some(storage::lock(path)?);}}
         let pos=input.pos.or_else(||if cfg.positionlog {b.path.as_deref().and_then(state::position)}else{None});
         if let Some((row,col))=pos {b.goto(row,col);}
@@ -168,6 +171,13 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
     if !io::stdout().is_terminal() {return Err("An interactive terminal is required".into())}
     ui::run(buffers,cfg,restricted)?;
     Ok(())
+}
+pub(crate) fn detect_magic(b:&mut buffer::Buffer){
+    if let Some(bytes)=b.disk.as_deref(){
+        if let Ok(r)=external::run_bytes("file -b",bytes,b.path.as_deref(),true){
+            if r.success{b.magic=Some(r.stdout.trim().to_owned());}
+        }
+    }
 }
 pub fn entry(restricted:bool)->ExitCode {
     match run(restricted) {Ok(())=>ExitCode::SUCCESS,Err(e)=>{eprintln!("mano: {e}");ExitCode::FAILURE}}

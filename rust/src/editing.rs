@@ -75,39 +75,61 @@ pub fn justify(b: &mut Buffer, limit: usize, tab: usize) {
 
 pub fn toggle_comment(b: &mut Buffer, marker: &str) {
     if marker.is_empty() { return; }
+    let (prefix,suffix)=marker.split_once('|').unwrap_or((marker,""));
+    if prefix.is_empty() && suffix.is_empty(){return}
     let r = b.selection().unwrap_or(b.cursor..b.cursor);
     let start = b.line_start(r.start);
     let last = if r.end > r.start && b.text.get(r.end-1) == Some(&'\n') { r.end-1 } else { r.end };
     let end = b.line_end(last);
     let text: String = b.text[start..end].iter().collect();
-    let remove = text.lines().filter(|s| !s.trim().is_empty()).all(|s| s.trim_start().starts_with(marker));
+    let remove = text.lines().filter(|s| !s.trim().is_empty()).all(|s|{
+        let rest=s.trim_start_matches([' ','\t']);
+        rest.starts_with(prefix) && rest.ends_with(suffix) && rest.len()>=prefix.len()+suffix.len()
+    });
+    let separator=if prefix.ends_with(char::is_whitespace)||prefix.is_empty(){""}else{" "};
+    let tail_separator=if suffix.starts_with(char::is_whitespace)||suffix.is_empty(){""}else{" "};
     let result = text.split('\n').map(|line| {
         let rest = line.trim_start_matches([' ', '\t']);
         if rest.is_empty() { return line.to_owned(); }
         let indent = &line[..line.len()-rest.len()];
         if remove {
-            let tail = rest.strip_prefix(marker).unwrap_or(rest);
-            format!("{indent}{}", tail.strip_prefix(' ').unwrap_or(tail))
-        } else { format!("{indent}{marker} {rest}") }
+            let inner=&rest[prefix.len()..rest.len()-suffix.len()];
+            let inner=inner.strip_prefix(separator).unwrap_or(inner);
+            let inner=inner.strip_suffix(tail_separator).unwrap_or(inner);
+            format!("{indent}{inner}")
+        } else { format!("{indent}{prefix}{separator}{rest}{tail_separator}{suffix}") }
     }).collect::<Vec<_>>().join("\n");
     b.replace(start..end, result.chars().collect());
 }
 
-pub fn complete_word(b: &mut Buffer) -> bool {
+pub fn complete_candidates(b:&Buffer)->Option<(Range<usize>,Vec<String>)>{
     fn word(c: char) -> bool { c.is_alphanumeric() || c == '_' }
-    let end = b.cursor;
-    let mut start = end;
-    while start > 0 && word(b.text[start-1]) { start -= 1; }
-    let prefix: String = b.text[start..end].iter().collect();
-    if prefix.is_empty() { return false; }
-    let text = b.string();
-    let candidate = text.split(|c:char| !word(c)).find(|s| s.starts_with(&prefix) && s.len() > prefix.len());
-    if let Some(s) = candidate { b.insert(&s[prefix.len()..]); true } else { false }
+    let end=b.cursor;let mut start=end;
+    while start>0 && word(b.text[start-1]){start-=1}
+    let prefix:String=b.text[start..end].iter().collect();
+    if prefix.is_empty(){return None}
+    let text=b.string();let mut seen=std::collections::HashSet::new();
+    let choices=text.split(|c:char|!word(c)).filter(|s|s.starts_with(&prefix)&&s.len()>prefix.len())
+        .filter(|s|seen.insert(*s)).take(100).map(str::to_owned).collect::<Vec<_>>();
+    if choices.is_empty(){None}else{Some((start..end,choices))}
+}
+#[cfg(test)]
+pub fn complete_word(b:&mut Buffer)->bool{
+    if let Some((r,choices))=complete_candidates(b){b.replace(r,choices[0].chars().collect());true}else{false}
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn paired_comments_preserve_indentation(){
+        let mut b=Buffer::from_text("  <p>test</p>");
+        toggle_comment(&mut b,"<!--|-->");assert_eq!(b.string(),"  <!-- <p>test</p> -->");
+        toggle_comment(&mut b,"<!--|-->");assert_eq!(b.string(),"  <p>test</p>");
+    }
+    #[test] fn distinct_completion_choices(){
+        let mut b=Buffer::from_text("alpha alpine alpha al");b.move_to(b.text.len());
+        let (_,choices)=complete_candidates(&b).unwrap();assert_eq!(choices,vec!["alpha","alpine"]);
+    }
     #[test] fn comment_selection_roundtrip() {
         let mut b = Buffer::from_text("  one\n  two\nthree");
         b.mark = Some(0); b.move_to(12);
