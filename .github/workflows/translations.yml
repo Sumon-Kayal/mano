@@ -1,0 +1,50 @@
+name: Translation validation
+
+on:
+  pull_request:
+    paths:
+      - 'po/**'
+      - 'src/**'
+      - '.github/workflows/translations.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'po/**'
+      - 'src/**'
+      - '.github/workflows/translations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gettext:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
+      - name: Validate catalogues and source message IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C.UTF-8
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          awk '{sub(/#.*/, ""); for (i=1; i<=NF; i++) print $i}' po/LINGUAS | sort -u > "$temp/linguas"
+          find po -maxdepth 1 -name '*.po' -printf '%f\n' | sed 's/\.po$//' | sort -u > "$temp/catalogues"
+          diff -u "$temp/linguas" "$temp/catalogues"
+          grep '^src/' po/POTFILES.in > "$temp/sources"
+          xgettext --language=C --from-code=UTF-8 --keyword --keyword=_ --keyword=N_ --keyword=P_:1,2 \
+            --force-po --files-from="$temp/sources" --output="$temp/source.pot"
+          # Project source strings must exist in the checked-in template.
+          # The extra Gnulib messages in mano.pot are retained separately.
+          msgcmp --use-fuzzy --use-untranslated po/mano.pot "$temp/source.pot"
+          while IFS= read -r locale; do
+            echo "::group::$locale"
+            msgfmt --check --check-format --statistics -o /dev/null "po/$locale.po"
+            msgcmp --use-fuzzy --use-untranslated "po/$locale.po" po/mano.pot
+            echo "::endgroup::"
+          done < "$temp/linguas"

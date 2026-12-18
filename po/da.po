@@ -283,7 +283,7 @@ msgstr "Ny fil"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Filen “%s” ikke fundet"
 
 #: src/files.c:859
@@ -502,7 +502,7 @@ msgstr "Gem filen under ET ANDET NAVN? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Filen “%s” findes; OVERSKRIV? "
 
 #: src/files.c:2231
@@ -1499,7 +1499,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hjælpetekst for indsæt fil\n\n Indtast navnet på en fil, der skal indsættes i den nuværende filbuffer på den aktuelle markørposition.\n\n Hvis du har kompileret mano med understøttelse for flere filbuffere, og aktiveret flere filbuffere med kommandolinjeflag -F eller --multibuffer, eller Meta-F-skifteren, eller brugt en manorc-fil, vil indsætning af en fil få den til at blive indlæst i en separat buffer (brug M-, og M-. til at skifte mellem filbuffere).  "
 
 #: src/help.c:94
@@ -1726,8 +1727,8 @@ msgid "enable/disable"
 msgstr "aktivér/deaktivér"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2433,7 +2434,7 @@ msgstr "Tastetrykket %s kan ikke ændre funktion"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Kommandoen “%s” ikke forstået"
 
 #: src/rcfile.c:978
@@ -2508,7 +2509,7 @@ msgstr "Kunne ikke finde syntaks “%s” at udvide"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Kommandoen “%s” tillades ikke i inkluderet fil"
 
 #: src/rcfile.c:1532
@@ -2522,17 +2523,17 @@ msgstr "Ukendt tilvalg: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Kan ikke fjerne tilvalget “%s”"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Tilvalget “%s” kræver et argument"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Argument er ikke en gyldig multibytestreng"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Argument er ikke en gyldig multibytestreng"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2829,8 +2830,8 @@ msgid "Zero messages from '%s'"
 msgstr "Nul beskeder fra “%s”"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr "Denne besked er for uåbnet fil %s, åbn den i en ny buffer?"
 
 #: src/text.c:2869
@@ -3124,3 +3125,8 @@ msgstr "Uparret ) eller \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Intet tidligere regulært udtryk"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

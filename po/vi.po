@@ -271,7 +271,7 @@ msgstr "Tập tin mới"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Không tìm thấy tập tin “%s”"
 
 #: src/files.c:859
@@ -489,7 +489,7 @@ msgstr "Ghi tập tin bằng TÊN MỚI? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Tập tin \"%s\" đã có sẵn, GHI ĐÈ LÊN? "
 
 #: src/files.c:2231
@@ -1466,7 +1466,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Văn bản của Trợ giúp cho Chèn tập tin\n\n Hãy gõ tên của tập tin bạn muốn chèn vào bộ đệm hiện tại tại vị trí con trỏ.\n\n Nếu bạn đã biên dịch mano với sự hỗ trợ đa bộ đệm, và bật sự hỗ trợ này bằng các cờ (flag) dòng lệnh -F hay --multibuffer, bằng tổ hợp phím bật tắt Meta-F, hay bằng tập tin manorc, thì việc chèn một tập tin đồng nghĩa với việc nạp tập tin đó vào một bộ đệm riêng (sử dụng M-, và M-. để chuyển giữa các bộ đệm này).  "
 
 #: src/help.c:94
@@ -1686,8 +1687,8 @@ msgid "enable/disable"
 msgstr "bật/tắt"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2391,7 +2392,7 @@ msgstr "Tiếc là không cho phép dùng tổ hợp phím “%s”"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Không hiểu câu lệnh “%s”"
 
 #: src/rcfile.c:978
@@ -2467,7 +2468,7 @@ msgstr "Không thể tìm thấy cú pháp “%s” để khai triển"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Lệnh “%s” không được phép trong tập tin đã bao gồm"
 
 #: src/rcfile.c:1532
@@ -2481,17 +2482,17 @@ msgstr "Không hiểu tùy chọn: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Không thể bỏ đặt tùy chọn “%s”"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Tùy chọn “%s” cần một tham số"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Tham số không phải là một chuỗi đa byte hợp lệ"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Tham số không phải là một chuỗi đa byte hợp lệ"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2786,8 +2787,8 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Lời nhắn này là dành cho tập tin %s chưa được mở, mở nó trong bộ đệm mới?"
 
@@ -3075,3 +3076,8 @@ msgstr "Có ký tự “)” hoặc “\\)” lẻ đôi"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Không có biểu thức chính quy đi trước"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

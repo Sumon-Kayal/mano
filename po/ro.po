@@ -282,7 +282,7 @@ msgstr "Fișier nou"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Fișierul „%s” nu a fost găsit"
 
 #: src/files.c:859
@@ -506,7 +506,7 @@ msgstr "Se salvează fișierul cu un NUME DIFERIT? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Fișierul „%s” există; SE SUPRASCRIE? "
 
 #: src/files.c:2231
@@ -1506,7 +1506,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Text de ajutor pentru comanda de inserare fișier\n\n Tastați numele unui fișier de inserat în spațiul fișierului curent. Va fi inserat acolo unde se află poziția cursorului.\n\n Dacă ați compilat mano cu capacitatea de a gestiona simultan mai multe spații de fișiere și ați activat această opțiune cu opțiunea din linie de comandă -F sau --multibuffer, comutatorul Meta-F, sau prin fișierul manorc, inserarea unui fișier va face ca acesta să fie încărcat într-un spațiu separat (folosiți M-, și M-. pentru a comuta între spațiile de fișiere). "
 
 #: src/help.c:94
@@ -1740,8 +1741,8 @@ msgid "enable/disable"
 msgstr "activare/dezactivare"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2448,7 +2449,7 @@ msgstr "Tasta „%s” nu poate fi reasociată"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Comanda „%s” nu a fost înțeleasă"
 
 #: src/rcfile.c:978
@@ -2524,7 +2525,7 @@ msgstr "Nu s-a putut găsi sintaxa „%s” pentru extindere"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Comanda „%s” nu este permisă într-un fișier inclus"
 
 #: src/rcfile.c:1532
@@ -2538,17 +2539,17 @@ msgstr "Opțiune necunoscută: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Imposibil de dezactivat opțiunea „%s”"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Opțiunea „%s” necesită un argument"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Argumentul nu este un șir multioctet valid"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Argumentul nu este un șir multioctet valid"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2845,8 +2846,8 @@ msgid "Zero messages from '%s'"
 msgstr "Niciun mesaj de la „%s”"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Acest mesaj este pentru fișierul nedeschis %s, se deschide într-un spațiu "
 "nou?"
@@ -3146,3 +3147,8 @@ msgstr ") sau \\) fără pereche"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Nu există o expresie regulată precedentă"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

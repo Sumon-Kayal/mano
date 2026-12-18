@@ -274,7 +274,7 @@ msgstr "Neue Datei"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Datei „%s“ nicht gefunden"
 
 #: src/files.c:859
@@ -496,7 +496,7 @@ msgstr "Datei unter einem ANDEREN NAMEN speichern? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Datei „%s“ existiert, ÜBERSCHREIBEN? "
 
 #: src/files.c:2231
@@ -1479,7 +1479,8 @@ msgid ""
 msgstr "Hilfetext für „Zu Zeile“\n\n Geben Sie die Nummer der gewünschten Zeile ein und drücken Sie die Eingabetaste. Gibt es weniger Zeilen im Text, so springt Mano zur letzten Zeile der Datei.\n\n Die folgenden Funktionstasten sind im Zu-Zeile-Modus verfügbar:\n\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hilfetext für „Datei einfügen“\n\n Geben Sie den Namen einer Datei ein, die an der momentanen Cursorposition in den momentanen Dateipuffer eingefügt werden soll.\n\n Wenn Sie Mano mit Unterstützung für mehrere Dateipuffer kompiliert haben und diese Funktion mit den Befehlszeilenoptionen -F oder --multibuffer, mit der Tastenkombination Meta-F oder mittels einer manorc-Datei eingeschaltet haben, so wird die Einfügeoperation die Datei in einen separaten Puffer laden. (Benutzen Sie M-, und M-., um zwischen den Dateipuffern umzuschalten.) "
 
 #: src/help.c:94
@@ -1707,8 +1708,9 @@ msgid "enable/disable"
 msgstr "aktivieren/deaktivieren"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Strg+W    M-W = Alt+W"
+#, fuzzy
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Strg+W    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2417,7 +2419,7 @@ msgstr "Taste %s kann nicht neu zugewiesen werden"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Befehl „%s“ nicht verstanden"
 
 #: src/rcfile.c:978
@@ -2492,7 +2494,7 @@ msgstr "Zu erweiternde Syntax „%s“ konnte nicht gefunden werden"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Befehl „%s“ nicht in eingebundener Datei erlaubt"
 
 #: src/rcfile.c:1532
@@ -2506,17 +2508,17 @@ msgstr "Unbekannte Option: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Option „%s“ kann nicht zurückgesetzt werden"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Option „%s“ erfordert ein Argument"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Argument ist keine gültige Multibyte-Zeichenkette"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Argument ist keine gültige Multibyte-Zeichenkette"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2812,8 +2814,8 @@ msgid "Zero messages from '%s'"
 msgstr "Keine Meldungen von „%s“"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Diese Meldung ist für nicht geöffnete Datei %s, in neuem Puffer öffnen?"
 
@@ -3107,3 +3109,8 @@ msgstr "Kein Gegenstück für ) oder \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Kein vorangehender regulärer Ausdruck"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

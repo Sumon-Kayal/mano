@@ -269,7 +269,7 @@ msgstr "新しいファイル"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "ファイル \"%s\" が見つかりません"
 
 #: src/files.c:859
@@ -489,7 +489,7 @@ msgstr "ファイルを違う名前で保存しますか？ "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "ファイル \"%s\" が既に存在します、上書きしてよいですか？ "
 
 #: src/files.c:2231
@@ -1463,7 +1463,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "ファイルからの読み込みのヘルプ\n\n 読み込むファイル名を入力してください。ファイルは現在のバッファのカーソル位置へ読み込まれます。\n\n もしmanoがマルチプルバッファのサポートを有効にしてコンパイルされており、-Fまたは--multibufferオプションをつけて実行されているならば、ファイルは別のバッファに読み込まれます(M-,とM-.キーでバッファを切り替えることができます)。  "
 
 #: src/help.c:94
@@ -1684,8 +1685,8 @@ msgid "enable/disable"
 msgstr "有効/無効"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2391,7 +2392,7 @@ msgstr "キーストローク \"%s\" は再定義できません"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "コマンド \"%s\" を解釈できません"
 
 #: src/rcfile.c:978
@@ -2467,7 +2468,7 @@ msgstr "展開するべき構文 \"%s\" が見つかりません"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "コマンド \"%s\" はインクルードファイル内では許可されていません"
 
 #: src/rcfile.c:1532
@@ -2481,17 +2482,17 @@ msgstr "未知のオプション: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "オプション \"%s\" を解除できません"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "オプション \"%s\" には引数が必要です"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "引数が有効なマルチバイト文字ではありません"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "引数が有効なマルチバイト文字ではありません"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2786,8 +2787,8 @@ msgid "Zero messages from '%s'"
 msgstr "'%s' からのメッセージはありません"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "このメッセージは開いていないファイル \"%s\" についてのものです、新しいバッ"
 "ファで開きますか?"
@@ -3076,3 +3077,8 @@ msgstr ") または \\) が余っています"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "以前に使用した正規表現はありません"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

@@ -277,7 +277,7 @@ msgstr "Новий файл"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Файла «%s» не знайдено"
 
 #: src/files.c:859
@@ -498,7 +498,7 @@ msgstr "Зберегти файл з ІНШОЮ НАЗВОЮ? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Файл «%s» вже існує, ПЕРЕЗАПИСАТИ? "
 
 #: src/files.c:2231
@@ -1480,7 +1480,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Довідка зі вставляння файлів\n\n Введіть назву файла, який потрібно вставити до поточного буфера у місці розташування курсора.\n\n Якщо mano було зібрано з підтримкою кількох буферів файлів і цю можливість активовано (за допомогою прапорців командного рядка -F або --multibuffer, перемикача Meta-F чи файлу manorc), то під час вставлення файл завантажуватиметься в окремий буфер (для перемикання між буферами скористайтеся комбінаціями клавіш M-, та M-.)."
 
 #: src/help.c:94
@@ -1712,8 +1713,8 @@ msgid "enable/disable"
 msgstr "дозволити/заборонити"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2419,7 +2420,7 @@ msgstr "Призначення %s змінювати не можна"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Невідома команда «%s»"
 
 #: src/rcfile.c:978
@@ -2497,7 +2498,7 @@ msgstr "Не вдалося знайти синтаксичну конструк
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Команда «%s» не дозволена у включеному файлі"
 
 #: src/rcfile.c:1532
@@ -2511,17 +2512,17 @@ msgstr "Невідомий параметр: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Неможливо скасувати визначення параметра «%s»"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Опція «%s» вимагає аргумент"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Аргумент не є коректним багатобайтовим рядком"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Аргумент не є коректним багатобайтовим рядком"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2818,8 +2819,8 @@ msgid "Zero messages from '%s'"
 msgstr "Немає повідомлень від «%s»"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Це повідомлення пов'язано із невідкритим файлом %s. Відкрити його у новому "
 "буфері?"
@@ -3120,3 +3121,8 @@ msgstr "Неврівноважена послідовність ) або \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Немає попереднього формального виразу"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

@@ -270,7 +270,7 @@ msgstr "新檔案"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "未找到檔案「%s」"
 
 #: src/files.c:859
@@ -488,7 +488,7 @@ msgstr "以不同名稱存檔？ "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "檔案「%s」已存在；是否覆寫？ "
 
 #: src/files.c:2231
@@ -1458,7 +1458,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "插入檔案輔助說明\n\n 先輸入檔案名稱，該檔案中的內容將會插入在目前緩衝區的游標所在之處。\n\n 如果您所編譯的 mano 支援多重檔案緩衝區， 並使用 -F、--multibuffer 指令列旗標、Meta-F 開關或者 manorc 檔案來啟用此功能的話， 所插入的檔案將會被載入到獨立的緩衝區中（可利用 M-, 和 M-. 在檔案緩衝區間切換）。 "
 
 #: src/help.c:94
@@ -1669,8 +1670,8 @@ msgid "enable/disable"
 msgstr "啟用/停用"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2371,7 +2372,7 @@ msgstr "不能重新綁定按鍵「%s」"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "無法辨識「%s」指令"
 
 #: src/rcfile.c:978
@@ -2446,7 +2447,7 @@ msgstr "找不到要擴充的語法「%s」"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "指令「%s」在包含的檔案中不允許"
 
 #: src/rcfile.c:1532
@@ -2460,17 +2461,17 @@ msgstr "未知選項：%s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "無法取消設定選項「%s」"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "選項「%s」需要引數"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "引數不是有效的多位元組字串"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "引數不是有效的多位元組字串"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2765,8 +2766,8 @@ msgid "Zero messages from '%s'"
 msgstr "沒有來自「%s」的訊息"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr "這個訊息關於未開啟的檔案 %s，是否在新緩衝區開啟此檔？"
 
 #: src/text.c:2869
@@ -3054,3 +3055,8 @@ msgstr "不成對的 ) 或 \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "沒有前一個正規表示式"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

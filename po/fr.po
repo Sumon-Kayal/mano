@@ -276,7 +276,7 @@ msgstr "Nouveau fichier"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Fichier « %s » non trouvé"
 
 #: src/files.c:859
@@ -496,7 +496,7 @@ msgstr "Écrire le fichier sous un NOM MODIFIÉ ? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Le fichier « %s » existe, VOULEZ-VOUS L'ÉCRASER ? "
 
 #: src/files.c:2231
@@ -1473,7 +1473,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Aide de l'insertion de fichier\n\n Indiquez le nom du fichier que vous désirez insérer dans l'espace courant. Il sera copié là où se trouve le curseur.\n\n Si vous avez compilé mano avec la capacité de traiter simultanément plusieurs espaces et que cette option a été activée soit via l'une des options de démarrage -F ou --multibuffer, soit via le commutateur Méta-F, soit via le fichier manorc, l'insertion d'un fichier entraînera son chargement dans un espace séparé (utilisez M-, et M-. pour passer d'un espace à l'autre). "
 
 #: src/help.c:94
@@ -1715,8 +1716,8 @@ msgid "enable/disable"
 msgstr "(commutateur)"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2423,7 +2424,7 @@ msgstr "Le raccourci « %s » ne peut être réattribué"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Impossible de comprendre la commande « %s »"
 
 #: src/rcfile.c:978
@@ -2500,7 +2501,7 @@ msgstr "Impossible de trouver la syntaxe « %s » à étendre"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "La commande « %s » est interdite dans un fichier inclus"
 
 #: src/rcfile.c:1532
@@ -2514,17 +2515,17 @@ msgstr "Option inconnue : %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Impossible de désactiver l'option « %s »"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "L'option « %s » nécessite un argument"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "L'argument n'est pas une chaîne multioctet valable"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "L'argument n'est pas une chaîne multioctet valable"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2821,8 +2822,8 @@ msgid "Zero messages from '%s'"
 msgstr "Pas de message de « %s »"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Ce message concerne le fichier non ouvert %s. L'ouvrir dans un nouvel "
 "espace ?"
@@ -3119,3 +3120,8 @@ msgstr ") ou \\) non apparié"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Pas d'expression rationnelle précédente"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

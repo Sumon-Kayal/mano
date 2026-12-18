@@ -272,7 +272,7 @@ msgstr "Novo ficheiro"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Ficheiro \"%s\" não encontrado"
 
 #: src/files.c:859
@@ -491,7 +491,7 @@ msgstr "Gravar com um NOME DIFERENTE? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "\"%s\" já existe; SOBRESCREVER? "
 
 #: src/files.c:2231
@@ -1465,7 +1465,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Ajuda do comando Inserir ficheiro\n\n Digite o nome de um ficheiro a inserir no buffer de ficheiro actual na posição do cursor.\n\n Se compilou o mano com suporte a múltiplos buffers de ficheiro e activou a bandeira -F ou --multibuffer, com a tecla de alternância Meta-F ou com um ficheiro manorc, a inserção de um ficheiro irá ocorrer num buffer separado (utilize M-, e M-. para alternar entre os buffers de ficheiro).  "
 
 #: src/help.c:94
@@ -1689,8 +1690,8 @@ msgid "enable/disable"
 msgstr "activar/desactivar"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2394,7 +2395,7 @@ msgstr "Impossível re-vincular a sequência %s"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Comando \"%s\" não compreendido"
 
 #: src/rcfile.c:978
@@ -2469,7 +2470,7 @@ msgstr "Impossível localizar a sintaxe \"%s\" para estender"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Comando \"%s\" não permitido no ficheiro incluído"
 
 #: src/rcfile.c:1532
@@ -2483,17 +2484,17 @@ msgstr "Opção desconhecida: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Impossível desactivar a opção \"%s\""
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Opção \"%s\" requer um argumento"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "O argumento não é uma cadeia multibyte válida"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "O argumento não é uma cadeia multibyte válida"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2790,8 +2791,8 @@ msgid "Zero messages from '%s'"
 msgstr "Sem mensagens de \"%s\""
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Esta mensagem é para o ficheiro não-aberto %s, abri-lo num novo buffer?"
 
@@ -3085,3 +3086,8 @@ msgstr ") ou \\) sem par"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Sem expressão regular prévia"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

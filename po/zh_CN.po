@@ -270,7 +270,7 @@ msgstr "新文件"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "文件“%s”未找到"
 
 #: src/files.c:859
@@ -488,7 +488,7 @@ msgstr "以不同的名称保存文件？ "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "文件“%s”已存在；要覆盖吗？ "
 
 #: src/files.c:2231
@@ -1459,7 +1459,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "插入文件辅助说明\n\n 先把文件的名称键入，它将会插入在当前缓冲区的游标所在之处。\n\n 如果您所编译的 mano 支持多重文件缓冲区，并且将此功能以命令列旗标-F 或--multibuffer、Meta-F 开关，或者 manorc 文件来启动的话，所插入的文件 将会被载入另外的缓冲区中 (利用 M-, 和 M-. 在文件缓冲区间切换)。 "
 
 #: src/help.c:94
@@ -1672,8 +1673,8 @@ msgid "enable/disable"
 msgstr "启用/关闭"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2374,7 +2375,7 @@ msgstr "按键 %s 无法重新绑定"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "无法识别“%s”命令"
 
 #: src/rcfile.c:978
@@ -2449,7 +2450,7 @@ msgstr "无法找到要扩展的语法“%s”"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "命令“%s”被禁止在包含文件中使用"
 
 #: src/rcfile.c:1532
@@ -2463,17 +2464,17 @@ msgstr "未知选项：%s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "无法解除选项设定“%s”"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "选项%s 需要参数"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "参数并非有效的多字节字符串"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "参数并非有效的多字节字符串"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2768,8 +2769,8 @@ msgid "Zero messages from '%s'"
 msgstr "没有来自 \"%s\" 的消息"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr "该信息对应于未打开的文件 %s，在新缓冲区打开它吗？"
 
 #: src/text.c:2869
@@ -3056,3 +3057,8 @@ msgstr "未匹配的 ) 或 \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "缺少之前的正则表达式"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

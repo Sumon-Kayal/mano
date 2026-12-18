@@ -267,7 +267,7 @@ msgstr "Fail Baru"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Fail \"%s\" tidak dijumpai"
 
 #: src/files.c:859
@@ -485,7 +485,7 @@ msgstr ""
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr ""
 
 #: src/files.c:2231
@@ -1457,7 +1457,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Teks Bantuan Sisipan Fail\n\n Taip nama fail yang hendak disisipkan ke dalam buffer fail semasa di kedudukan kursor semasa.\n\n Jika anda telah menghimpun mano dengan sokongan buffer fail berganda, dan menghidupkan buffer berganda dengan penanda baris arahan -F atau --multibuffer, Meta-F toggle, atau fail manorc, menyisipkan fail akan menyebabkannya dimuatkan ke dalam buffer berlainan (guna M-, dan M-. untuk menukar diantara buffer fail).  "
 
 #: src/help.c:94
@@ -1668,7 +1669,8 @@ msgid "enable/disable"
 msgstr "enable/disable"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
+#, fuzzy
+msgid "^F = Ctrl+F    M-F = Alt+F"
 msgstr ""
 
 #: src/history.c:238
@@ -2367,7 +2369,7 @@ msgstr "Kekunci %s tidak boleh di ikat semula"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Arahan \"%s\" tidak difahami"
 
 #: src/rcfile.c:978
@@ -2443,7 +2445,7 @@ msgstr "Tidak dapat mencari sintaks \"%s\" untuk dilanjutkan"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Arahan \"%s\" tidak dibenarkan dalam fail diselitkan"
 
 #: src/rcfile.c:1532
@@ -2457,17 +2459,17 @@ msgstr "Pilihan tidak diketahui: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Tidak dapat nyahtetap pilihan \"%s\""
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Pilihan \"%s\" memerlukan hujah"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Hujah bukan rentetan pelbagai byte yang sah"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Hujah bukan rentetan pelbagai byte yang sah"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2762,8 +2764,8 @@ msgid "Zero messages from '%s'"
 msgstr "Tiada mesej dari '%s'"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Mesej ini adalah untuk fail belum dibuka %s, bukanya didalam penimbal baru?"
 
@@ -3052,3 +3054,8 @@ msgstr ") atau \\) tidak sepadan"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Tiada regular expression terdahulu"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

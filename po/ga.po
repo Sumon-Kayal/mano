@@ -284,7 +284,7 @@ msgstr "Comhad Nua"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Comhad \"%s\" gan aimsiú"
 
 #: src/files.c:859
@@ -506,7 +506,7 @@ msgstr "Sábháil an comhad le hAINM DIFRIÚIL? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Tá comhad \"%s\" ann; FORSCRÍOBH? "
 
 #: src/files.c:2231
@@ -1483,7 +1483,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Cabhair: Ionsáigh Comhad\n\n Cuir isteach ainm an chomhaid is mian leat ionsá isteach sa mhaolán reatha ag an áit ina bhfuil an cúrsóir faoi láthair.\n\n Má thiomsaigh tú mano le tacaíocht do mhaoláin iomadúla, agus má chumasaíonn tú an mód ilmhaoláin leis an rogha -F nó --multibuffer ar líne na n-orduithe, leis an scorán Meta-F, nó le comhad manorc, luchtófar an comhad ionsáite  i maolán ar leith (úsáid M-, agus M-. chun bogadh idir maoláin oscailte).  "
 
 #: src/help.c:94
@@ -1689,7 +1690,8 @@ msgid "enable/disable"
 msgstr "(cumasú/díchumasú)"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
+#, fuzzy
+msgid "^F = Ctrl+F    M-F = Alt+F"
 msgstr ""
 
 #: src/history.c:238
@@ -2394,7 +2396,7 @@ msgstr ""
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Níor tuigeadh ordú \"%s\""
 
 #: src/rcfile.c:978
@@ -2470,7 +2472,7 @@ msgstr "Níor aimsíodh comhréir \"%s\" lena leathnú"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Ní cheadaítear ordú \"%s\" i gcomhad iniata"
 
 #: src/rcfile.c:1532
@@ -2484,17 +2486,17 @@ msgstr ""
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Ní féidir rogha \"%s\" a dhíchumasú"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Caithfidh tú argóint a thabhairt le rogha \"%s\""
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Níl an argóint ina teaghrán bailí ilbheart"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Níl an argóint ina teaghrán bailí ilbheart"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2793,8 +2795,8 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Baineann an teachtaireacht seo le comhad %s gan oscailte; oscail i maolán "
 "nua é?"
@@ -3102,4 +3104,9 @@ msgstr ""
 
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
+msgstr ""
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
 msgstr ""

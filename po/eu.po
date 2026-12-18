@@ -272,7 +272,7 @@ msgstr "Fitxategi berria"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr ""
 
 #: src/files.c:859
@@ -491,7 +491,7 @@ msgstr ""
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr ""
 
 #: src/files.c:2231
@@ -1457,7 +1457,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Txertatu fitxategia laguntza testua\n\n Idatzi buffer-ean uneko kurtsorearen posizioan txertatu nahi duzun fitxategiaren izena.\n\n Mano buffer anintz erabiltzeko euskarriarekin konpialtu baduzu, eta buffer anitzak aktibatuak badituzu -F edo --multibuffer komando-banderak erabiliz, Meta-F, edo manorc fitxategi baten bidez, fitxategi berri bat txertatzeak beste buffer batean kargatzen du (erabili M-, edo M-. buffer-ez aldatzeko).  "
 
 #: src/help.c:94
@@ -1641,7 +1642,8 @@ msgid "enable/disable"
 msgstr "gaitu/ezgaitu"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
+#, fuzzy
+msgid "^F = Ctrl+F    M-F = Alt+F"
 msgstr ""
 
 #: src/history.c:238
@@ -2337,7 +2339,7 @@ msgstr ""
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Ez da \"%s\" komandoa ulertu"
 
 #: src/rcfile.c:978
@@ -2412,7 +2414,7 @@ msgstr ""
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "\"%s\" komandoa ez dago baimendua fitxategia barne moduan"
 
 #: src/rcfile.c:1532
@@ -2426,17 +2428,17 @@ msgstr ""
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr ""
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "\"%s\" aukerak argumentu bat behar du"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr ""
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr ""
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2732,8 +2734,8 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 
 #: src/text.c:2869
@@ -3023,4 +3025,9 @@ msgstr ""
 
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
+msgstr ""
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
 msgstr ""

@@ -270,7 +270,7 @@ msgstr "새 파일"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "\"%s\" 파일이 없습니다"
 
 #: src/files.c:859
@@ -488,7 +488,7 @@ msgstr "*다른 이름*으로 파일을 저장하시겠습니까? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "\"%s\" 파일이 이미 있습니다. *덮어쓰*시겠습니까? "
 
 #: src/files.c:2231
@@ -1468,7 +1468,8 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "파일 삽입 도움말 텍스트\n\n 현재 파일 버퍼의 현재 커서 위치에 넣을 파일 이름을 입력하십시오.\n\n 나노에 다중 파일 버퍼 지원을 컴파일했고, 명령행에서 -F 또는 --multibuffer 명령행 플래그를 넣었다면 다중 파일 버퍼 기능을 쓸 수 있습니다. Meta-F 토글, manorc 파일에서 파일 내용을 넣으면 개별 버퍼에 불러올 수 있습니다(M-, 와 M-. 로 파일 버퍼를 이동할 수 있습니다).  "
 
 #: src/help.c:94
@@ -1696,8 +1697,8 @@ msgid "enable/disable"
 msgstr "기능 켬/기능 끔"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2412,7 +2413,7 @@ msgstr "%s 키 입력을 다시 연결할 수 없습니다"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "\"%s\" 명령을 이해할 수 없음"
 
 #: src/rcfile.c:978
@@ -2487,7 +2488,7 @@ msgstr "확장할 \"%s\" 문법을 찾을 수 없습니다"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "포함 파일에서 \"%s\" 명령을 허용하지 않습니다"
 
 #: src/rcfile.c:1532
@@ -2501,17 +2502,17 @@ msgstr "알 수 없는 옵션: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "\"%s\" 옵션 설정을 취소할 수 없습니다"
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "\"%s\" 옵션에 인자가 필요합니다"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "인자 값은 올바른 다중바이트 문자열이 아닙니다"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "인자 값은 올바른 다중바이트 문자열이 아닙니다"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2806,8 +2807,8 @@ msgid "Zero messages from '%s'"
 msgstr "'%s'의 메시지 없음"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "이 메시지는 열지 않은 %s 파일에서 나왔습니다. 새 버퍼에서 여시겠습니까?"
 
@@ -3098,3 +3099,8 @@ msgstr "일치하지 않는 ) 또는 \\) 괄호"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "이전 정규 표현식이 없습니다"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""

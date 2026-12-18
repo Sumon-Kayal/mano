@@ -277,7 +277,7 @@ msgstr "Nový soubor"
 
 #: src/files.c:852
 #, c-format
-msgid "File \"%s\" not found"
+msgid "File '%s' not found"
 msgstr "Soubor \"%s\" nenalezen"
 
 #: src/files.c:859
@@ -497,7 +497,7 @@ msgstr "Uložit soubor pod JINÝM NÁZVEM? "
 
 #: src/files.c:2207
 #, c-format
-msgid "File \"%s\" exists; OVERWRITE? "
+msgid "File '%s' exists; OVERWRITE? "
 msgstr "Soubor \"%s\" existuje. PŘEPSAT? "
 
 #: src/files.c:2231
@@ -1471,7 +1471,8 @@ msgid ""
 msgstr "Nápověda pro Přejít na řádek\n\n Zadejte číslo řádku, na který si přejete přejít, a stiskněte klávesu Enter. Pokud je v textu menší počet řádků, než jaký jste udali, mano provede skok na poslední řádek v souboru.\n\n Následující funkční klávesy jsou dostupné v režimu Přejít na řádek:\n\n"
 
 #: src/help.c:85
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the Meta-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use Meta-< and > to switch between file buffers).  "
+#, fuzzy
+msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Nápověda pro Vložit soubor\n\n Zadejte název souboru, který se má vložit do nynější souborové vyrovnávací paměti v současné poloze ukazatele.\n\n Pokud jste mano sestavili s podporou pro více souborových vyrovnávacích pamětí, a povolili tuto funkci více souborových vyrovnávacích pamětí volbou příkazového řádku -F nebo --multibuffer, kombinací kláves Meta-F, nebo s pomocí souboru manorc, vložení souboru povede k tomu, že bude nahrán do oddělené vyrovnávací paměti (použijte M-, a M-. pro přepínání mezi souborovými vyrovnávacími paměťmi). "
 
 #: src/help.c:94
@@ -1703,8 +1704,8 @@ msgid "enable/disable"
 msgstr "zapnout/vypnout"
 
 #: src/help.c:584 src/mano.c:1660
-msgid "^W = Ctrl+W    M-W = Alt+W"
-msgstr "^W = Ctrl+W    M-W = Alt+W"
+msgid "^F = Ctrl+F    M-F = Alt+F"
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2410,7 +2411,7 @@ msgstr "Úhoz %s nesmí být nově svázán"
 
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
-msgid "Command \"%s\" not understood"
+msgid "Command '%s' not understood"
 msgstr "Příkazu \"%s\" neporozuměno"
 
 #: src/rcfile.c:978
@@ -2486,7 +2487,7 @@ msgstr "Nepodařilo se najít skladbu \"%s\" k rozšíření"
 
 #: src/rcfile.c:1491
 #, c-format
-msgid "Command \"%s\" not allowed in included file"
+msgid "Command '%s' not allowed in included file"
 msgstr "Příkaz \"%s\" nedovolen v zahrnutém souboru"
 
 #: src/rcfile.c:1532
@@ -2500,17 +2501,17 @@ msgstr "Neznámá volba: %s"
 
 #: src/rcfile.c:1561
 #, c-format
-msgid "Cannot unset option \"%s\""
+msgid "Cannot unset option '%s'"
 msgstr "Nelze vypnout volbu \"%s\""
 
 #: src/rcfile.c:1566
 #, c-format
-msgid "Option \"%s\" requires an argument"
+msgid "Option '%s' requires an argument"
 msgstr "Volba \"%s\" vyžaduje argument"
 
 #: src/rcfile.c:1578
-msgid "Argument is not a valid multibyte string"
-msgstr "Argument není platným řetězcem znaků multibyte"
+#~ msgid "Argument is not a valid multibyte string"
+#~ msgstr "Argument není platným řetězcem znaků multibyte"
 
 #: src/rcfile.c:1625 src/rcfile.c:1643 src/rcfile.c:1648
 msgid "Non-blank characters required"
@@ -2808,8 +2809,8 @@ msgid "Zero messages from '%s'"
 msgstr "Žádné zprávy od '%s'"
 
 #: src/text.c:2834
-#, c-format
-msgid "This message is for unopened file %s, open it in a new buffer?"
+#, c-format, fuzzy
+msgid "Message for '%s'. Open this file? "
 msgstr ""
 "Tato zpráva se týká neotevřeného souboru %s. Otevřít v nové vyrovnávací "
 "paměti?"
@@ -3109,3 +3110,8 @@ msgstr "Nesrovnatelné ) nebo \\)"
 #: lib/regcomp.c:669
 msgid "No previous regular expression"
 msgstr "Žádný předchozí regulární výraz"
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
+msgstr ""
