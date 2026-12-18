@@ -1,0 +1,37 @@
+name: Experimental Rust Termux build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
+      - name: Set up Android NDK compiler
+        run: |
+          sdkmanager "ndk;27.2.12479018"
+          toolchain="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$toolchain/aarch64-linux-android24-clang"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$toolchain/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CC_aarch64_linux_android=$toolchain/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+      - name: Cross-build arm64 Android executables
+        run: cargo build --locked --release --bins --target aarch64-linux-android
+      - name: Package for manual Termux testing
+        run: |
+          mkdir -p target/termux
+          install -m755 target/aarch64-linux-android/release/{mano,rmano} target/termux/
+          file target/termux/{mano,rmano}
+          tar -C target/termux -czf target/mano-rust-termux-arm64.tar.gz mano rmano
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mano-rust-termux-arm64
+          path: target/mano-rust-termux-arm64.tar.gz
+          if-no-files-found: error

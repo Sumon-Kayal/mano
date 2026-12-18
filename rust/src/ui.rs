@@ -9,7 +9,8 @@ use crossterm::{
 };
 use regex::{Regex,RegexBuilder};
 use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},sync::{Arc,atomic::{AtomicBool,Ordering}},time::Duration};
-use unicode_width::UnicodeWidthChar;
+use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
+use unicode_segmentation::UnicodeSegmentation;
 
 const HELP:&[&str]=&[
     "Mano - experimental native Rust editor",
@@ -83,12 +84,20 @@ fn cells(c:char,col:usize,tab:usize)->(String,usize) {
     } else if c.is_control() {("�".into(),1)}
     else {(c.to_string(),c.width().unwrap_or(0))}
 }
+fn glyph(g:&str,col:usize,tab:usize)->(String,usize){
+    if g.chars().any(char::is_control){
+        let mut out=String::new();let mut w=0;
+        for c in g.chars(){let (v,n)=cells(c,col+w,tab);out.push_str(&v);w+=n;}
+        (out,w)
+    }else{(g.to_owned(),UnicodeWidthStr::width(g))}
+}
 fn width(text:&[char],tab:usize)->usize {
-    text.iter().fold(0,|n,&c|n+cells(c,n,tab).1)
+    let s:String=text.iter().collect();
+    s.graphemes(true).fold(0,|n,g|n+glyph(g,n,tab).1)
 }
 fn clip(s:&str,limit:usize)->String {
     let mut out=String::new();let mut n=0;
-    for c in s.chars() {let (v,w)=cells(c,n,8);if n+w>limit {break}out.push_str(&v);n+=w;}
+    for g in s.graphemes(true) {let (v,w)=glyph(g,n,8);if n+w>limit {break}out.push_str(&v);n+=w;}
     out
 }
 fn safe_line(out:&mut Stdout,y:u16,s:&str,w:usize,reverse:bool)->io::Result<()> {
@@ -105,13 +114,15 @@ fn display_rows(b:&Buffer,lines:&[Range<usize>],avail:usize,tab:usize,soft:bool)
     for (line,r) in lines.iter().enumerate(){
         let mut start=r.start;let mut start_col=0;let mut col=0;
         if soft {
-            for i in r.clone() {
-                let cw=cells(b.text[i],col,tab).1;
+            let text:String=b.text[r.clone()].iter().collect();
+            let mut i=r.start;
+            for g in text.graphemes(true) {
+                let cw=glyph(g,col,tab).1;
                 if i>start && col-start_col+cw>avail {
                     rows.push(VisualRow{line,range:start..i,start_col});
                     start=i;start_col=col;
                 }
-                col+=cw;
+                col+=cw;i+=g.chars().count();
             }
         }
         rows.push(VisualRow{line,range:start..r.end,start_col});
@@ -266,13 +277,16 @@ impl App {
             let y=(screen+1) as u16;queue!(out,MoveTo(0,y))?;
             if nums {queue!(out,SetAttribute(Attribute::Dim),Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
             let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=Color::Reset;
-            for index in line.clone() {
-                let (s,cw)=cells(b.text[index],col,tab);
+            let text:String=b.text[line.clone()].iter().collect();
+            let mut index=line.start;
+            for g in text.graphemes(true) {
+                let start=index;index+=g.chars().count();
+                let (s,cw)=glyph(g,col,tab);
                 if col+cw<=left && cw>0 {col+=cw;continue}
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
-                let is_selected=selection.as_ref().is_some_and(|r|r.contains(&index));
-                let color=colors.as_ref().map_or(Color::Reset,|c|c[index]);
+                let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end);
+                let color=colors.as_ref().map_or(Color::Reset,|c|c[start]);
                 if selected!=is_selected {queue!(out,SetAttribute(if is_selected{Attribute::Reverse}else{Attribute::NoReverse}))?;selected=is_selected;}
                 if color!=last_color {queue!(out,SetForegroundColor(color))?;last_color=color;}
                 queue!(out,Print(s))?;col+=cw;output+=cw;
@@ -531,26 +545,52 @@ impl App {
         if cut {self.bmut().replace(range,vec![]);}else{self.bmut().mark=None;}
         self.message(if cut{"Cut text"}else{"Copied text"});
     }
+    fn vertical(&mut self,delta:isize){
+        if !self.cfg.softwrap{self.bmut().vertical(delta);return}
+        let Ok((w,_))=terminal::size()else{self.bmut().vertical(delta);return};
+        let b=self.b();let lines=b.lines();
+        let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
+        let avail=(w as usize).saturating_sub(gutter).max(1);let tab=self.cfg.tabsize;
+        let rows=display_rows(b,&lines,avail,tab,true);
+        let (line,_)=b.location();let current=screen_cursor(&rows,line,b.cursor);
+        let col=width(&b.text[lines[line].start..b.cursor],tab).saturating_sub(rows[current].start_col);
+        let desired=b.preferred.unwrap_or(col);
+        let row=current.saturating_add_signed(delta).min(rows.len()-1);
+        let target=&rows[row];let text:String=b.text[target.range.clone()].iter().collect();
+        let mut index=target.range.start;let mut column=target.start_col;
+        let target_col=column+desired;
+        let mut last=index;
+        for g in text.graphemes(true){
+            let cw=glyph(g,column,tab).1;
+            if column+cw>target_col{break}
+            last=index;index+=g.chars().count();column+=cw;
+        }
+        if index==target.range.end && rows.get(row+1).is_some_and(|r|r.line==target.line && r.range.start==index) {index=last;}
+        let b=self.bmut();b.move_to(index);b.preferred=Some(desired);
+    }
     fn move_cursor(&mut self,k:KeyEvent) {
         let shift=k.modifiers.contains(KeyModifiers::SHIFT);
         let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);
+        if shift && self.b().mark.is_none(){let cursor=self.b().cursor;self.bmut().mark=Some(cursor);}
+        match k.code{
+            KeyCode::Up=>{self.vertical(-1);return},KeyCode::Down=>{self.vertical(1);return},
+            KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.vertical(if k.code==KeyCode::PageUp{-n}else{n});return},
+            _=>{}
+        }
         let b=self.bmut();
-        if shift && b.mark.is_none(){b.mark=Some(b.cursor)}
         match k.code {
             KeyCode::Left=>{let n=if ctrl{b.word_left()}else{b.left_grapheme()};b.move_to(n)}
             KeyCode::Right=>{let n=if ctrl{b.word_right()}else{b.right_grapheme()};b.move_to(n)}
-            KeyCode::Up=>b.vertical(-1),KeyCode::Down=>b.vertical(1),
             KeyCode::Home=>{let n=if ctrl{0}else{b.line_start(b.cursor)};b.move_to(n)}
             KeyCode::End=>{let n=if ctrl{b.text.len()}else{b.line_end(b.cursor)};b.move_to(n)}
-            KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;b.vertical(if k.code==KeyCode::PageUp{-n}else{n})}
             _=>{}
         }
     }
     fn mouse(&mut self,m:MouseEvent){
         if !self.cfg.mouse{return}
         match m.kind{
-            MouseEventKind::ScrollUp=>self.bmut().vertical(-3),
-            MouseEventKind::ScrollDown=>self.bmut().vertical(3),
+            MouseEventKind::ScrollUp=>self.vertical(-3),
+            MouseEventKind::ScrollDown=>self.vertical(3),
             MouseEventKind::Down(MouseButton::Left)=>{
                 let Ok((w,h))=terminal::size()else{return};
                 if m.row==0 || m.row>=h.saturating_sub(3){return}
@@ -563,10 +603,11 @@ impl App {
                     let left=if self.cfg.softwrap{r.start_col}else{self.b().left};
                     let target=left+(m.column as usize).saturating_sub(gutter);
                     let mut col=r.start_col;let mut index=r.range.start;
-                    while index<r.range.end{
-                        let cw=cells(self.b().text[index],col,tab).1;
+                    let text:String=self.b().text[r.range.clone()].iter().collect();
+                    for g in text.graphemes(true){
+                        let cw=glyph(g,col,tab).1;
                         if col+cw>target{break}
-                        col+=cw;index+=1;
+                        col+=cw;index+=g.chars().count();
                     }
                     self.bmut().mark=None;self.bmut().move_to(index);
                 }
@@ -649,6 +690,8 @@ impl App {
         if ctrl {
             if let KeyCode::Char(c)=k.code {match c.to_ascii_lowercase() {
                 'x'=>return self.close(out),'g'=>self.help(out)?,
+                't'=>self.tool(out,"execute")?,
+                'z'=>if self.cfg.suspend{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
                 'o'=>{self.write(out,true)?;},'s'=>{self.write(out,false)?;},
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
                 'r'=>self.read_file(out,false)?,'\\'=>self.replace_all(out)?,
@@ -656,8 +699,8 @@ impl App {
                 'u'=>if self.writable(){let s=self.clipboard.clone();self.insert_text(&s);},
                 'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},
                 'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
-                'p'=>self.bmut().vertical(-1),'n'=>self.bmut().vertical(1),
-                'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.bmut().vertical(if c=='y'{-n}else{n})},
+                'p'=>self.vertical(-1),'n'=>self.vertical(1),
+                'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|h.saturating_sub(5).max(1)) as isize;self.vertical(if c=='y'{-n}else{n})},
                 'd'=>if self.writable(){self.bmut().delete()},
                 'h'=>if self.writable(){self.bmut().backspace()},
                 'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
@@ -731,6 +774,11 @@ mod tests {
         assert_eq!(rows.iter().map(|r|r.range.clone()).collect::<Vec<_>>(),vec![0..3,3..6,6..6,7..9]);
         assert_eq!(screen_cursor(&rows,0,3),1);
         assert_eq!(screen_cursor(&rows,0,6),2);
+    }
+    #[test] fn grapheme_display_width(){
+        let chars="👨‍👩‍👧‍👦e\u{301}".chars().collect::<Vec<_>>();
+        assert_eq!(width(&chars,8),3);
+        assert_eq!(clip("👨‍👩‍👧‍👦x",2),"👨‍👩‍👧‍👦");
     }
     #[test] fn wide_and_tab_cells() {assert_eq!(width(&['猫','\t','x'],8),9);}
 }
