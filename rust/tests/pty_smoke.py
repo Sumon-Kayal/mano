@@ -189,6 +189,34 @@ def main():
             (b"\x18", None),
         ])
         assert yaml.read_text(encoding="utf-8") == "  "
+        p.write_text("a a a", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1ba", b"Mano 9.3-rust"),
+            (b"\x1b[C\x1b[C", b"Mano 9.3-rust"),
+            (b"\x1br", b"Search to replace: "),
+            (b"a\r", b"Replace with: "),
+            (b"b\r", b"Replace?"),
+            (b"a\r", b"Replaced 1 matches"),
+            (b"\x1bu", b"Mano 9.3-rust"),
+            (b"\x1be", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "b a a"
+        p.write_text("x catalog cat", encoding="utf-8")
+        run_editor(mano, ["-H", str(p)], [
+            (b"\x06", b"Search: "),
+            (b"\x1bwcat\r", b"Match found"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env)
+        assert p.read_text(encoding="utf-8") == "x catalog !cat"
+        run_editor(mano, ["-H", str(p)], [
+            (b"\x06", b"Search: cat"),
+            (b"\r", b"Match found"),
+            (b"\x18", None),
+        ], env=env)
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

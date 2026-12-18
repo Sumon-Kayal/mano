@@ -25,6 +25,7 @@ const HELP:&[&str]=&[
     "Ctrl-Left/Right Word               PgUp/PgDn Page",
     "M-] Match bracket                  M-N Line numbers",
     "M-C Search case toggle             Alt-/ Regex toggle",
+    "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
     "M-S Soft wrap  M-J Justify  M-3 Toggle line comment",
     "M-W Complete word  M-Z Toggle anchor  M-P/M-Q Next/previous anchor",
     "M-: Record macro  M-; Replay macro (direct edits only)",
@@ -155,6 +156,7 @@ fn file_choices(input:&str)->io::Result<Vec<(PathBuf,bool)>>{
     choices.sort_by(|a,b| b.1.cmp(&a.1).then_with(||a.0.cmp(&b.0)));
     Ok(choices)
 }
+fn is_word(c:char)->bool{c.is_alphanumeric()||c=='_'}
 fn key_name(k:KeyEvent)->String {
     let prefix=if k.modifiers.contains(KeyModifiers::CONTROL){"^"}else if k.modifiers.contains(KeyModifiers::ALT){"m-"}else{""};
     let name=match k.code {KeyCode::Char(c)=>c.to_ascii_lowercase().to_string(),KeyCode::F(n)=>format!("f{n}"),
@@ -180,6 +182,7 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,last_search:String,case:bool,regex:bool,
+    search_history:Vec<String>,replace_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<KeyEvent>,
     color_cache:Option<(usize,u64,String,Arc<Vec<syntax::Paint>>)>,
 }
@@ -259,6 +262,7 @@ impl App {
             } else {let colors=Arc::new(s.paint(&self.b().text));self.color_cache=Some((key.0,key.1,key.2,Arc::clone(&colors)));Some(colors)}
         }else{None};
         let total=self.buffers.len();let active=self.active+1;
+        let spotlight=self.spotlight.clone();
         let b=self.bmut();
         let lines=b.lines();let (row,_)=b.location();
         let gutter=if nums {(lines.len().to_string().len()+2).min(w/2)}else{0};
@@ -285,7 +289,7 @@ impl App {
                 if col+cw<=left && cw>0 {col+=cw;continue}
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
-                let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end);
+                let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end) || spotlight.as_ref().is_some_and(|r|r.start<index && start<r.end);
                 let color=colors.as_ref().map_or(syntax::Paint::default(),|c|c[start]);
                 if color!=last_color || selected!=is_selected {
                     queue!(out,SetAttribute(Attribute::Reset),SetForegroundColor(color.fg),SetBackgroundColor(color.bg))?;
@@ -323,11 +327,18 @@ impl App {
     }
     fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
+        let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
+        let is_replace=label=="Replace with: ";
+        let history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else{Vec::new()};
+        let mut history_index=None;
+        let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
         loop {
             self.render(out)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
-            let prefix=clip(label,(w as usize/2).max(1));
+            let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
+            let label=if modes.is_empty(){label.to_owned()}else{format!("{label}[{modes}] ")};
+            let prefix=clip(&label,(w as usize/2).max(1));
             let prefix_w=width(&prefix.chars().collect::<Vec<_>>(),8);
             let space=(w as usize).saturating_sub(prefix_w).max(1);
             let mut start=0;while start<at && width(&s[start..at],8)>=space {start+=1;}
@@ -340,6 +351,19 @@ impl App {
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>match (k.code,k.modifiers) {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
                     (KeyCode::Enter,_)=>return Ok(Some(s.iter().collect())),
+                    (KeyCode::Char(c),m) if is_search && m.contains(KeyModifiers::ALT) && matches!(c.to_ascii_lowercase(),'c'|'r'|'b'|'w')=>{
+                        match c.to_ascii_lowercase(){'c'=>self.case=!self.case,'r'=>self.regex=!self.regex,'b'=>self.search_backwards=!self.search_backwards,'w'=>self.whole_word=!self.whole_word,_=>{}}
+                    }
+                    (KeyCode::Up,_) if !history.is_empty()=>{
+                        if history_index.is_none(){draft=s.iter().collect();}
+                        let i=history_index.map_or_else(||usize::from(history.first().is_some_and(|v|v==&draft) && history.len()>1),|i:usize|i+1).min(history.len()-1);
+                        history_index=Some(i);s=history[i].chars().collect();at=s.len();
+                    }
+                    (KeyCode::Down,_) if history_index.is_some()=>{
+                        if let Some(i)=history_index.and_then(|i|i.checked_sub(1)){history_index=Some(i);s=history[i].chars().collect();}
+                        else{history_index=None;s=draft.chars().collect();}
+                        at=s.len();
+                    }
                     (KeyCode::Tab,_) if is_file && !self.restricted=>{
                         let input:String=s.iter().collect();
                         if let Ok(choices)=file_choices(&input) {
@@ -479,27 +503,38 @@ impl App {
         }
         Ok(())
     }
+    fn remember_search(&mut self,value:&str){
+        self.last_search=value.to_owned();state::remember(&mut self.search_history,value);
+        if self.cfg.historylog{if let Err(e)=state::save_history(false,&self.search_history){self.message(format!("Search history: {e}"));}}
+    }
     fn matches(&self,term:&str,text:&str)->Result<Vec<posix::Match>,String>{
-        if self.regex{posix::Pattern::new(term,!self.case)?.matches(text)}
+        let mut matches=if self.regex{posix::Pattern::new(term,!self.case)?.matches(text)?}
         else{
             let re=RegexBuilder::new(&regex::escape(term)).case_insensitive(!self.case).build().map_err(|e|e.to_string())?;
-            Ok(re.find_iter(text).map(|m|posix::Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect())
-        }
+            re.find_iter(text).map(|m|posix::Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect()
+        };
+        if self.whole_word{matches.retain(|m|{
+            let r=m.range();!r.is_empty() && !text[..r.start].chars().next_back().is_some_and(is_word) && !text[r.end..].chars().next().is_some_and(is_word)
+        });}
+        Ok(matches)
     }
     fn find(&mut self,out:&mut Stdout,backward:bool,ask:bool)->io::Result<()> {
+        self.search_backwards=backward;
         if ask {
             let old=self.last_search.clone();
             let Some(s)=self.prompt(out,if backward{"Search backward: "}else{"Search: "},&old)? else{return Ok(())};
-            self.last_search=s;
-            if self.cfg.historylog {if let Err(e)=state::save_search(&self.last_search){self.message(format!("Search history: {e}"));}}
+            if s.is_empty(){return Ok(())}
+            self.remember_search(&s);
         }
         if self.last_search.is_empty(){self.message("No search text");return Ok(())}
         let b=self.b();let s=b.string();let byte=b.text[..b.cursor].iter().map(|c|c.len_utf8()).sum::<usize>();
         let matches=match self.matches(&self.last_search,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
-        let matches:Vec<_>=matches.into_iter().map(|m|m.range().start).collect();
-        let next=if backward {matches.iter().rev().find(|&&p|p<byte).or(matches.last())} else {matches.iter().find(|&&p|p>byte).or(matches.first())};
-        if let Some(&p)=next {let n=s[..p].chars().count();self.bmut().move_to(n);self.message("Match found");}
-        else {self.message("Not found");}
+        let next=if self.search_backwards{matches.iter().rev().find(|m|m.range().start<byte).or(matches.last())}
+            else{matches.iter().find(|m|m.range().start>byte).or(matches.first())};
+        if let Some(m)=next{
+            let r=m.range();let a=s[..r.start].chars().count();let z=a+s[r].chars().count();
+            self.bmut().move_to(a);self.spotlight=Some(a..z);self.message("Match found");
+        }else{self.spotlight=None;self.message("Not found");}
         Ok(())
     }
     fn replace_all(&mut self,out:&mut Stdout)->io::Result<()> {
@@ -507,37 +542,38 @@ impl App {
         let old=self.last_search.clone();
         let Some(from)=self.prompt(out,"Search to replace: ",&old)? else{return Ok(())};
         if from.is_empty(){return Ok(())}
-        let Some(to)=self.prompt(out,"Replace with: ","")? else{return Ok(())};
+        let last_replace=self.replace_history.first().cloned().unwrap_or_default();
+        let Some(to)=self.prompt(out,"Replace with: ",&last_replace)? else{return Ok(())};
         if self.b().byte_mode && to.chars().any(|c|c as u32>255){self.message("Replacement outside byte mode");return Ok(())}
         let s=self.b().string();
         let raw=match self.matches(&from,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
-        let matches:Vec<_>=raw.into_iter().map(|m|{
-            let r=m.range();let replacement=if self.regex{m.expand(&s,&to)}else{to.clone()};
-            (r.start,r.end,replacement)
+        self.remember_search(&from);state::remember(&mut self.replace_history,&to);
+        if self.cfg.historylog{let _=state::save_history(true,&self.replace_history);}
+        let original_cursor=self.b().cursor;let mark=self.b().mark;let selected=self.b().selection();
+        let mut offsets:Vec<usize>=s.char_indices().map(|(i,_)|i).collect();offsets.push(s.len());
+        let mut matches:Vec<_>=raw.into_iter().filter_map(|m|{
+            let r=m.range();let a=offsets.binary_search(&r.start).ok()?;let z=offsets.binary_search(&r.end).ok()?;
+            if selected.as_ref().is_some_and(|sel|a<sel.start || z>sel.end){return None}
+            let replacement=if self.regex{m.expand(&s,&to)}else{to.clone()};
+            Some((a..z,replacement.chars().collect::<Vec<_>>()))
         }).collect();
         if matches.is_empty(){self.message("Not found");return Ok(())}
+        if self.search_backwards{matches.reverse();}
+        self.bmut().mark=None;
         let mut accepted=Vec::new();let mut all=false;
-        for (a,b,replacement) in matches {
+        for (range,replacement) in matches {
             if !all {
-                self.bmut().move_to(s[..a].chars().count());
+                self.bmut().move_to(range.start);self.spotlight=Some(range.clone());
                 let Some(answer)=self.prompt(out,"Replace? Y/N/A(all)/C(cancel): ","")? else{break};
                 match answer.to_ascii_lowercase().as_str(){
                     "a"=>all=true,"y"=>{},"n"=>continue,_=>break
                 }
             }
-            accepted.push((a,b,replacement));
+            accepted.push((range,replacement));
         }
-        let count=accepted.len();
-        if count>0 {
-            // Apply the accepted matches in a single undoable edit, preserving
-            // unselected matches and zero-length regex replacements.
-            let mut replaced=String::new();let mut offset=0;
-            for (a,b,t) in accepted {replaced.push_str(&s[offset..a]);replaced.push_str(&t);offset=b;}
-            replaced.push_str(&s[offset..]);let len=self.b().text.len();
-            self.bmut().replace(0..len,replaced.chars().collect());
-        }
-        self.last_search=from;
-        if self.cfg.historylog {let _=state::save_search(&self.last_search);}
+        self.spotlight=None;let count=accepted.len();
+        self.bmut().move_to(original_cursor);
+        if count>0 {self.bmut().replace_many(accepted);}else{self.bmut().mark=mark;}
         self.message(format!("Replaced {count} matches"));Ok(())
     }
     fn goto(&mut self,out:&mut Stdout)->io::Result<()> {
@@ -671,7 +707,7 @@ impl App {
     }
     fn dispatch(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool> {
         if k.kind==KeyEventKind::Release{return Ok(false)}
-        self.status.clear();
+        self.status.clear();self.spotlight=None;
         let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if alt {
@@ -755,9 +791,11 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     }
     let session=Session::enter(cfg.mouse)?;
     let mut out=io::stdout();
-    let last_search=if cfg.historylog{state::search()}else{String::new()};
+    let search_history=if cfg.historylog{state::history(false)}else{Vec::new()};
+    let replace_history=if cfg.historylog{state::history(true)}else{Vec::new()};
+    let last_search=search_history.first().cloned().unwrap_or_default();
     let case=cfg.case;let regex=cfg.regex;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,stop,suspend,recording:false,macro_keys:Vec::new(),color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,search_backwards:false,whole_word:false,spotlight:None,stop,suspend,recording:false,macro_keys:Vec::new(),color_cache:None};
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;

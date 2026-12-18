@@ -4,12 +4,19 @@ use std::{cell::RefCell,collections::BTreeSet, ops::Range, path::PathBuf,rc::Rc}
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Debug)]
+struct Change {
+    at:usize,
+    after_at:usize,
+    removed:Vec<char>,
+    inserted:Vec<char>,
+}
+#[derive(Debug)]
 struct Edit {
-    at: usize,
-    removed: Vec<char>,
-    inserted: Vec<char>,
-    before: usize,
-    after: usize,
+    changes:Vec<Change>,
+    before:usize,
+    after:usize,
+    anchors_before:BTreeSet<usize>,
+    anchors_after:BTreeSet<usize>,
 }
 
 #[derive(Debug, Default)]
@@ -87,18 +94,45 @@ impl Buffer {
         self.preferred=None;
     }
     pub fn replace(&mut self, range: Range<usize>, inserted: Vec<char>) {
-        if self.text[range.clone()] == inserted { self.mark=None; return; }
-        let before=self.cursor;
-        let at=range.start;
-        let removed=self.text[range.clone()].to_vec();
-        self.shift_anchors(at,removed.len(),inserted.len());
-        self.text.splice(range, inserted.iter().copied());
+        self.replace_many(vec![(range,inserted)]);
+    }
+    // All ranges are in the original buffer. Apply a batch as one undoable
+    // edit, without reconstructing the whole file for each individual match.
+    pub fn replace_many(&mut self,mut replacements:Vec<(Range<usize>,Vec<char>)>){
+        replacements.sort_by_key(|(r,_)|r.start);
+        let mut changes=Vec::new();let mut previous=0;let mut after_end=0;
+        for (r,inserted) in replacements{
+            if r.start<previous || r.end<r.start || r.end>self.text.len(){return}
+            if self.text[r.clone()]==inserted{continue}
+            let after_at=after_end+r.start-previous;
+            let removed=self.text[r.clone()].to_vec();
+            previous=r.end;after_end=after_at+inserted.len();
+            changes.push(Change{at:r.start,after_at,removed,inserted});
+        }
+        if changes.is_empty(){self.mark=None;return}
+        let before=self.cursor;let anchors_before=self.anchors.clone();
+        for c in changes.iter().rev(){self.shift_anchors(c.at,c.removed.len(),c.inserted.len());}
+        self.apply(&changes,false);
+        self.normalize_anchors();
+        self.cursor=after_end;self.mark=None;self.preferred=None;self.redo.clear();
+        self.undo.push(Edit{changes,before,after:self.cursor,anchors_before,anchors_after:self.anchors.clone()});
+    }
+    fn apply(&mut self,changes:&[Change],undo:bool){
+        if changes.len()==1{
+            let c=&changes[0];let (at,remove,insert)=if undo{(c.after_at,c.inserted.len(),&c.removed)}else{(c.at,c.removed.len(),&c.inserted)};
+            self.text.splice(at..at+remove,insert.iter().copied());
+        }else{
+            let mut text=Vec::with_capacity(self.text.len());let mut offset=0;
+            for c in changes{
+                let (at,remove,insert)=if undo{(c.after_at,c.inserted.len(),&c.removed)}else{(c.at,c.removed.len(),&c.inserted)};
+                text.extend_from_slice(&self.text[offset..at]);text.extend_from_slice(insert);offset=at+remove;
+            }
+            text.extend_from_slice(&self.text[offset..]);self.text=text;
+        }
         self.invalidate();
-        self.cursor=at+inserted.len();
-        self.mark=None;
-        self.preferred=None;
-        self.redo.clear();
-        self.undo.push(Edit { at, removed, inserted, before, after:self.cursor });
+    }
+    fn normalize_anchors(&mut self){
+        let anchors=self.anchors.iter().map(|&p|self.line_start(p.min(self.text.len()))).collect();self.anchors=anchors;
     }
     pub fn insert(&mut self, s: &str) {
         self.replace(self.selection().unwrap_or(self.cursor..self.cursor), s.chars().collect());
@@ -139,17 +173,15 @@ impl Buffer {
     }
     pub fn undo(&mut self) {
         if let Some(e)=self.undo.pop() {
-            self.shift_anchors(e.at,e.inserted.len(),e.removed.len());
-            self.text.splice(e.at..e.at+e.inserted.len(), e.removed.iter().copied());
-            self.invalidate();
+            self.apply(&e.changes,true);
+            self.anchors.clone_from(&e.anchors_before);
             self.move_to(e.before); self.mark=None; self.redo.push(e);
         }
     }
     pub fn redo(&mut self) {
         if let Some(e)=self.redo.pop() {
-            self.shift_anchors(e.at,e.removed.len(),e.inserted.len());
-            self.text.splice(e.at..e.at+e.removed.len(),e.inserted.iter().copied());
-            self.invalidate();
+            self.apply(&e.changes,false);
+            self.anchors.clone_from(&e.anchors_after);
             self.move_to(e.after); self.mark=None; self.undo.push(e);
         }
     }
@@ -185,6 +217,13 @@ fn word(c:char)->bool { c.is_alphanumeric() || c=='_' }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn batch_replacements_preserve_anchors_and_undo(){
+        let mut b=Buffer::from_text("a\nsecond\na\nlast");b.goto(1,0);b.toggle_anchor();b.goto(3,0);b.toggle_anchor();
+        let anchors=b.anchors.clone();b.replace_many(vec![(0..1,"long".chars().collect()),(9..10,"xyz".chars().collect())]);
+        assert_eq!(b.string(),"long\nsecond\nxyz\nlast");assert_eq!(b.anchors,BTreeSet::from([5,16]));
+        b.undo();assert_eq!(b.string(),"a\nsecond\na\nlast");assert_eq!(b.anchors,anchors);
+        b.redo();assert_eq!(b.string(),"long\nsecond\nxyz\nlast");
+    }
     #[test] fn unicode_edit_and_undo() {
         let mut b=Buffer::from_text("aé\n猫");
         b.goto(1,1); b.insert("🙂"); assert_eq!(b.string(),"aé\n猫🙂");
