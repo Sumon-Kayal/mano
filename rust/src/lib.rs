@@ -41,7 +41,7 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -!, --magic          Try file-type detection for unmatched syntax\n\
   -G, --locking        Use advisory Mano sidecar locks\n\
   -P, --positionlog    Save and restore cursor positions\n\
-  -H, --historylog     Save and restore last search\n\
+  -H, --historylog     Save search, replacement and command histories\n\
       --casesensitive  Start with case-sensitive search\n\
   --regexp             Start with regular-expression search\n\
       --suspendable    Enable Ctrl-Z terminal suspension\n\

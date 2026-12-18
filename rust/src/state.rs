@@ -76,6 +76,12 @@ pub fn history(replace:bool)->Vec<String>{
 pub fn save_history(replace:bool,history:&[String])->io::Result<()>{
     if let Some(dir)=directory(){write_history(&dir.join(if replace{"replacement-history"}else{"search-history"}),history)?}Ok(())
 }
+pub fn commands()->Vec<String>{
+    directory().map(|d|read_history(&d.join("command-history"))).unwrap_or_default()
+}
+pub fn save_commands(history:&[String])->io::Result<()>{
+    if let Some(dir)=directory(){write_history(&dir.join("command-history"),history)?}Ok(())
+}
 #[cfg(test)]
 mod tests {
     use super::*;

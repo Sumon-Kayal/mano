@@ -297,6 +297,20 @@ def main():
         ])
         assert b"^X Exit   ^R Read File" not in output
         assert p.read_text(encoding="utf-8") == "abc!"
+        # Explicit execution history is reusable across opt-in sessions.
+        run_editor(mano, ["-H", str(p)], [
+            (b"\x14", b"execute command: "),
+            (b"printf remembered\r", b"Tool completed"),
+            (b"\x18", b"Buffer closed"),
+            (b"\x18", None),
+        ], env=env)
+        run_editor(mano, ["-H", str(p)], [
+            (b"\x14", b"execute command: "),
+            (b"\x1b[A", b"execute command: printf remembered"),
+            (b"\r", b"Tool completed"),
+            (b"\x18", b"Buffer closed"),
+            (b"\x18", None),
+        ], env=env)
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

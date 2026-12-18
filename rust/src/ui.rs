@@ -8,7 +8,7 @@ use crossterm::{
     terminal::{self,Clear,ClearType,EnterAlternateScreen,LeaveAlternateScreen},
 };
 use regex::RegexBuilder;
-use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},sync::{Arc,atomic::{AtomicBool,Ordering}},time::Duration};
+use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::Duration};
 use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -204,12 +204,15 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
 #[derive(Clone)]
 enum MacroAction{Key(KeyEvent),Paste(String)}
 struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
+#[derive(PartialEq,Eq)]
+struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,last_search:String,case:bool,regex:bool,
-    search_history:Vec<String>,replace_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
+    search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
+    visual_cache:Option<(VisualKey,Rc<Vec<VisualRow>>)>,
     color_cache:Option<(usize,u64,String,Arc<Vec<syntax::Paint>>)>,
 }
 impl App {
@@ -284,6 +287,8 @@ impl App {
         }.unwrap_or_default();
         let Some(command)=self.prompt(out,&format!("{kind} command: "),&configured)?else{return Ok(())};
         if command.trim().is_empty(){return Ok(())}
+        state::remember(&mut self.command_history,&command);
+        if self.cfg.historylog{let _=state::save_commands(&self.command_history);}
         let input=self.b().string();
         let in_place=kind=="format" && !configured.is_empty() && command==configured;
         let result=match external::run(&command,&input,self.b().path.as_deref(),kind=="lint"||in_place){
@@ -321,6 +326,14 @@ impl App {
         let b=self.b();let first:String=b.text[..b.line_end(0)].iter().collect();
         syntax::choose(&self.cfg.syntaxes,b.path.as_deref(),&first,self.cfg.syntax_name.as_deref(),b.magic.as_deref())
     }
+    fn visual_rows(&mut self,w:usize)->Rc<Vec<VisualRow>>{
+        let lines=self.b().lines();
+        let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w/2)}else{0};
+        let key=VisualKey{buffer:self.active,revision:self.b().revision(),avail:w.saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1),tab:self.cfg.tabsize,soft:self.cfg.softwrap,atblanks:self.cfg.atblanks};
+        if let Some((old,rows))=&self.visual_cache{if old==&key{return Rc::clone(rows)}}
+        let rows=Rc::new(display_rows(self.b(),&lines,key.avail,key.tab,key.soft,key.atblanks));
+        self.visual_cache=Some((key,Rc::clone(&rows)));rows
+    }
     fn render(&mut self,out:&mut Stdout)->io::Result<()> {
         let (w,h)=terminal::size()?;let w=w as usize;let h=h as usize;
         queue!(out,Hide,SetAttribute(Attribute::Reset),Clear(ClearType::All))?;
@@ -328,7 +341,7 @@ impl App {
         let layout=layout(&self.cfg,h);let body=layout.body;
         if body==0 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
-        let indicator=self.cfg.indicator;let atblanks=self.cfg.atblanks;let jumpy=self.cfg.jumpy;
+        let indicator=self.cfg.indicator;let jumpy=self.cfg.jumpy;
         let guide=self.cfg.guidestripe;let bold=self.cfg.boldtext;let stateflags=self.cfg.stateflags;
         let minibar=self.cfg.minibar;let recording=self.recording;
         let autoindent=self.cfg.autoindent;let hardwrap=self.cfg.hardwrap;
@@ -342,12 +355,12 @@ impl App {
         }else{None};
         let total=self.buffers.len();let active=self.active+1;
         let spotlight=self.spotlight.clone();
+        let rows=self.visual_rows(w);
         let b=self.bmut();
         let lines=b.lines();let (row,_)=b.location();
         let gutter=if nums {(lines.len().to_string().len()+2).min(w/2)}else{0};
         let avail=w-gutter-usize::from(indicator);
         let visual=width(&b.text[lines[row].start..b.cursor],tab);
-        let rows=display_rows(b,&lines,avail,tab,soft,atblanks);
         let cursor_row=screen_cursor(&rows,row,b.cursor);
         if cursor_row<b.top {
             b.top=if jumpy{cursor_row.saturating_sub(body/2)}else{cursor_row}
@@ -436,8 +449,8 @@ impl App {
     fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
         let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
-        let is_replace=label=="Replace with: ";
-        let history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else{Vec::new()};
+        let is_replace=label=="Replace with: ";let is_command=label.ends_with(" command: ");
+        let history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
@@ -594,7 +607,7 @@ impl App {
             }
         }
         if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.message(format!("Position log: {e}"));}}}
-        self.color_cache=None;self.diagnostic_origin=None;
+        self.color_cache=None;self.visual_cache=None;self.diagnostic_origin=None;
         self.buffers.remove(self.active);
         if self.buffers.is_empty(){return Ok(true)}
         self.active=self.active.min(self.buffers.len()-1);self.message("Buffer closed");Ok(false)
@@ -708,10 +721,7 @@ impl App {
     fn vertical(&mut self,delta:isize){
         if !self.cfg.softwrap{self.bmut().vertical(delta);return}
         let Ok((w,_))=terminal::size()else{self.bmut().vertical(delta);return};
-        let b=self.b();let lines=b.lines();
-        let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
-        let avail=(w as usize).saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1);let tab=self.cfg.tabsize;
-        let rows=display_rows(b,&lines,avail,tab,true,self.cfg.atblanks);
+        let rows=self.visual_rows(w as usize);let b=self.b();let lines=b.lines();let tab=self.cfg.tabsize;
         let (line,_)=b.location();let current=screen_cursor(&rows,line,b.cursor);
         let col=width(&b.text[lines[line].start..b.cursor],tab).saturating_sub(rows[current].start_col);
         let desired=b.preferred.unwrap_or(col);
@@ -764,9 +774,8 @@ impl App {
                 if (m.row as usize)<layout.top || m.row as usize>=layout.status || (self.cfg.indicator && m.column==w.saturating_sub(1)){return}
                 let lines=self.b().lines();
                 let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
-                let avail=(w as usize).saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1);
                 let tab=self.cfg.tabsize;
-                let rows=display_rows(self.b(),&lines,avail,tab,self.cfg.softwrap,self.cfg.atblanks);
+                let rows=self.visual_rows(w as usize);
                 if let Some(r)=rows.get(self.b().top+m.row as usize-layout.top){
                     let left=if self.cfg.softwrap{r.start_col}else{self.b().left};
                     let target=left+(m.column as usize).saturating_sub(gutter);
@@ -944,9 +953,10 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     let mut out=io::stdout();
     let search_history=if cfg.historylog{state::history(false)}else{Vec::new()};
     let replace_history=if cfg.historylog{state::history(true)}else{Vec::new()};
+    let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let last_search=search_history.first().cloned().unwrap_or_default();
     let case=cfg.case;let regex=cfg.regex;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,command_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;

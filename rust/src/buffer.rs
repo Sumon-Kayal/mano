@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native Rust editing model. Mano is derived from GNU nano; see AUTHORS and COPYING.
-use std::{cell::RefCell,collections::BTreeSet, ops::Range, path::PathBuf,rc::Rc};
+use std::{cell::{Cell,RefCell},collections::BTreeSet, ops::Range, path::PathBuf,rc::Rc};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Debug)]
@@ -36,6 +36,7 @@ pub struct Buffer {
     pub anchors: BTreeSet<usize>,
     pub lock: Option<crate::storage::FileLock>,
     clean: Vec<char>,
+    dirty_cache:Cell<Option<bool>>,
     revision:u64,
     line_cache:RefCell<Option<Rc<Vec<Range<usize>>>>>,
     undo: Vec<Edit>,
@@ -47,15 +48,18 @@ impl Buffer {
         let text: Vec<char> = s.chars().collect();
         Self { clean: text.clone(), text, ..Self::default() }
     }
-    pub fn dirty(&self) -> bool { self.text != self.clean }
-    pub fn saved(&mut self) { self.clean.clone_from(&self.text); }
+    pub fn dirty(&self) -> bool {
+        if let Some(dirty)=self.dirty_cache.get(){return dirty}
+        let dirty=self.text!=self.clean;self.dirty_cache.set(Some(dirty));dirty
+    }
+    pub fn saved(&mut self) { self.clean.clone_from(&self.text);self.dirty_cache.set(Some(false)); }
     pub fn string(&self) -> String { self.text.iter().collect() }
     pub fn selection(&self) -> Option<Range<usize>> {
         self.mark.filter(|&m| m != self.cursor)
             .map(|m| m.min(self.cursor)..m.max(self.cursor))
     }
     pub fn revision(&self)->u64{self.revision}
-    fn invalidate(&mut self){self.revision=self.revision.wrapping_add(1);*self.line_cache.get_mut()=None;}
+    fn invalidate(&mut self){self.revision=self.revision.wrapping_add(1);*self.line_cache.get_mut()=None;self.dirty_cache.set(None);}
     pub fn line_start(&self,pos:usize)->usize{
         let lines=self.lines();let row=lines.partition_point(|r|r.start<=pos).saturating_sub(1);
         lines[row].start
@@ -139,12 +143,20 @@ impl Buffer {
         self.replace(self.selection().unwrap_or(self.cursor..self.cursor), s.chars().collect());
     }
     pub fn left_grapheme(&self) -> usize {
-        let s: String = self.text[..self.cursor].iter().collect();
-        self.cursor.saturating_sub(s.graphemes(true).next_back().map_or(0, |g| g.chars().count()))
+        if self.cursor==0{return 0}
+        let start=self.line_start(self.cursor);
+        if self.cursor==start{
+            // A literal, unconverted CRLF is one grapheme, as is LF alone.
+            return self.cursor-if self.cursor>=2 && self.text[self.cursor-2]=='\r'{2}else{1};
+        }
+        let s:String=self.text[start..self.cursor].iter().collect();
+        self.cursor.saturating_sub(s.graphemes(true).next_back().map_or(0,|g|g.chars().count()))
     }
     pub fn right_grapheme(&self) -> usize {
-        let s: String = self.text[self.cursor..].iter().collect();
-        self.cursor + s.graphemes(true).next().map_or(0, |g| g.chars().count())
+        if self.cursor==self.text.len(){return self.cursor}
+        let end=(self.line_end(self.cursor)+1).min(self.text.len());
+        let s:String=self.text[self.cursor..end].iter().collect();
+        self.cursor+s.graphemes(true).next().map_or(0,|g|g.chars().count())
     }
     pub fn toggle_anchor(&mut self) {
         let at=self.line_start(self.cursor);
@@ -247,6 +259,12 @@ mod tests {
         assert_eq!(b.lines().len(),2);b.move_to(1);b.insert("\n");
         assert_eq!(b.lines().len(),3);assert_eq!(b.location(),(1,0));
         b.undo();assert_eq!(b.lines().len(),2);b.redo();assert_eq!(b.lines().len(),3);
+    }
+    #[test] fn local_grapheme_navigation_across_raw_crlf(){
+        let mut b=Buffer::from_text("a\r\n👨‍👩‍👧‍👦\nx");
+        b.move_to(1);assert_eq!(b.right_grapheme(),3);
+        b.move_to(3);assert_eq!(b.left_grapheme(),1);assert_eq!(b.right_grapheme(),10);
+        assert!(!b.dirty());b.delete();assert!(b.dirty());b.undo();assert!(!b.dirty());
     }
     #[test] fn grapheme_deletion() {
         let mut b=Buffer::from_text("a👨‍👩‍👧‍👦e\u{301}");
