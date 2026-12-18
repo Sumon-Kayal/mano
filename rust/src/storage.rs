@@ -28,15 +28,18 @@ pub fn emergency(b:&Buffer)->io::Result<PathBuf> {
     let parent=b.path.as_deref().and_then(Path::parent).unwrap_or(Path::new("."));
     let mut tmp=tempfile::Builder::new().prefix("mano-recovery-").tempfile_in(parent)
         .or_else(|_|tempfile::Builder::new().prefix("mano-recovery-").tempfile())?;
-    let s=encoded(b);
-    tmp.write_all(s.as_bytes())?;tmp.as_file().sync_all()?;
+    let s=encoded(b)?;
+    tmp.write_all(&s)?;tmp.as_file().sync_all()?;
     let (_,path)=tmp.keep().map_err(|e|e.error)?;
     Ok(path)
 }
 
-fn encoded(b:&Buffer)->String{
+fn encoded(b:&Buffer)->io::Result<Vec<u8>>{
     let s=b.string();
-    if b.crlf{s.replace('\n',"\r\n")}else if b.cr{s.replace('\n',"\r")}else{s}
+    let s=if b.crlf{s.replace('\n',"\r\n")}else if b.cr{s.replace('\n',"\r")}else{s};
+    if b.byte_mode{
+        s.chars().map(|c|u8::try_from(c as u32).map_err(|_|invalid("Byte-mode file contains a character outside U+0000..U+00FF; save cancelled"))).collect()
+    }else{Ok(s.into_bytes())}
 }
 fn invalid(msg: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidInput,msg) }
 
@@ -69,13 +72,17 @@ pub fn open(path:&Path) -> io::Result<Buffer> {
     let disk=match read(&path) {
         Ok(v)=>Some(v), Err(e) if e.kind()==io::ErrorKind::NotFound=>None, Err(e)=>return Err(e)
     };
-    let s=std::str::from_utf8(disk.as_deref().unwrap_or(&[]))
-        .map_err(|_|invalid("File is not valid UTF-8; refusing lossy editing"))?;
+    let bytes=disk.as_deref().unwrap_or(&[]);
+    let (text,byte_mode)=match std::str::from_utf8(bytes){
+        Ok(s)=>(s.to_owned(),false),
+        Err(_)=>(bytes.iter().map(|&b|char::from(b)).collect::<String>(),true),
+    };
+    let s=text.as_str();
     let crlf=s.contains("\r\n") && s.as_bytes().iter().enumerate()
         .all(|(i,&c)| c!=b'\n' || (i>0 && s.as_bytes()[i-1]==b'\r'));
     let cr=s.contains('\r') && !s.contains('\n');
     let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else if cr{s.replace('\r',"\n")}else { s.to_owned() });
-    b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; Ok(b)
+    b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; b.byte_mode=byte_mode; Ok(b)
 }
 pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     let path=resolved(path)?;
@@ -101,8 +108,8 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
         }
         tmp.as_file().set_permissions(metadata.permissions())?;
     }
-    let s=encoded(b);
-    tmp.write_all(s.as_bytes())?;
+    let s=encoded(b)?;
+    tmp.write_all(&s)?;
     tmp.as_file().sync_all()?;
     // Recheck before publishing; this is not a cross-process locking protocol.
     let latest=match read(&path) {
@@ -119,7 +126,7 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     }
     if current.is_none() { tmp.persist_noclobber(&path).map_err(|e|e.error)?; }
     else { tmp.persist(&path).map_err(|e|e.error)?; }
-    b.path=Some(path); b.disk=Some(s.into_bytes()); b.saved();
+    b.path=Some(path); b.disk=Some(s); b.saved();
     #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
 }
@@ -161,8 +168,14 @@ mod tests {
         assert_eq!(fs::read_to_string(recovery).unwrap(),"neworiginal");
         assert_eq!(fs::read_to_string(p).unwrap(),"original");
     }
-    #[test] fn reject_binary_and_directory() {
-        let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");
-        fs::write(&p,[0xff]).unwrap(); assert!(open(&p).is_err()); assert!(open(d.path()).is_err());
+    #[test] fn lossless_byte_mode_and_directory_rejection(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("x");
+        fs::write(&p,[0xff,0x80,b'a',0]).unwrap();
+        let mut b=open(&p).unwrap();assert!(b.byte_mode);
+        b.move_to(3);b.insert("!");
+        save(&mut b,&p,false).unwrap();assert_eq!(fs::read(&p).unwrap(),[0xff,0x80,b'a',b'!',0]);
+        b.insert("猫");assert!(save(&mut b,&p,false).is_err());
+        assert_eq!(fs::read(&p).unwrap(),[0xff,0x80,b'a',b'!',0]);
+        assert!(open(d.path()).is_err());
     }
 }

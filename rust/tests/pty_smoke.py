@@ -131,6 +131,14 @@ def main():
             (b"\x14", b"Restricted mode: external tools disabled"),
             (b"\x18", None),
         ])
+        p.write_bytes(b"\xff\x80a")
+        run_editor(mano, [str(p)], [
+            (b"\x05", b"Byte mode"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_bytes() == b"\xff\x80a!"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

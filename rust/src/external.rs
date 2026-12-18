@@ -46,6 +46,10 @@ pub fn run(command:&str,input:&str,path:Option<&Path>,append_snapshot:bool)->io:
     let until=Instant::now()+Duration::from_secs(15);
     let status=loop{
         if let Some(status)=child.try_wait()?{break status}
+        if stdout.metadata()?.len()>MAX_OUTPUT || stderr.metadata()?.len()>MAX_OUTPUT {
+            let _=child.kill();let _=child.wait();
+            return Err(io::Error::new(io::ErrorKind::InvalidData,"Tool output exceeds 4 MiB"));
+        }
         if Instant::now()>=until{
             let _=child.kill();let _=child.wait();
             return Err(io::Error::new(io::ErrorKind::TimedOut,"Tool exceeded 15 seconds"));

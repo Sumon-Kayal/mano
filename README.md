@@ -23,7 +23,7 @@ The binaries are available in target/release as mano and rmano. Install locally 
 - UTF-8 text editing, linewise scrolling, line numbers, selection, cut/copy/paste, autoindent and configurable tab size.
 - Undo and redo, multiple buffers, bracket matching and word navigation.
 - Literal and regular expression searching, per-match interactive replacement, go to line and column.
-- UTF-8 file reading, CRLF preservation for consistently CRLF files, atomic file replacement, external modification detection, optional non-overwriting backups.
+- UTF-8 file reading, lossless byte-mode fallback for invalid UTF-8, classic Mac CR and consistent CRLF preservation, atomic file replacement, external modification detection, optional non-overwriting backups.
 - Syntax highlighting, manorc includes and a subset of syntax and main-menu key binding directives.
 - Soft/hard wrapping, paragraph justification, comments, word completion, anchors, direct-edit macros, file browser, filename completion and optional mouse input.
 - Explicit external command execution, linter snapshot, stdout formatter, spelling-list tool and opt-in Ctrl-Z suspension.

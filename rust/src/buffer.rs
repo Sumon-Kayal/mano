@@ -21,6 +21,7 @@ pub struct Buffer {
     pub disk: Option<Vec<u8>>,
     pub crlf: bool,
     pub cr: bool,
+    pub byte_mode: bool,
     pub top: usize,
     pub left: usize,
     pub preferred: Option<usize>,

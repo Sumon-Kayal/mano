@@ -216,6 +216,7 @@ impl App {
         if kind=="format" && result.success{
             let Some(answer)=self.prompt(out,"Apply formatter output? Y/N ","")?else{return Ok(())};
             if answer.eq_ignore_ascii_case("y"){
+                if self.b().byte_mode && result.stdout.chars().any(|c|c as u32>255){self.message("Formatter produced text outside byte mode");return Ok(())}
                 let len=self.b().text.len();self.bmut().replace(0..len,result.stdout.chars().collect());
                 self.message("Formatter applied");
             }
@@ -257,7 +258,7 @@ impl App {
         if cursor_row<b.top {b.top=cursor_row} else if cursor_row>=b.top+body {b.top=cursor_row+1-body}
         if soft {b.left=0} else if visual<b.left {b.left=visual} else if visual>=b.left+avail {b.left=visual+1-avail}
         let name=b.path.as_ref().map(|x|x.to_string_lossy().into_owned()).unwrap_or_else(||"New Buffer".into());
-        let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}",active,total,name,if b.dirty(){"  Modified"}else{""});
+        let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.dirty(){"  Modified"}else{""});
         safe_line(out,0,&title,w,true)?;
         let selection=b.selection();
         for (screen,item) in rows.iter().skip(b.top).take(body).enumerate() {
@@ -451,7 +452,7 @@ impl App {
             match storage::open(&p) {Ok(mut b)=>{if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
         } else {
             match storage::read(&p).and_then(|v|String::from_utf8(v).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))) {
-                Ok(s)=>{self.bmut().insert(&s);self.message("Inserted file");},Err(e)=>self.message(format!("Read failed: {e}"))
+                Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.message(format!("Read failed: {e}"))
             }
         }
         Ok(())
@@ -482,6 +483,7 @@ impl App {
         let Some(from)=self.prompt(out,"Search to replace: ",&old)? else{return Ok(())};
         if from.is_empty(){return Ok(())}
         let Some(to)=self.prompt(out,"Replace with: ","")? else{return Ok(())};
+        if self.b().byte_mode && to.chars().any(|c|c as u32>255){self.message("Replacement outside byte mode");return Ok(())}
         let re=match self.pattern(&from){Ok(r)=>r,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
         let s=self.b().string();
         let matches:Vec<_>=re.captures_iter(&s).filter_map(|c|{
@@ -572,9 +574,15 @@ impl App {
             _=>{}
         }
     }
+    fn insert_text(&mut self,s:&str)->bool{
+        if self.b().byte_mode && s.chars().any(|c|c as u32>255){
+            self.message("Byte mode: only U+0000..U+00FF can be inserted");return false
+        }
+        self.bmut().insert(s);true
+    }
     fn insert_typed(&mut self,s:&str){
         let hard=self.cfg.hardwrap;let fill=self.cfg.fill;let tab=self.cfg.tabsize;
-        self.bmut().insert(s);
+        if !self.insert_text(s){return}
         if hard{editing::wrap_line(self.bmut(),fill,tab);}
     }
     fn key(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool>{
@@ -645,7 +653,7 @@ impl App {
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
                 'r'=>self.read_file(out,false)?,'\\'=>self.replace_all(out)?,
                 '_'=>self.goto(out)?,'k'=>self.cut_copy(true),
-                'u'=>if self.writable(){let s=self.clipboard.clone();self.bmut().insert(&s);},
+                'u'=>if self.writable(){let s=self.clipboard.clone();self.insert_text(&s);},
                 'a'=>{let b=self.bmut();let n=b.line_start(b.cursor);b.move_to(n)},
                 'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
                 'p'=>self.bmut().vertical(-1),'n'=>self.bmut().vertical(1),
@@ -675,6 +683,9 @@ impl App {
 }
 pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     let stop=Arc::new(AtomicBool::new(false));
+    let suspend=Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    signal_hook::flag::register(signal_hook::consts::SIGTSTP,Arc::clone(&suspend))?;
     #[cfg(unix)]
     for sig in [signal_hook::consts::SIGTERM,signal_hook::consts::SIGHUP,signal_hook::consts::SIGINT] {
         signal_hook::flag::register(sig,Arc::clone(&stop))?;
@@ -683,13 +694,13 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     let mut out=io::stdout();
     let last_search=if cfg.historylog{state::search()}else{String::new()};
     let case=cfg.case;let regex=cfg.regex;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,stop,recording:false,macro_keys:Vec::new()};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,stop,suspend,recording:false,macro_keys:Vec::new(),color_cache:None};
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;
             match app.next_event()? {
                 Event::Key(k)=>{if app.key(&mut out,k)?{return Ok(())}},
-                Event::Paste(s)=>if !app.recording && app.writable(){app.bmut().insert(&s);},
+                Event::Paste(s)=>if !app.recording && app.writable(){app.insert_text(&s);},
                 Event::Mouse(m)=>app.mouse(m),
                 _=>{}
             }
