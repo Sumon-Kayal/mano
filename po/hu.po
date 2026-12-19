@@ -530,9 +530,8 @@ msgid "Display this help text"
 msgstr "Ezen súgószöveg megjelenítése"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "Aktuális puffer bezárása/Kilépés a nanoból"
+msgstr "Az aktuális puffer bezárása / Kilépés a Mano szerkesztőből"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1467,9 +1466,17 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "Fájlbeszúrás súgója\n\n Írja be az aktuális fájlpufferben az aktuális kurzorpozícióba illesztendő fájl nevét.\n\n Ha a mano több fájlpuffer támogatásával lett fordítva, és ezt akár a -F, vagy a --multipuffer parancssori kapcsolók, akár a Meta-F gomb, akár a nanorcben beállított kapcsoló bekapcsolta, akkor egy fájl beszúrásakor az külön pufferbe fog betöltődni (melyek között a M-, és M-. gombokkal lehet navigálni).  "
+msgstr ""
+"Fájlbeszúrás súgója\n"
+"\n"
+" Írja be az aktuális fájlpufferbe a kurzor helyén beszúrandó fájl nevét.\n"
+"\n"
+" Ha a Mano több fájlpuffer támogatásával lett lefordítva, és ezt a -F vagy"
+" a --multibuffer parancssori kapcsolóval, az M-F billentyűkombinációval "
+"vagy egy manorc fájlban engedélyezte, akkor a beszúrt fájl külön pufferbe "
+"töltődik be. A pufferek között az M-, és az M-. billentyűkombinációval "
+"válthat.  "
 
 #: src/help.c:94
 msgid ""
@@ -1673,9 +1680,8 @@ msgid "enable/disable"
 msgstr "be/kikapcsolása"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -1977,7 +1983,7 @@ msgstr ""
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr ""
+msgstr "Csak ezt a fájlt használja a Mano beállításához"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2020,9 +2026,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<könyvtár>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Munkakönyvtár beállítása"
+msgstr "Hozzáférés korlátozása erre a munkakönyvtárra"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2156,12 +2161,12 @@ msgstr "SIGHUP vagy SIGTERM érkezett\n"
 #: src/mano.c:961
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
+msgstr "Sajnáljuk! A Mano összeomlott! Kód: %d. Kérjük, jelentse a hibát.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "Az „fg” kiadásával visszatérhet a nanohoz.\n"
+msgstr "Az „fg” paranccsal térhet vissza a Mano szerkesztőhöz.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2274,7 +2279,7 @@ msgstr ""
 
 #: src/mano.c:2673
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr ""
+msgstr "Üdvözli a Mano. Az alapvető súgóhoz nyomja meg a Ctrl+G billentyűket."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2463,7 +2468,9 @@ msgstr ""
 
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
-msgstr "Használja a nanot a -I kapcsolóval, ha módosítani kívánja a manorc beállításait.\n"
+msgstr ""
+"Ha szükséges, a manorc beállításainak módosításához indítsa el a mano "
+"programot a -I kapcsolóval.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2792,10 +2799,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Ez az üzenet a meg nem nyitott %s fájlhoz tartozik, megnyitja új pufferben?"
+msgstr "Üzenet ehhez a fájlhoz: „%s”. Megnyitja? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2866,7 +2872,7 @@ msgstr "Nincs találat"
 
 #: src/utils.c:288 src/utils.c:299
 msgid "Mano is out of memory!\n"
-msgstr ""
+msgstr "A Mano számára elfogyott a memória!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2964,9 +2970,8 @@ msgid "The Free Software Foundation"
 msgstr "A Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "számos fordító és a TP"
+msgstr "a sok fordító"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3090,4 +3095,4 @@ msgstr "Nincs megelőző szabályos kifejezés"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Helyezze a(z) „%s %s” sort az első „bind” parancs elé"

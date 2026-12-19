@@ -1473,7 +1473,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Aide de l'insertion de fichier\n\n Indiquez le nom du fichier que vous désirez insérer dans l'espace courant. Il sera copié là où se trouve le curseur.\n\n Si vous avez compilé mano avec la capacité de traiter simultanément plusieurs espaces et que cette option a été activée soit via l'une des options de démarrage -F ou --multibuffer, soit via le commutateur Méta-F, soit via le fichier manorc, l'insertion d'un fichier entraînera son chargement dans un espace séparé (utilisez M-, et M-. pour passer d'un espace à l'autre). "
 
@@ -2004,9 +2003,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<fichier>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "Utiliser seulement ce paramétrage"
+msgstr "Utiliser uniquement ce fichier pour configurer mano"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2049,9 +2047,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<rép.>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Répertoire de fonctionnement"
+msgstr "Limiter l’accès à ce répertoire de travail"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2822,11 +2819,9 @@ msgid "Zero messages from '%s'"
 msgstr "Pas de message de « %s »"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Ce message concerne le fichier non ouvert %s. L'ouvrir dans un nouvel "
-"espace ?"
+msgstr "Message pour « %s ». Ouvrir ce fichier ? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2998,9 +2993,8 @@ msgid "The Free Software Foundation"
 msgstr "La Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "les nombreux traducteurs et le Translation Project (TP)"
+msgstr "les nombreux traducteurs"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3124,4 +3118,4 @@ msgstr "Pas d'expression rationnelle précédente"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Placez « %s %s » avant la première commande « bind »"

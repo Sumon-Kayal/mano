@@ -1480,9 +1480,18 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "Довідка зі вставляння файлів\n\n Введіть назву файла, який потрібно вставити до поточного буфера у місці розташування курсора.\n\n Якщо mano було зібрано з підтримкою кількох буферів файлів і цю можливість активовано (за допомогою прапорців командного рядка -F або --multibuffer, перемикача Meta-F чи файлу manorc), то під час вставлення файл завантажуватиметься в окремий буфер (для перемикання між буферами скористайтеся комбінаціями клавіш M-, та M-.)."
+msgstr ""
+"Довідка зі вставляння файлів\n"
+"\n"
+" Введіть назву файла, який потрібно вставити до поточного буфера у місці "
+"розташування курсора.\n"
+"\n"
+" Якщо mano було зібрано з підтримкою кількох буферів файлів і цю "
+"можливість активовано (за допомогою прапорців командного рядка -F або "
+"--multibuffer, перемикача Meta-F чи файлу manorc), то під час вставлення "
+"файл завантажуватиметься в окремий буфер (для перемикання між буферами "
+"скористайтеся комбінаціями клавіш M-, та M-.).  "
 
 #: src/help.c:94
 msgid ""
@@ -2043,9 +2052,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<кат>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Встановити робочий каталог"
+msgstr "Обмежити доступ цим робочим каталогом"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2819,11 +2827,9 @@ msgid "Zero messages from '%s'"
 msgstr "Немає повідомлень від «%s»"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Це повідомлення пов'язано із невідкритим файлом %s. Відкрити його у новому "
-"буфері?"
+msgstr "Повідомлення для «%s». Відкрити цей файл? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2999,9 +3005,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation (Фонд Вільного Програмного забезпечення)"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "багатьом перекладачам та TP"
+msgstr "численним перекладачам"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3125,4 +3130,4 @@ msgstr "Немає попереднього формального виразу"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Розмістіть «%s %s» перед першою командою «bind»"

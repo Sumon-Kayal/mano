@@ -1478,7 +1478,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Faila ievietošanas palīdzības teksts\n\n Ievadiet faila nosaukumu, kuru vēlaties ievietot pašreizējā faila buferī pašreizējā kursora atrašanās vietā.\n\n Ja esat kompilējis mano ar vairāku failu buferu atbalstu un iespējojis vairākus failu buferus, izmantojot -F vai --multibuffer komandrindas karogus, Meta-F pārslēgu vai manorc failu, faila ievietošana izraisīs tā ielādi atsevišķā buferī (izmantojiet M-, un M-., lai pārslēgtos starp failu buferiem).  "
 
@@ -2038,9 +2037,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Iestatīt darba direktoriju"
+msgstr "Ierobežot piekļuvi ar šo darba direktoriju"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2809,9 +2807,9 @@ msgid "Zero messages from '%s'"
 msgstr "Nulle ziņojumu no '%s'"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "Šis paziņojums attiecas uz neatvērtu failu %s, atvērt to jaunā buferī?"
+msgstr "Ziņojums par “%s”. Atvērt šo datni? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2986,9 +2984,8 @@ msgid "The Free Software Foundation"
 msgstr "Brīvās programmatūras fonds"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "daudzie tulki un TP"
+msgstr "daudzie tulkotāji"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3112,4 +3109,4 @@ msgstr "Nav iepriekšējas regulārās izteiksmes"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Novietojiet “%s %s” pirms pirmās “bind” komandas"

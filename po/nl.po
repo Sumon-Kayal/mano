@@ -1476,7 +1476,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "===  Bestand invoegen  ===\n\n Voer de naam in van een bestand dat ingevoegd moet worden op de plek van de cursor in het huidige bestand.\n\n Als mano gecompileerd is met ondersteuning voor meerdere bestandsbuffers en u deze ingeschakeld hebt (met de optie -F of --multibuffer, of met de Meta-F toets of via een manorc-bestand), dan wordt het in te voegen bestand in een aparte buffer geladen.  Gebruik dan M-, en M-. om tussen bestandsbuffers te schakelen.  "
 
@@ -1996,9 +1995,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<bestand>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "instellingen enkel uit dit bestand lezen"
+msgstr "de instellingen van mano alleen uit dit bestand lezen"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2041,9 +2039,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<map>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "deze werkmap gebruiken"
+msgstr "toegang beperken tot deze werkmap"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2811,9 +2808,9 @@ msgid "Zero messages from '%s'"
 msgstr "Geen meldingen van `%s`"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "Melding is voor ongeopend bestand %s; in nieuwe buffer openen?"
+msgstr "Melding voor ‘%s’. Dit bestand openen? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2983,9 +2980,8 @@ msgid "The Free Software Foundation"
 msgstr "de Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "de vele vertalers en de TP"
+msgstr "de vele vertalers"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3110,4 +3106,4 @@ msgstr "Geen eerdere reguliere expressie"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Zet ‘%s %s’ vóór de eerste ‘bind’-opdracht"

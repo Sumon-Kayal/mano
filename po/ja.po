@@ -1463,9 +1463,15 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "ファイルからの読み込みのヘルプ\n\n 読み込むファイル名を入力してください。ファイルは現在のバッファのカーソル位置へ読み込まれます。\n\n もしmanoがマルチプルバッファのサポートを有効にしてコンパイルされており、-Fまたは--multibufferオプションをつけて実行されているならば、ファイルは別のバッファに読み込まれます(M-,とM-.キーでバッファを切り替えることができます)。  "
+msgstr ""
+"ファイルの挿入のヘルプ\n"
+"\n"
+" 挿入するファイル名を入力してください。現在のバッファのカーソル位置にファイルの内容が挿入されます。\n"
+"\n"
+" 複数のファイルバッファに対応するように mano をコンパイルし、コマンドラインオプション -F または --multibuffer、M-F "
+"キー、あるいは manorc ファイルでこの機能を有効にすると、挿入するファイルは別のバッファに読み込まれます（M-, と M-. "
+"でバッファを切り替えられます）。  "
 
 #: src/help.c:94
 msgid ""
@@ -2015,9 +2021,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "作業ディレクトリを指定"
+msgstr "この作業ディレクトリ内にアクセスを制限"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2787,11 +2792,9 @@ msgid "Zero messages from '%s'"
 msgstr "'%s' からのメッセージはありません"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"このメッセージは開いていないファイル \"%s\" についてのものです、新しいバッ"
-"ファで開きますか?"
+msgstr "「%s」へのメッセージです。このファイルを開きますか？ "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2955,9 +2958,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "多くの翻訳者と Translation Project"
+msgstr "多くの翻訳者の皆さん"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3081,4 +3083,4 @@ msgstr "以前に使用した正規表現はありません"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "「%s %s」を最初の「bind」コマンドより前に置いてください"

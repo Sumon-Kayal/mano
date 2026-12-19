@@ -533,9 +533,8 @@ msgid "Display this help text"
 msgstr "Приказује текст ове помоћи"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "Затвара текућу међумеморију / излази из нана"
+msgstr "Затвара текућу међумеморију / излази из уређивача Mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1473,19 +1472,18 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr ""
 "Помоћ за уметање датотеке\n"
 "\n"
 " Унесите назив датотеке коју желите да уметнете у текућу међумеморију на "
-"текућем положају курзора.\n"
+"тренутном положају курсора.\n"
 "\n"
-" Уколико сте наноа изградили са подршком међумеморије за више датотека, и "
-"укључили међумеморије више датотека са опцијама „-F“ или „--multibuffer“, "
-"Мета-F изменом, или нанорц датотеком, уметање датотеке ће је учитати у "
-"одвојеној међумеморији (користите М-, и M-. за пребацивање између "
-"међумеморија).  "
+" Ако сте изградили Mano са подршком за више међумеморија датотека и "
+"укључили ову могућност опцијом наредбе „-F“ или „--multibuffer“, "
+"комбинацијом тастера M-F или у датотеци manorc, датотека коју умећете биће"
+" учитана у засебну међумеморију. За прелазак између међумеморија користите"
+" M-, и M-.  "
 
 #: src/help.c:94
 msgid ""
@@ -1675,17 +1673,16 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-#, fuzzy
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
 msgstr ""
-"Главна нанова помоћ\n"
+"Главна помоћ за Mano\n"
 "\n"
-" Уређивач нано је израђен да опонаша могућности и лакоћу употребе уређивача "
-"Пико са Универзитета у Вашингтону. Постоје четири главна одељка уређивача: "
-"горњи ред приказује издање програма, назив датотеке која се управо уређује, "
-"и да ли је датотека измењена или не. Следећи део је главни прозор уређивача "
-"који приказује датотеку која се уређује. Ред са стањем је трећи ред одоздо и "
-"приказује важне поруке.  "
+" Уређивач Mano је направљен да опонаша могућности и лакоћу употребе "
+"уређивача текста UW Pico. Постоје четири главна дела уређивача. Горњи ред "
+"приказује издање програма, назив датотеке која се управо уређује и да ли "
+"је датотека измењена. Испод њега је главни прозор уређивача који приказује"
+" датотеку која се уређује. Трећи ред одоздо је ред стања у коме се "
+"приказују важне поруке.  "
 
 #: src/help.c:200
 msgid ""
@@ -1736,12 +1733,12 @@ msgstr ""
 "Потребан је за чување/учитавање историјата претраге или положаја курсора.\n"
 
 #: src/history.c:245
-#, c-format, fuzzy
+#, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
-"Путања „%s“ није директоријум а мора бити.\n"
-"Нано неће бити у могућности да учита или да сачува историјат претраге или "
-"положаје курсора.\n"
+"Путања „%s“ мора бити директоријум, али није.\n"
+"Mano неће моћи да учита или сачува историјат претраге или положаје "
+"курсора.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1809,10 +1806,10 @@ msgstr ""
 "знаком + пре назива датотеке.  Број ступца се може додати после зареза.\n"
 
 #: src/mano.c:498
-#, c-format, fuzzy
+#, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
 msgstr ""
-"Када је назив датотеке -, нано чита податке са стандардног улаза.\n"
+"Када је назив датотеке „-“, mano чита податке са стандардног улаза.\n"
 "\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
@@ -1871,9 +1868,8 @@ msgid "Save & reload old search/replace strings"
 msgstr "Чува и поново учитава старе ниске претраге/замене"
 
 #: src/mano.c:526
-#, fuzzy
 msgid "Don't look at manorc files"
-msgstr "Не тражи у нанорц датотекама"
+msgstr "Занемарује датотеке manorc"
 
 #: src/mano.c:529
 msgid "-J <number>"
@@ -2014,9 +2010,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<датотека>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "Користи само ову датотеку да подеси нано"
+msgstr "Користи само ову датотеку за подешавање уређивача Mano"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2059,9 +2054,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=[дир]"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Поставља радни директоријум"
+msgstr "Ограничава приступ на овај радни директоријум"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2152,9 +2146,9 @@ msgid "Use better-known key bindings"
 msgstr "Користи познатије свезе тастера"
 
 #: src/mano.c:657
-#, c-format, fuzzy
+#, c-format
 msgid " Mano, version %s\n"
-msgstr " Гнуов нано, издање %s\n"
+msgstr " Mano, издање %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
 #: src/mano.c:661
@@ -2191,14 +2185,14 @@ msgid "Received SIGHUP or SIGTERM\n"
 msgstr "Примих SIGHUP или SIGTERM\n"
 
 #: src/mano.c:961
-#, c-format, fuzzy
+#, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr "Извините! Нано се урушио!  Код: %d.  Известите о грешци.\n"
+msgstr "Извините! Mano се урушио! Код: %d. Пријавите грешку.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "Користите „fg“ да се вратите у нано.\n"
+msgstr "Користите „fg“ да се вратите у Mano.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2310,9 +2304,8 @@ msgid "Can open just one file\n"
 msgstr "Могу да отворим само једну датотеку\n"
 
 #: src/mano.c:2673
-#, fuzzy
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr "Добро дошли у нано.  За основну помоћ, упишите „Ctrl+G“."
+msgstr "Добро дошли у Mano. За основну помоћ притисните Ctrl+G."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2498,11 +2491,10 @@ msgid "No key is bound to function '%s' in menu '%s'.  Exiting.\n"
 msgstr "Ниједан тастер није свезан за функцију „%s“ у изборнику „%s“.  Одох.\n"
 
 #: src/rcfile.c:1367
-#, fuzzy
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
-"Ако је потребно, користите нано са опцијом „-I“ да дотерате ваша подешавања "
-"нанорц-а.\n"
+"Ако је потребно, покрените mano са опцијом „-I“ да прилагодите подешавања "
+"у датотеци manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2833,11 +2825,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Ова порука је за неотворену датотеку „%s“, да је отворим у новој "
-"међумеморији?"
+msgstr "Порука за „%s“. Да отворим ову датотеку? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2910,9 +2900,8 @@ msgid "No matches"
 msgstr "Нема поклапања"
 
 #: src/utils.c:288 src/utils.c:299
-#, fuzzy
 msgid "Mano is out of memory!\n"
-msgstr "Нано нема више меморије!\n"
+msgstr "Уређивачу Mano је понестало меморије!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2992,9 +2981,8 @@ msgid "line %*zd/%zd (%2d%%), col %2zu/%2zu (%3d%%), char %*zu/%zu (%2d%%)"
 msgstr "ред %*zd/%zd (%2d%%), стубац %2zu/%2zu (%3d%%), знак %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-#, fuzzy
 msgid "The mano text editor"
-msgstr "Уређивач текста нано"
+msgstr "Уређивач текста Mano"
 
 #: src/winio.c:3666
 msgid "version"
@@ -3013,9 +3001,8 @@ msgid "The Free Software Foundation"
 msgstr "Задужбини слободног софтвера"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "многим преводиоцима и ТП-у"
+msgstr "многим преводиоцима"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3026,9 +3013,8 @@ msgid "and anyone else we forgot..."
 msgstr "и свима осталима које смо пропустили..."
 
 #: src/winio.c:3673
-#, fuzzy
 msgid "Thank you for using mano!"
-msgstr "Хвала вам што користите нано!"
+msgstr "Хвала вам што користите Mano!"
 
 #: lib/getopt.c:283
 #, c-format
@@ -3140,4 +3126,4 @@ msgstr "Нема претходног регуларног израза"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Ставите „%s %s“ пре прве наредбе „bind“"

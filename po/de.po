@@ -1479,7 +1479,6 @@ msgid ""
 msgstr "Hilfetext für „Zu Zeile“\n\n Geben Sie die Nummer der gewünschten Zeile ein und drücken Sie die Eingabetaste. Gibt es weniger Zeilen im Text, so springt Mano zur letzten Zeile der Datei.\n\n Die folgenden Funktionstasten sind im Zu-Zeile-Modus verfügbar:\n\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hilfetext für „Datei einfügen“\n\n Geben Sie den Namen einer Datei ein, die an der momentanen Cursorposition in den momentanen Dateipuffer eingefügt werden soll.\n\n Wenn Sie Mano mit Unterstützung für mehrere Dateipuffer kompiliert haben und diese Funktion mit den Befehlszeilenoptionen -F oder --multibuffer, mit der Tastenkombination Meta-F oder mittels einer manorc-Datei eingeschaltet haben, so wird die Einfügeoperation die Datei in einen separaten Puffer laden. (Benutzen Sie M-, und M-., um zwischen den Dateipuffern umzuschalten.) "
 
@@ -1708,9 +1707,8 @@ msgid "enable/disable"
 msgstr "aktivieren/deaktivieren"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr "^F = Strg+W    M-F = Alt+F"
+msgstr "^F = Strg+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -2041,9 +2039,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<Verz.>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Arbeitsverzeichnis setzen"
+msgstr "Zugriff auf dieses Arbeitsverzeichnis beschränken"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2814,10 +2811,9 @@ msgid "Zero messages from '%s'"
 msgstr "Keine Meldungen von „%s“"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Diese Meldung ist für nicht geöffnete Datei %s, in neuem Puffer öffnen?"
+msgstr "Meldung für „%s“. Diese Datei öffnen? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2987,9 +2983,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "die zahlreichen Übersetzer und das TP"
+msgstr "die zahlreichen Übersetzer"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3113,4 +3108,4 @@ msgstr "Kein vorangehender regulärer Ausdruck"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "„%s %s“ vor den ersten „bind“-Befehl setzen"

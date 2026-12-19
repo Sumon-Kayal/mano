@@ -1461,7 +1461,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Texto de Axuda de Inserción de Ficheiro\n\n Introduza o nome dun ficheiro a inserir no buffer de ficheiro actual na posición actual do cursor.\n\n Se compilou mano con soporte de múltiples buffers de ficheiro, e activa os buffers múltiples cos modificadores de liña de comando -F ou --multibuffer, co selector Meta-F ou cun ficheiro manorc, a inserción dun ficheiro fará que se cargue nun buffer separado (empregue M-, e M-. para cambiar entre buffers de ficheiro).  "
 
@@ -2018,9 +2017,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Establece-lo directorio de traballo"
+msgstr "Limitar o acceso a este directorio de traballo"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2787,9 +2785,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "Esta mensaxe é polo ficheiro pechado %s, ¿abrir nun novo buffer?"
+msgstr "Mensaxe para «%s». Quere abrir este ficheiro? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2958,9 +2956,8 @@ msgid "The Free Software Foundation"
 msgstr "A Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "os moitos tradutores e o TP"
+msgstr "os numerosos tradutores"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3084,4 +3081,4 @@ msgstr "Non hai expresión regular previa"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Poña «%s %s» antes da primeira orde «bind»"

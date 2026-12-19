@@ -1466,7 +1466,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Văn bản của Trợ giúp cho Chèn tập tin\n\n Hãy gõ tên của tập tin bạn muốn chèn vào bộ đệm hiện tại tại vị trí con trỏ.\n\n Nếu bạn đã biên dịch mano với sự hỗ trợ đa bộ đệm, và bật sự hỗ trợ này bằng các cờ (flag) dòng lệnh -F hay --multibuffer, bằng tổ hợp phím bật tắt Meta-F, hay bằng tập tin manorc, thì việc chèn một tập tin đồng nghĩa với việc nạp tập tin đó vào một bộ đệm riêng (sử dụng M-, và M-. để chuyển giữa các bộ đệm này).  "
 
@@ -1770,11 +1769,9 @@ msgstr ""
 "một “+” trước tên tập tin. Số dòng có thể thêm sau một dấu phẩy.\n"
 
 #: src/mano.c:498
-#, c-format, fuzzy
+#, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
-msgstr ""
-"Khi tên tập tin là “-”, sẽ đọc dữ liệu từ đầu vào tiêu chuẩn.\n"
-"\n"
+msgstr "Khi tên tập tin là “-”, mano đọc dữ liệu từ đầu vào tiêu chuẩn.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -2018,9 +2015,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<tmục>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Đặt thư mục thao tác"
+msgstr "Giới hạn truy cập trong thư mục làm việc này"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2787,10 +2783,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Lời nhắn này là dành cho tập tin %s chưa được mở, mở nó trong bộ đệm mới?"
+msgstr "Thông báo cho “%s”. Mở tập tin này không? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2954,9 +2949,8 @@ msgid "The Free Software Foundation"
 msgstr "Tổ chức Phần mềm Tự do (FSF)"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "nhiều người dịch thuật và TP"
+msgstr "đông đảo các dịch giả"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3080,4 +3074,4 @@ msgstr "Không có biểu thức chính quy đi trước"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Đặt “%s %s” trước lệnh “bind” đầu tiên"

@@ -1459,7 +1459,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hjálpartexti fyrir innskeytingu\n\n Sláðu inn nafn skráar sem á að vera skeytt inn í núverandi skráminni á núverandi stað bendils.\n\n Ef þú hefur vistþýtt mano með stuðningi fyrir mörg skráminni og virkjar mörg skráminni með -F eða --multibuffer flöggunum í skipanalínunni, Meta-F skiptingu, eða í manorc-skrá, mun nýrri skrá vera hlaðið í nýtt skráminni (notaðu M-, og M-. til að skipta á milli skráminna).  "
 
@@ -1611,6 +1610,14 @@ msgstr ""
 #: src/help.c:190
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
 msgstr ""
+"Aðalhjálp Mano\n"
+"\n"
+" Mano er hannaður til að líkja eftir virkni og einfaldleika UW "
+"Pico-ritilsins. Ritillinn skiptist í fjóra meginhluta. Efsta línan sýnir "
+"útgáfu forritsins, heiti skrárinnar sem verið er að breyta og hvort henni "
+"hafi verið breytt. Þar fyrir neðan er aðalgluggi ritilsins sem sýnir "
+"innihald skrárinnar. Stöðulínan er þriðja línan neðan frá og þar birtast "
+"mikilvæg skilaboð.  "
 
 #: src/help.c:200
 msgid ""
@@ -1650,6 +1657,9 @@ msgstr ""
 #, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
+"Slóðin %s verður að vísa á möppu en gerir það ekki.\n"
+"Mano getur því hvorki hlaðið inn né vistað leitarsögu eða staðsetningar "
+"bendils.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1713,7 +1723,7 @@ msgstr ""
 #: src/mano.c:498
 #, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
-msgstr ""
+msgstr "Þegar skráarheitið er „-“ les mano gögn af staðalinntaki.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -1772,7 +1782,7 @@ msgstr "Vista og endurhlaða fyrri leitar-/útskiptistrengi"
 
 #: src/mano.c:526
 msgid "Don't look at manorc files"
-msgstr ""
+msgstr "Hunsa manorc-skrár"
 
 #: src/mano.c:529
 msgid "-J <number>"
@@ -1914,7 +1924,7 @@ msgstr "--rcfile=<skrá>"
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr ""
+msgstr "Nota aðeins þessa skrá til að stilla mano"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -1957,9 +1967,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<mappa>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Stilla vinnumöppu"
+msgstr "Takmarka aðgang við þessa vinnumöppu"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2091,12 +2100,12 @@ msgstr "Tók við SIGHUP eða SIGTERM\n"
 #: src/mano.c:961
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
+msgstr "Því miður hrundi Mano! Kóði: %d. Tilkynntu villuna.\n"
 
 #: src/mano.c:977
 #, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr ""
+msgstr "Notaðu „fg“ til að fara aftur í mano.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2331,7 +2340,7 @@ msgstr ""
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
 msgid "Command '%s' not understood"
-msgstr ""
+msgstr "Skipunin „%s“ skilst ekki"
 
 #: src/rcfile.c:978
 msgid "Path is too long"
@@ -2397,6 +2406,8 @@ msgstr ""
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
+"Ef þörf krefur skaltu ræsa mano með valkostinum -I til að breyta "
+"stillingunum í manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2406,7 +2417,7 @@ msgstr ""
 #: src/rcfile.c:1491
 #, c-format
 msgid "Command '%s' not allowed in included file"
-msgstr ""
+msgstr "Skipunin „%s“ er ekki leyfð í innifalinni skrá"
 
 #: src/rcfile.c:1532
 msgid "Missing option"
@@ -2420,12 +2431,12 @@ msgstr "Óþekktur rofi: %s"
 #: src/rcfile.c:1561
 #, c-format
 msgid "Cannot unset option '%s'"
-msgstr ""
+msgstr "Ekki er hægt að gera valkostinn „%s“ óvirkan"
 
 #: src/rcfile.c:1566
 #, c-format
 msgid "Option '%s' requires an argument"
-msgstr ""
+msgstr "Valkosturinn „%s“ krefst viðfangs"
 
 #: src/rcfile.c:1578
 #~ msgid "Argument is not a valid multibyte string"
@@ -2725,9 +2736,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
+msgstr "Skilaboð um „%s“. Opna þessa skrá? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2897,9 +2908,8 @@ msgid "The Free Software Foundation"
 msgstr "Frjálsa hugbúnaðarstofnunin"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "allra þýðendanna og til TP"
+msgstr "allra þýðendanna"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3023,4 +3033,4 @@ msgstr "Engin fyrri regluleg segð"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Settu „%s %s“ á undan fyrstu „bind“-skipuninni"

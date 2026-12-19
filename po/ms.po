@@ -486,7 +486,7 @@ msgstr ""
 #: src/files.c:2207
 #, c-format
 msgid "File '%s' exists; OVERWRITE? "
-msgstr ""
+msgstr "Fail “%s” sudah wujud. TIMPA? "
 
 #: src/files.c:2231
 msgid "File on disk has changed"
@@ -1457,7 +1457,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Teks Bantuan Sisipan Fail\n\n Taip nama fail yang hendak disisipkan ke dalam buffer fail semasa di kedudukan kursor semasa.\n\n Jika anda telah menghimpun mano dengan sokongan buffer fail berganda, dan menghidupkan buffer berganda dengan penanda baris arahan -F atau --multibuffer, Meta-F toggle, atau fail manorc, menyisipkan fail akan menyebabkannya dimuatkan ke dalam buffer berlainan (guna M-, dan M-. untuk menukar diantara buffer fail).  "
 
@@ -1669,9 +1668,8 @@ msgid "enable/disable"
 msgstr "enable/disable"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -1684,6 +1682,9 @@ msgstr ""
 #, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
+"Laluan %s sepatutnya direktori, tetapi bukan.\n"
+"Mano tidak akan dapat memuatkan atau menyimpan sejarah carian atau "
+"kedudukan kursor.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1752,6 +1753,8 @@ msgstr ""
 #, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
 msgstr ""
+"Apabila nama fail ialah '-', mano membaca data daripada input piawai.\n"
+"\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -1995,9 +1998,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Tetapkan direktori operasi"
+msgstr "Hadkan capaian kepada direktori kerja ini"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2764,10 +2766,9 @@ msgid "Zero messages from '%s'"
 msgstr "Tiada mesej dari '%s'"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Mesej ini adalah untuk fail belum dibuka %s, bukanya didalam penimbal baru?"
+msgstr "Mesej untuk “%s”. Buka fail ini? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2932,9 +2933,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "kesemua penterjemah dan TP"
+msgstr "semua penterjemah"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3058,4 +3058,4 @@ msgstr "Tiada regular expression terdahulu"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Letakkan “%s %s” sebelum perintah “bind” pertama"

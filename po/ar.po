@@ -546,9 +546,8 @@ msgid "Display this help text"
 msgstr "اعرض نص المساعدة هذا"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "أغلق المخزن المؤقت الحالي / اخرج من نانو"
+msgstr "أغلق المخزن المؤقت الحالي / اخرج من Mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1484,9 +1483,16 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "نص مساعدة إدراج ملف\n\n اكتب اسم الملف المراد إدراجه في مخبأ الملف الحالي عند موضع المؤشر الحالي.\n\n إذا جمعت نانو بدعم مخابئ ملفات متعددة، وفعلت ذلك عبر خيارات سطر الأوامر -F أو --multibuffer، أو عبر مفتاح Meta-F، أو عبر ملف manorc، فإن إدراج ملف سيؤدي لتحميله في مخبأ منفصل (استخدم M-, و M-. للتنقل بين مخابئ الملفات). "
+msgstr ""
+"مساعدة إدراج ملف\n"
+"\n"
+" اكتب اسم الملف المراد إدراجه في المخزن المؤقت الحالي عند موضع المؤشر.\n"
+"\n"
+" إذا جُمّع Mano مع دعم مخازن مؤقتة متعددة وفُعّل هذا الخيار باستخدام ‎-F "
+"أو ‎--multibuffer في سطر الأوامر أو باستخدام M-F أو ملف manorc، فسيُحمّل "
+"الملف المُدرج في مخزن مؤقت منفصل (استخدم ‎M-, و‎M-. للتنقل بين المخازن "
+"المؤقتة).  "
 
 #: src/help.c:94
 msgid ""
@@ -1668,15 +1674,15 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-#, fuzzy
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
 msgstr ""
-"نص مساعدة نانو الرئيسي\n"
+"نص المساعدة الرئيسي لمحرر Mano\n"
 "\n"
-" صمم محرر نانو لمحاكاة وظائف وسهولة استخدام محرر النصوص UW Pico. هناك أربعة "
-"أقسام رئيسية للمحرر. السطر العلوي يظهر إصدار البرنامج، واسم الملف الحالي، "
-"وما إذا كان الملف قد عُدل أم لا. يليه نافذة المحرر الرئيسية التي تعرض الملف "
-"الجاري تحريره. شريط الحالة هو السطر الثالث من الأسفل ويعرض رسائل هامة. "
+" صُمّم محرر Mano لمحاكاة وظائف محرر النصوص UW Pico وسهولة استخدامه. ينقسم "
+"المحرر إلى أربعة أقسام رئيسية. يعرض السطر العلوي إصدار البرنامج واسم الملف"
+" الجاري تحريره وما إذا كان قد عُدّل. تليه نافذة المحرر الرئيسية التي تعرض "
+"الملف الجاري تحريره. ويعرض سطر الحالة، وهو السطر الثالث من الأسفل، الرسائل"
+" المهمة.  "
 
 #: src/help.c:200
 msgid ""
@@ -1725,11 +1731,11 @@ msgstr ""
 "هو مطلوب لحفظ/تحميل تاريخ البحث أو مواضع المؤشر.\n"
 
 #: src/history.c:245
-#, c-format, fuzzy
+#, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
-"المسار %s ليس مجلداً ويجب أن يكون كذلك.\n"
-"لن يتمكن نانو من تحميل أو حفظ تاريخ البحث أو مواضع المؤشر.\n"
+"يجب أن يكون المسار %s مجلدًا، لكنه ليس كذلك.\n"
+"لن يتمكن Mano من تحميل سجل البحث أو مواضع المؤشر أو حفظها.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1797,11 +1803,9 @@ msgstr ""
 "علامة '+' قبل اسم الملف. يمكن إضافة رقم العمود بعد الفاصلة.\n"
 
 #: src/mano.c:498
-#, c-format, fuzzy
+#, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
-msgstr ""
-"عندما يكون اسم الملف '-'، يقرأ نانو البيانات من المدخل القياسي.\n"
-"\n"
+msgstr "عندما يكون اسم الملف '-'، يقرأ Mano البيانات من المدخل القياسي.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -2001,9 +2005,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<ملف>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "استخدم هذا الملف فقط لضبط نانو"
+msgstr "استخدم هذا الملف وحده لضبط Mano"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2046,9 +2049,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<ملف>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "تحديد دليل العمل"
+msgstr "التزم بحدود مجلد العمل هذا"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2139,9 +2141,9 @@ msgid "Use better-known key bindings"
 msgstr "استخدام روابط مفاتيح أكثر شيوعًا"
 
 #: src/mano.c:657
-#, c-format, fuzzy
+#, c-format
 msgid " Mano, version %s\n"
-msgstr " جنو نانو، الإصدار %s\n"
+msgstr " Mano، الإصدار %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
 #: src/mano.c:661
@@ -2178,14 +2180,14 @@ msgid "Received SIGHUP or SIGTERM\n"
 msgstr "استقبال SIGHUP أو SIGTERM\n"
 
 #: src/mano.c:961
-#, c-format, fuzzy
+#, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr "عذرًا! انهار نانو! الرمز: %d. يرجى الإبلاغ عن علة.\n"
+msgstr "عذرًا! تعطّل Mano! الرمز: %d. يرجى الإبلاغ عن هذا الخلل.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "استخدم \"fg\" للعودة إلى نانو.\n"
+msgstr "استخدم \"fg\" للعودة إلى Mano.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2297,9 +2299,8 @@ msgid "Can open just one file\n"
 msgstr "يمكن فتح ملف واحد فقط\n"
 
 #: src/mano.c:2673
-#, fuzzy
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr "مرحباً بك في نانو. للمساعدة الأساسية، اضغط Ctrl+G."
+msgstr "مرحبًا بك في Mano. للمساعدة الأساسية، اضغط Ctrl+G."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2486,7 +2487,7 @@ msgstr "لا يوجد مفتاح مرتبط بالدالة '%s' في القائ�
 
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
-msgstr "عند الحاجة، استخدم نانو مع خيار -I لضبط إعدادات manorc الخاصة بك.\n"
+msgstr "عند الحاجة، استخدم mano مع الخيار -I لضبط إعدادات manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2819,9 +2820,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "هذه الرسالة تخص ملفاً غير مفتوح %s، هل تفتحه في مخزن مؤقت جديد؟"
+msgstr "رسالة تخص «%s». هل تفتح هذا الملف؟ "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2903,9 +2904,8 @@ msgid "No matches"
 msgstr "لا توجد مطابقات"
 
 #: src/utils.c:288 src/utils.c:299
-#, fuzzy
 msgid "Mano is out of memory!\n"
-msgstr "ذاكرة نانو نفدت!\n"
+msgstr "نفدت الذاكرة المتاحة لمحرر Mano!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2992,9 +2992,8 @@ msgstr ""
 "السطر %*zd/%zd (%2d%%)، العمود %2zu/%2zu (%3d%%)، المحرف %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-#, fuzzy
 msgid "The mano text editor"
-msgstr "محرر النصوص نانو"
+msgstr "محرر النصوص Mano"
 
 #: src/winio.c:3666
 msgid "version"
@@ -3013,9 +3012,8 @@ msgid "The Free Software Foundation"
 msgstr "مؤسسة البرمجيات الحرة"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "المترجمون الكثر ومشروع الترجمة (TP)"
+msgstr "جميع المترجمين"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3026,9 +3024,8 @@ msgid "and anyone else we forgot..."
 msgstr "وكل من نسينا ذكره..."
 
 #: src/winio.c:3673
-#, fuzzy
 msgid "Thank you for using mano!"
-msgstr "شكراً لاستخدامكم نانو!"
+msgstr "شكرًا لاستخدامك Mano!"
 
 #: lib/getopt.c:283
 #, c-format
@@ -3140,4 +3137,4 @@ msgstr "لا يوجد تعبير نمطي سابق"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "ضع «%s %s» قبل أول أمر «bind»"

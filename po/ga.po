@@ -1483,7 +1483,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Cabhair: Ionsáigh Comhad\n\n Cuir isteach ainm an chomhaid is mian leat ionsá isteach sa mhaolán reatha ag an áit ina bhfuil an cúrsóir faoi láthair.\n\n Má thiomsaigh tú mano le tacaíocht do mhaoláin iomadúla, agus má chumasaíonn tú an mód ilmhaoláin leis an rogha -F nó --multibuffer ar líne na n-orduithe, leis an scorán Meta-F, nó le comhad manorc, luchtófar an comhad ionsáite  i maolán ar leith (úsáid M-, agus M-. chun bogadh idir maoláin oscailte).  "
 
@@ -1690,9 +1689,8 @@ msgid "enable/disable"
 msgstr "(cumasú/díchumasú)"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -1978,7 +1976,7 @@ msgstr ""
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr ""
+msgstr "Ná húsáid ach an comhad seo chun mano a chumrú"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2021,9 +2019,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<comhadlann>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Socraigh an chomhadlann oibre"
+msgstr "Fan laistigh den chomhadlann oibre seo"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2156,6 +2153,8 @@ msgstr "Fuarthas SIGHUP nó SIGTERM\n"
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr ""
+"Ár leithscéal! Thuairteáil Mano! Cód: %d. Tuairiscigh an fabht, le do "
+"thoil.\n"
 
 #: src/mano.c:977
 #, c-format
@@ -2273,7 +2272,7 @@ msgstr ""
 
 #: src/mano.c:2673
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr ""
+msgstr "Fáilte go Mano. Brúigh Ctrl+G le haghaidh bunchabhrach."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2795,11 +2794,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Baineann an teachtaireacht seo le comhad %s gan oscailte; oscail i maolán "
-"nua é?"
+msgstr "Teachtaireacht faoi “%s”. An osclófar an comhad seo? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2879,7 +2876,7 @@ msgstr "Gan torthaí"
 
 #: src/utils.c:288 src/utils.c:299
 msgid "Mano is out of memory!\n"
-msgstr ""
+msgstr "Níl cuimhne fágtha ag Mano!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2983,9 +2980,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "na haistritheoirí go léir agus Tionscadal Aistriúcháin GNU"
+msgstr "na haistritheoirí go léir"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3109,4 +3105,4 @@ msgstr ""
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Cuir “%s %s” roimh an gcéad ordú “bind”"

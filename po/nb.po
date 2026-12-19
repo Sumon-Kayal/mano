@@ -1470,7 +1470,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hjelp til sett inn fil\n\n Skriv inn navnet på filen som skal settes inn ved markøren i det gjeldende bufferet.\n\n Dersom du har kompilert mano med støtte for flere filbuffer, og aktivisert dette med -F eller --multibuffer kommandolinjeflagget, Meta-F av/på bryteren eller i manorc filen vil filen som settes inn lastes i et eget buffer. Bruk M-, og M-. til å bytte mellom buffer. "
 
@@ -2024,9 +2023,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatiingdir=<kat>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Sett gjeldende katalog"
+msgstr "Begrens tilgangen til denne arbeidsmappen"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2793,9 +2791,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "Denne meldingen er for uåpnet fil %s, åpne den i en ny buffer?"
+msgstr "Melding om «%s». Åpne denne filen? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2966,9 +2964,8 @@ msgid "The Free Software Foundation"
 msgstr "Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "de mange oversettere og TP"
+msgstr "de mange oversetterne"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3092,4 +3089,4 @@ msgstr "Intet foregående regulært uttrykk"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Sett «%s %s» før den første «bind»-kommandoen"

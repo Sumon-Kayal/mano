@@ -273,7 +273,7 @@ msgstr "Fitxategi berria"
 #: src/files.c:852
 #, c-format
 msgid "File '%s' not found"
-msgstr ""
+msgstr "Ez da \"%s\" fitxategia aurkitu"
 
 #: src/files.c:859
 msgid "Reading from FIFO..."
@@ -492,7 +492,7 @@ msgstr ""
 #: src/files.c:2207
 #, c-format
 msgid "File '%s' exists; OVERWRITE? "
-msgstr ""
+msgstr "\"%s\" fitxategia badago. GAINIDATZI? "
 
 #: src/files.c:2231
 msgid "File on disk has changed"
@@ -528,7 +528,7 @@ msgstr "Erakutsi laguntza testu hau"
 
 #: src/global.c:596
 msgid "Close the current buffer / Exit from mano"
-msgstr ""
+msgstr "Itxi uneko bufferra / Irten Mano aplikaziotik"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1457,9 +1457,18 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "Txertatu fitxategia laguntza testua\n\n Idatzi buffer-ean uneko kurtsorearen posizioan txertatu nahi duzun fitxategiaren izena.\n\n Mano buffer anintz erabiltzeko euskarriarekin konpialtu baduzu, eta buffer anitzak aktibatuak badituzu -F edo --multibuffer komando-banderak erabiliz, Meta-F, edo manorc fitxategi baten bidez, fitxategi berri bat txertatzeak beste buffer batean kargatzen du (erabili M-, edo M-. buffer-ez aldatzeko).  "
+msgstr ""
+"Txertatu fitxategia laguntza testua\n"
+"\n"
+" Idatzi buffer-ean uneko kurtsorearen posizioan txertatu nahi duzun "
+"fitxategiaren izena.\n"
+"\n"
+" Mano buffer anitz erabiltzeko euskarriarekin konpilatu baduzu, eta buffer"
+" anitzak aktibatuak badituzu -F edo --multibuffer komando-banderak "
+"erabiliz, Meta-F, edo manorc fitxategi baten bidez, fitxategi berri bat "
+"txertatzeak beste buffer batean kargatzen du (erabili M-, edo M-. "
+"buffer-ez aldatzeko).  "
 
 #: src/help.c:94
 msgid ""
@@ -1642,9 +1651,8 @@ msgid "enable/disable"
 msgstr "gaitu/ezgaitu"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -1657,6 +1665,9 @@ msgstr ""
 #, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
+"%s bide-izenak direktorio bat izan behar du, baina ez da.\n"
+"Manok ezin izango ditu bilaketa-historia edo kurtsorearen kokapenak "
+"kargatu edo gorde.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1708,7 +1719,7 @@ msgstr ""
 #: src/mano.c:492
 #, c-format
 msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
-msgstr ""
+msgstr "Erabilera: mano [AUKERAK] [[+LERROA[,ZUTABEA]] FITXATEGIA]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
@@ -1723,6 +1734,9 @@ msgstr ""
 #, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
 msgstr ""
+"Fitxategiaren izena \"-\" denean, manok sarrera estandarretik irakurtzen "
+"ditu datuak.\n"
+"\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -1923,7 +1937,7 @@ msgstr ""
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr ""
+msgstr "Erabili fitxategi hau bakarrik Mano konfiguratzeko"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -1966,9 +1980,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Ezarri eragiketa direktorioa"
+msgstr "Mugatu sarbidea lan-direktorio honetara"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2061,7 +2074,7 @@ msgstr ""
 #: src/mano.c:657
 #, c-format
 msgid " Mano, version %s\n"
-msgstr ""
+msgstr " Mano, %s bertsioa\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
 #: src/mano.c:661
@@ -2100,7 +2113,7 @@ msgstr "SIGHUP edo SIGTERM jaso da\n"
 #: src/mano.c:961
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
+msgstr "Barkatu! Mano ustekabean itxi da! Kodea: %d. Eman errorearen berri.\n"
 
 #: src/mano.c:977
 #, c-format
@@ -2219,6 +2232,7 @@ msgstr ""
 #: src/mano.c:2673
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
 msgstr ""
+"Ongi etorri Mano aplikaziora. Oinarrizko laguntza lortzeko, sakatu Ctrl+G."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2406,6 +2420,8 @@ msgstr ""
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
+"Behar izanez gero, erabili mano -I aukerarekin manorc fitxategiko "
+"ezarpenak aldatzeko.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2429,7 +2445,7 @@ msgstr ""
 #: src/rcfile.c:1561
 #, c-format
 msgid "Cannot unset option '%s'"
-msgstr ""
+msgstr "Ezin da \"%s\" aukera desgaitu"
 
 #: src/rcfile.c:1566
 #, c-format
@@ -2734,9 +2750,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
+msgstr "\"%s\" fitxategirako mezua. Ireki fitxategia? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2807,7 +2823,7 @@ msgstr ""
 
 #: src/utils.c:288 src/utils.c:299
 msgid "Mano is out of memory!\n"
-msgstr ""
+msgstr "Mano memoriarik gabe geratu da!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2906,7 +2922,7 @@ msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
 msgid "the many translators"
-msgstr ""
+msgstr "itzultzaile guztiei"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3030,4 +3046,4 @@ msgstr ""
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Jarri \"%s %s\" lehen \"bind\" komandoaren aurretik"

@@ -1499,7 +1499,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hjælpetekst for indsæt fil\n\n Indtast navnet på en fil, der skal indsættes i den nuværende filbuffer på den aktuelle markørposition.\n\n Hvis du har kompileret mano med understøttelse for flere filbuffere, og aktiveret flere filbuffere med kommandolinjeflag -F eller --multibuffer, eller Meta-F-skifteren, eller brugt en manorc-fil, vil indsætning af en fil få den til at blive indlæst i en separat buffer (brug M-, og M-. til at skifte mellem filbuffere).  "
 
@@ -2057,9 +2056,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<kat>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Angiv arbejdskatalog"
+msgstr "Begræns adgangen til denne arbejdsmappe"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2830,9 +2828,9 @@ msgid "Zero messages from '%s'"
 msgstr "Nul beskeder fra “%s”"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "Denne besked er for uåbnet fil %s, åbn den i en ny buffer?"
+msgstr "Besked om “%s”. Åbn denne fil? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -3003,9 +3001,8 @@ msgid "The Free Software Foundation"
 msgstr "Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "de mange oversættere og TP"
+msgstr "de mange oversættere"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3129,4 +3126,4 @@ msgstr "Intet tidligere regulært udtryk"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Sæt “%s %s” før den første “bind”-kommando"

@@ -1476,7 +1476,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Pomocník príkazu Vložiť súbor\n\n Zadajte názov súboru, ktorý sa má vložiť do súčasného zásobníka a na súčasné umiestnenie kurzora.\n\n Ak ste zostavili mano s podporou viacerých zásobníkov a povolíte ich pomocou prepínača -F alebo --multibuffer v príkazovom riadku, Meta-F prepínača alebo súboru manorc, vloženie súboru spôsobí, že sa jeho obsah vloží do nového zásobníka (použite M-, a M-. na prepínanie medzi zásobníkmi súborov).  "
 
@@ -2034,9 +2033,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<prieč.>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Nastaviť pracovný priečinok"
+msgstr "Obmedziť prístup na tento pracovný priečinok"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2806,10 +2804,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Táto správa sa týka neotvoreného súboru %s, otvoriť ho v novom zásobníku?"
+msgstr "Správa pre „%s“. Otvoriť tento súbor? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2984,9 +2981,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "mnohým prekladateľom a TP"
+msgstr "mnohým prekladateľom"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3110,4 +3106,4 @@ msgstr "Žiadny predchádzajúci regulárny výraz"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Umiestnite „%s %s“ pred prvý príkaz „bind“"

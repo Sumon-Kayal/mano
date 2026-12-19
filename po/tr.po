@@ -532,9 +532,8 @@ msgid "Display this help text"
 msgstr "Bu yardım metnini göster"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "Geçerli dosya tamponunu kapat / Nanodan çık"
+msgstr "Geçerli dosya tamponunu kapat / Mano’dan çık"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1474,7 +1473,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Dosya Ekleme Yardım Metni\n\n Geçerli imleç konumundaki geçerli dosya tamponuna eklenmesi için dosyanın adını girin.\n\n Mano'yu çoklu dosya tamponu desteği ile derlemişseniz ve bunu -F ya da --multibuffer komut satırı bayrakları, Meta-F anahtarı veya bir manorc dosyası ile etkinleştirmişseniz, dosyayı eklemek farklı bir tampona yüklenmesine sebep olacaktır (dosya tamponları arasında geçiş için M-, ve M-. kullanın).  "
 
@@ -2033,9 +2031,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dizin>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Çalışma dizinini belirle"
+msgstr "Erişimi bu çalışma diziniyle sınırla"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2172,9 +2169,9 @@ msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr "Özür dileriz! Mano çöktü!  Kod: %d.  Lütfen bir hata bildirin.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "Nanoya geri dönmek için \"fg\" kullan.\n"
+msgstr "Mano’ya dönmek için \"fg\" kullanın.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2804,10 +2801,9 @@ msgid "Zero messages from '%s'"
 msgstr "'%s' kişisinden hiç mesaj yok"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Bu mesaj için %s açılmamış dosyası, yeni bir arabellekte mi onu açalım?"
+msgstr "“%s” için ileti. Bu dosya açılsın mı? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2977,9 +2973,8 @@ msgid "The Free Software Foundation"
 msgstr "Özgür Yazılım Vakfı"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "birçok çevirmen ve TP"
+msgstr "çok sayıdaki çevirmene"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3103,4 +3098,4 @@ msgstr "Düzenli ifadenin öncesi yok"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "“%s %s” satırını ilk “bind” komutundan önceye yerleştirin"

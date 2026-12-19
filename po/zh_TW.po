@@ -1458,7 +1458,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "插入檔案輔助說明\n\n 先輸入檔案名稱，該檔案中的內容將會插入在目前緩衝區的游標所在之處。\n\n 如果您所編譯的 mano 支援多重檔案緩衝區， 並使用 -F、--multibuffer 指令列旗標、Meta-F 開關或者 manorc 檔案來啟用此功能的話， 所插入的檔案將會被載入到獨立的緩衝區中（可利用 M-, 和 M-. 在檔案緩衝區間切換）。 "
 
@@ -1999,9 +1998,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<目錄>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "設定操作目錄"
+msgstr "將存取範圍限制在此工作目錄內"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2766,9 +2764,9 @@ msgid "Zero messages from '%s'"
 msgstr "沒有來自「%s」的訊息"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr "這個訊息關於未開啟的檔案 %s，是否在新緩衝區開啟此檔？"
+msgstr "有關於「%s」的訊息。要開啟此檔案嗎？ "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2933,9 +2931,8 @@ msgid "The Free Software Foundation"
 msgstr "自由軟體基金會"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "許多的翻譯者與 TP"
+msgstr "眾多翻譯者"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3059,4 +3056,4 @@ msgstr "沒有前一個正規表示式"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "請將「%s %s」放在第一個「bind」指令之前"

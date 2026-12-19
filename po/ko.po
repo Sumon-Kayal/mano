@@ -524,9 +524,8 @@ msgid "Display this help text"
 msgstr "이 도움말 텍스트를 표시합니다"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "현재 버퍼를 닫고 나노를 빠져나갑니다"
+msgstr "현재 버퍼 닫기 / Mano 종료"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1468,9 +1467,15 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "파일 삽입 도움말 텍스트\n\n 현재 파일 버퍼의 현재 커서 위치에 넣을 파일 이름을 입력하십시오.\n\n 나노에 다중 파일 버퍼 지원을 컴파일했고, 명령행에서 -F 또는 --multibuffer 명령행 플래그를 넣었다면 다중 파일 버퍼 기능을 쓸 수 있습니다. Meta-F 토글, manorc 파일에서 파일 내용을 넣으면 개별 버퍼에 불러올 수 있습니다(M-, 와 M-. 로 파일 버퍼를 이동할 수 있습니다).  "
+msgstr ""
+"파일 삽입 도움말\n"
+"\n"
+" 현재 파일 버퍼의 커서 위치에 삽입할 파일 이름을 입력하십시오.\n"
+"\n"
+" 여러 파일 버퍼를 지원하도록 Mano를 컴파일하고 명령행 옵션 -F 또는 --multibuffer, M-F 키 또는 manorc "
+"파일을 통해 이 기능을 켜면 삽입할 파일을 별도의 버퍼에 불러옵니다. M-, 키와 M-. 키로 파일 버퍼 사이를 전환할 수 있습니다."
+"  "
 
 #: src/help.c:94
 msgid ""
@@ -1652,16 +1657,13 @@ msgstr ""
 "\n"
 
 #: src/help.c:190
-#, fuzzy
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
 msgstr ""
-"나노 주요 도움말 내용\n"
+"Mano 기본 도움말\n"
 "\n"
-" 나노 편집기는 UW 피코 텍스트 편집기 기능과 용이성을 흉내내도록 설계했습니"
-"다.  편집기에 네가지 주 섹션이 있습니다.  최상단에는 프로그램 버전과 현재 편"
-"집 중인 파일 이름, 파일을 수정했는지 여부를 나타냅니다.  다음은 현재 편집중"
-"인 파일의 내용을 나타내는 주 편집기 창입니다.  상태 표시줄은 바닥으로 부터 세"
-"번째 행이며 중요한 메시지를 나타냅니다.  "
+" Mano 편집기는 UW Pico 텍스트 편집기의 기능과 사용 편의성을 본떠 설계했습니다. 편집기는 크게 네 부분으로 나뉩니다. 맨 "
+"위 줄에는 프로그램 버전, 현재 편집 중인 파일 이름, 파일 수정 여부가 나타납니다. 그 아래의 기본 편집 창에는 편집 중인 파일 "
+"내용이 표시됩니다. 아래에서 세 번째 줄은 중요한 메시지를 표시하는 상태 줄입니다.  "
 
 #: src/help.c:200
 msgid ""
@@ -1710,11 +1712,9 @@ msgstr ""
 "검색 기록 또는 커서 위치를 저장하고 불러올 때 필요합니다\n"
 
 #: src/history.c:245
-#, c-format, fuzzy
+#, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
-msgstr ""
-"%s 경로는 디렉터리여야 하지만 그렇지 않습니다.\n"
-"나노에서 검색 기록 또는 커서 위치를 불러오고 저장할 수 없습니다.\n"
+msgstr "%s 경로는 디렉터리여야 하지만 그렇지 않습니다.\nMano에서 검색 기록이나 커서 위치를 불러오거나 저장할 수 없습니다.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1783,11 +1783,9 @@ msgstr ""
 "컬럼 번호는 쉼표입력후 추가할 수 있습니다.\n"
 
 #: src/mano.c:498
-#, c-format, fuzzy
+#, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
-msgstr ""
-"파일 이름을 '-'으로 입력하면, 나노에서는 표준 입력에서 데이터를 가져옵니다.\n"
-"\n"
+msgstr "파일 이름이 '-'이면 mano는 표준 입력에서 데이터를 읽습니다.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -2031,9 +2029,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<디렉터리>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "처리 디렉터리 위치를 설정합니다"
+msgstr "이 작업 디렉터리 안에서만 작업합니다"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2124,9 +2121,9 @@ msgid "Use better-known key bindings"
 msgstr "잘 알려진 키 바인딩 사용"
 
 #: src/mano.c:657
-#, c-format, fuzzy
+#, c-format
 msgid " Mano, version %s\n"
-msgstr " GNU 나노. 버전 %s\n"
+msgstr " Mano 버전 %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
 #: src/mano.c:661
@@ -2164,15 +2161,14 @@ msgid "Received SIGHUP or SIGTERM\n"
 msgstr "SIGHUP 또는 SIGTERM 시그널을 받았습니다\n"
 
 #: src/mano.c:961
-#, c-format, fuzzy
+#, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
-"아이고! 미안합니다! 나노가 깨져버렸네요! 코드: %d.  버그를 알려주세요.\n"
+msgstr "죄송합니다! Mano가 비정상적으로 종료되었습니다! 코드: %d. 버그를 보고해 주십시오.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "나노로 돌아가려면 \"fg\"를 사용하십시오.\n"
+msgstr "Mano로 돌아가려면 \"fg\"를 사용하십시오.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2284,9 +2280,8 @@ msgid "Can open just one file\n"
 msgstr "하나의 파일만 열 수 있습니다\n"
 
 #: src/mano.c:2673
-#, fuzzy
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr "나노 사용을 환영합니다!  기본 도움말을 보려면 Ctrl+G키를 누르십시오."
+msgstr "Mano 사용을 환영합니다. 기본 도움말을 보려면 Ctrl+G를 누르십시오."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2807,10 +2802,9 @@ msgid "Zero messages from '%s'"
 msgstr "'%s'의 메시지 없음"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"이 메시지는 열지 않은 %s 파일에서 나왔습니다. 새 버퍼에서 여시겠습니까?"
+msgstr "'%s' 파일에 대한 메시지입니다. 이 파일을 여시겠습니까? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2877,9 +2871,8 @@ msgid "No matches"
 msgstr "일치하는 항목 없음"
 
 #: src/utils.c:288 src/utils.c:299
-#, fuzzy
 msgid "Mano is out of memory!\n"
-msgstr "나노에서 사용할 메모리가 부족합니다!\n"
+msgstr "Mano에서 사용할 메모리가 부족합니다!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2955,9 +2948,8 @@ msgid "line %*zd/%zd (%2d%%), col %2zu/%2zu (%3d%%), char %*zu/%zu (%2d%%)"
 msgstr "행 %*zd/%zd (%2d%%), 열 %2zu/%2zu (%3d%%), 문자 %*zu/%zu (%2d%%)"
 
 #: src/winio.c:3665
-#, fuzzy
 msgid "The mano text editor"
-msgstr "나노 텍스트 편집기"
+msgstr "Mano 텍스트 편집기"
 
 #: src/winio.c:3666
 msgid "version"
@@ -2976,9 +2968,8 @@ msgid "The Free Software Foundation"
 msgstr "자유 소프트웨어 재단"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "다수 번역자와 TranslationProject"
+msgstr "많은 번역자 여러분"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -2989,9 +2980,8 @@ msgid "and anyone else we forgot..."
 msgstr "그리고 우리가 잊은 다른 여러분..."
 
 #: src/winio.c:3673
-#, fuzzy
 msgid "Thank you for using mano!"
-msgstr "나노를 사용해주셔서 감사합니다!"
+msgstr "Mano를 사용해 주셔서 감사합니다!"
 
 #: lib/getopt.c:283
 #, c-format
@@ -3103,4 +3093,4 @@ msgstr "이전 정규 표현식이 없습니다"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "첫 번째 'bind' 명령 앞에 '%s %s'을(를) 넣으십시오"

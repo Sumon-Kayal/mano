@@ -1473,7 +1473,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Hjälptext för infoga fil\n\n Ange namnet på den fil som ska sättas in i den aktuella filbufferten på den aktuella platsen för markören.\n\n Om mano har kompilerats med stöd för flera filbuffertar och du aktiverar detta med kommandoradsflaggan -F eller --multibuffer, tangentkombinationen Meta-F eller en manorc-fil, läses varje infogad fil in i en separat buffert. Använd M-, och M-. för att växla mellan filbuffertarna.  "
 
@@ -1988,9 +1987,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<fil>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "Använd bara denna konfigurationsfil"
+msgstr "Använd bara denna fil för att konfigurera mano"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2033,9 +2031,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<kat>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Ställ in arbetskatalog"
+msgstr "Begränsa åtkomsten till denna arbetskatalog"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2801,10 +2798,9 @@ msgid "Zero messages from '%s'"
 msgstr "Inga meddelanden från ”%s”"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Meddelandet gäller filen %s som inte är öppen. Öppna den i en ny buffert?"
+msgstr "Meddelande för ”%s”. Öppna denna fil? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2973,9 +2969,8 @@ msgid "The Free Software Foundation"
 msgstr "Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "de många översättarna och TP"
+msgstr "de många översättarna"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3099,4 +3094,4 @@ msgstr "Inget tidigare reguljärt uttryck"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Placera ”%s %s” före det första ”bind”-kommandot"

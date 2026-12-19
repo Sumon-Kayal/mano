@@ -535,9 +535,8 @@ msgid "Display this help text"
 msgstr "Näytä tämä ohjeteksti"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "Sulje nykyinen puskuri / Poistu nanosta"
+msgstr "Sulje nykyinen puskuri / Poistu Manosta"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1479,9 +1478,18 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
-msgstr "Lisää tiedosto -komennon käyttöohje\n\n Kirjoita tiedoston nimi, jonka sisältö lisätään nykyiseen tiedostopuskuriin kohdistimen kohdalle.\n\n Jos olet kääntänyt nanon useamman tiedostopuskurin tuella, ja ottanut tuen käyttöön komentorivilipulla -F tai --multibuffer, Meta-F-näppäinkomennolla tai manorc-tiedostossa, tiedoston sisältö ladataan erilliseen puskuriin. (Tiedostopuskureita voit vaihtaa näppäinkomennoilla M-, ja M-.).  "
+msgstr ""
+"Lisää tiedosto -komennon käyttöohje\n"
+"\n"
+" Kirjoita tiedoston nimi, jonka sisältö lisätään nykyiseen "
+"tiedostopuskuriin kohdistimen kohdalle.\n"
+"\n"
+" Jos olet kääntänyt Manon useamman tiedostopuskurin tuella, ja ottanut "
+"tuen käyttöön komentorivilipulla -F tai --multibuffer, "
+"Meta-F-näppäinkomennolla tai manorc-tiedostossa, tiedoston sisältö "
+"ladataan erilliseen puskuriin. (Tiedostopuskureita voit vaihtaa "
+"näppäinkomennoilla M-, ja M-.).  "
 
 #: src/help.c:94
 msgid ""
@@ -1669,7 +1677,15 @@ msgstr ""
 
 #: src/help.c:190
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
-msgstr "Nanon pääohje\n\n Mano-editori on suunniteltu vastaamaan toiminnallisuudeltaan ja helppokäyttöisyydeltään UW Pico -tekstieditoria. Nanossa koostuu neljästä osasta. Ylin rivi näyttää ohjelman versionumeron, muokattavana olevan tiedoston nimen sekä sen, onko tiedostoa muutettu. Seuraavana on pääikkuna, jossa näkyy muokattava tiedosto. Kolmantena alhaalta lukien oleva tilarivi näyttää tärkeät viestit.  "
+msgstr ""
+"Manon pääohje\n"
+"\n"
+" Mano-editori on suunniteltu vastaamaan toiminnallisuudeltaan ja "
+"helppokäyttöisyydeltään UW Pico -tekstieditoria. Mano koostuu neljästä "
+"osasta. Ylin rivi näyttää ohjelman versionumeron, muokattavana olevan "
+"tiedoston nimen sekä sen, onko tiedostoa muutettu. Seuraavana on "
+"pääikkuna, jossa näkyy muokattava tiedosto. Kolmantena alhaalta lukien "
+"oleva tilarivi näyttää tärkeät viestit.  "
 
 #: src/help.c:200
 msgid ""
@@ -1994,9 +2010,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<tiedosto>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "Käytä vain tätä tiedostoa nanon konfigurointiin"
+msgstr "Lue Manon asetukset vain tästä tiedostosta"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2039,9 +2054,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<hak>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Aseta toimintahakemisto"
+msgstr "Rajoita käyttö tähän työhakemistoon"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2178,9 +2192,9 @@ msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr "Sori! Mano kaatui!  Koodi: %d.  Ilmoitathan ohjelmaviasta.\n"
 
 #: src/mano.c:977
-#, c-format, fuzzy
+#, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr "Palaa nanoon komennolla ”fg”.\n"
+msgstr "Palaa Manoon komennolla ”fg”.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2294,9 +2308,8 @@ msgid "Can open just one file\n"
 msgstr "Voi avata vain yhden tiedoston\n"
 
 #: src/mano.c:2673
-#, fuzzy
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr "Tervetuloa nanoon. Perusohjeen näkee näppäilemällä Ctrl+G."
+msgstr "Tervetuloa Manoon. Perusohjeen näkee näppäilemällä Ctrl+G."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2484,7 +2497,9 @@ msgstr "”%s”-funktioon ei ole sidottu näppäintä ”%s”-valikossa. Poist
 
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
-msgstr "Käytä tarvittaessa nanoa valitsimella -I manorc:n asetusten säätämiseksi.\n"
+msgstr ""
+"Käytä tarvittaessa komentoa ”mano -I” manorc-tiedoston asetusten "
+"muuttamiseen.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2817,11 +2832,9 @@ msgid "Zero messages from '%s'"
 msgstr "Ei viestejä tiedostosta ”%s”"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Tämä viesti on avamaattomalle tiedostolle %s, avataanko se uudessa "
-"puskurissa?"
+msgstr "Viesti tiedostolle ”%s”. Avataanko tiedosto? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2891,9 +2904,8 @@ msgid "No matches"
 msgstr "Ei vastaavaavuuksia"
 
 #: src/utils.c:288 src/utils.c:299
-#, fuzzy
 msgid "Mano is out of memory!\n"
-msgstr "Nanolta loppui muisti!\n"
+msgstr "Manolta loppui muisti!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2992,9 +3004,8 @@ msgid "The Free Software Foundation"
 msgstr "Free Software Foundationille"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "lukuisille kielenkääntäjille ja Translation Projectille"
+msgstr "lukuisille kääntäjille"
 
 #  Special thanks to: (nimiä) For ncurses: (nimiä)
 #: src/winio.c:3671
@@ -3006,9 +3017,8 @@ msgid "and anyone else we forgot..."
 msgstr "ja kaikille muille, jotka unohdimme..."
 
 #: src/winio.c:3673
-#, fuzzy
 msgid "Thank you for using mano!"
-msgstr "Kiitos nanon käyttämisestä!"
+msgstr "Kiitos Manon käyttämisestä!"
 
 #: lib/getopt.c:283
 #, c-format
@@ -3120,4 +3130,4 @@ msgstr "Ei edellistä säännöllistä lauseketta"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Sijoita ”%s %s” ennen ensimmäistä ”bind”-komentoa"

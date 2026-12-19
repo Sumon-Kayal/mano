@@ -532,9 +532,8 @@ msgid "Display this help text"
 msgstr "prikazuje ovu pomoć izlazi"
 
 #: src/global.c:596
-#, fuzzy
 msgid "Close the current buffer / Exit from mano"
-msgstr "zatvara trenutačni međuspremnik / izlaz iz nanoa"
+msgstr "zatvara trenutačni međuspremnik / izlazi iz programa Mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1472,7 +1471,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "===  Umetanje datoteke  ===\n\n Upišite naziv datoteke koju treba umetnuti u trenutačni međuspremnik datoteke na trenutačno mjesto kursora.\n\n Ako je mano preveden s podrškom za više međuspremnika datoteka, a više međuspremnika omogućite opcijama naredbenog retka -F ili --multibuffer, kraticom Meta-F ili datotekom manorc, datoteka će se učitati u zaseban međuspremnik (koristite M-, i M-. za prebacivanje između međuspremnika datoteka).  "
 
@@ -1988,9 +1986,8 @@ msgid "--rcfile=<file>"
 msgstr "--rcfile=<datoteka>"
 
 #: src/mano.c:585
-#, fuzzy
 msgid "Use only this file for configuring mano"
-msgstr "koristi samo ovu datoteku za postavke"
+msgstr "za postavke programa Mano koristi samo ovu datoteku"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2033,9 +2030,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<dir>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "postavlja radni direktorij"
+msgstr "ograničava pristup na ovaj radni direktorij"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2804,10 +2800,9 @@ msgid "Zero messages from '%s'"
 msgstr "Nula poruka od '%s'"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Ova je poruka za neotvorenu datoteku %s; otvoriti je u novom međuspremniku?"
+msgstr "Poruka za „%s”. Otvoriti ovu datoteku? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2982,9 +2977,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "mnogi prevoditelji i TP"
+msgstr "brojni prevoditelji"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3108,4 +3102,4 @@ msgstr "Nema prethodnog regularnog izraza"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Stavite „%s %s” prije prve naredbe „bind”"

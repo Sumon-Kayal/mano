@@ -1471,7 +1471,6 @@ msgid ""
 msgstr "Nápověda pro Přejít na řádek\n\n Zadejte číslo řádku, na který si přejete přejít, a stiskněte klávesu Enter. Pokud je v textu menší počet řádků, než jaký jste udali, mano provede skok na poslední řádek v souboru.\n\n Následující funkční klávesy jsou dostupné v režimu Přejít na řádek:\n\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Nápověda pro Vložit soubor\n\n Zadejte název souboru, který se má vložit do nynější souborové vyrovnávací paměti v současné poloze ukazatele.\n\n Pokud jste mano sestavili s podporou pro více souborových vyrovnávacích pamětí, a povolili tuto funkci více souborových vyrovnávacích pamětí volbou příkazového řádku -F nebo --multibuffer, kombinací kláves Meta-F, nebo s pomocí souboru manorc, vložení souboru povede k tomu, že bude nahrán do oddělené vyrovnávací paměti (použijte M-, a M-. pro přepínání mezi souborovými vyrovnávacími paměťmi). "
 
@@ -2034,9 +2033,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<adresář>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Nastavit pracovní adresář"
+msgstr "Omezit přístup na tento pracovní adresář"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2809,11 +2807,9 @@ msgid "Zero messages from '%s'"
 msgstr "Žádné zprávy od '%s'"
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Tato zpráva se týká neotevřeného souboru %s. Otevřít v nové vyrovnávací "
-"paměti?"
+msgstr "Zpráva pro „%s“. Otevřít tento soubor? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2988,9 +2984,8 @@ msgid "The Free Software Foundation"
 msgstr "The Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "překladatelům a TP"
+msgstr "všem překladatelům"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3114,4 +3109,4 @@ msgstr "Žádný předchozí regulární výraz"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Umístěte „%s %s“ před první příkaz „bind“"

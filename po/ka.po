@@ -491,7 +491,7 @@ msgstr ""
 #: src/files.c:2207
 #, c-format
 msgid "File '%s' exists; OVERWRITE? "
-msgstr ""
+msgstr "ფაილი „%s“ უკვე არსებობს. გადავაწერო? "
 
 #: src/files.c:2231
 msgid "File on disk has changed"
@@ -1440,9 +1440,17 @@ msgid ""
 msgstr ""
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr ""
+"ფაილის ჩასმის დახმარება\n"
+"\n"
+" შეიყვანეთ იმ ფაილის სახელი, რომლის შიგთავსიც მიმდინარე ბუფერში კურსორის "
+"ადგილას უნდა ჩასვათ.\n"
+"\n"
+" თუ Mano რამდენიმე ფაილის ბუფერის მხარდაჭერით ააგეთ და ეს რეჟიმი ჩართეთ "
+"ბრძანების სტრიქონის პარამეტრით -F ან --multibuffer, კლავიშთა კომბინაციით "
+"M-F ან manorc ფაილის მეშვეობით, ჩასმისას ფაილი ცალკე ბუფერში ჩაიტვირთება. "
+"ბუფერებს შორის გადასართავად გამოიყენეთ M-, და M-. კლავიშთა კომბინაციები.  "
 
 #: src/help.c:94
 msgid ""
@@ -1609,6 +1617,9 @@ msgstr ""
 #, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
+"ბილიკი %s საქაღალდე უნდა იყოს, მაგრამ არ არის.\n"
+"Mano ვერ შეძლებს ძიების ისტორიის ან კურსორის მდებარეობების ჩატვირთვას ან "
+"შენახვას.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1923,9 +1934,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<სქღლდ>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "სამუშაო საქაღალდის დაყენება"
+msgstr "წვდომის შეზღუდვა ამ სამუშაო საქაღალდით"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2058,11 +2068,13 @@ msgstr ""
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
 msgstr ""
+"სამწუხაროდ, Mano ავარიულად დასრულდა! კოდი: %d. გთხოვთ, შეგვატყობინოთ "
+"შეცდომის შესახებ.\n"
 
 #: src/mano.c:977
 #, c-format
 msgid "Use \"fg\" to return to mano.\n"
-msgstr ""
+msgstr "Mano-ში დასაბრუნებლად გამოიყენეთ „fg“.\n"
 
 #: src/mano.c:1120
 msgid "Current syntax determines Tab"
@@ -2297,7 +2309,7 @@ msgstr ""
 #: src/rcfile.c:950 src/rcfile.c:1520
 #, c-format
 msgid "Command '%s' not understood"
-msgstr ""
+msgstr "ბრძანება „%s“ გაუგებარია"
 
 #: src/rcfile.c:978
 msgid "Path is too long"
@@ -2363,6 +2375,8 @@ msgstr ""
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
+"საჭიროების შემთხვევაში გაუშვით mano პარამეტრით -I, რომ შეცვალოთ manorc-ის "
+"პარამეტრები.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2372,7 +2386,7 @@ msgstr ""
 #: src/rcfile.c:1491
 #, c-format
 msgid "Command '%s' not allowed in included file"
-msgstr ""
+msgstr "ჩართულ ფაილში ბრძანება „%s“ დაუშვებელია"
 
 #: src/rcfile.c:1532
 msgid "Missing option"
@@ -2386,12 +2400,12 @@ msgstr "უცნობი პარამეტრი %s"
 #: src/rcfile.c:1561
 #, c-format
 msgid "Cannot unset option '%s'"
-msgstr ""
+msgstr "პარამეტრის „%s“ გამორთვა შეუძლებელია"
 
 #: src/rcfile.c:1566
 #, c-format
 msgid "Option '%s' requires an argument"
-msgstr ""
+msgstr "პარამეტრს „%s“ არგუმენტი სჭირდება"
 
 #: src/rcfile.c:1578
 #~ msgid "Argument is not a valid multibyte string"
@@ -2691,9 +2705,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
+msgstr "შეტყობინება ფაილისთვის „%s“. გავხსნა ეს ფაილი? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2764,7 +2778,7 @@ msgstr "დათხვევა არ არსებობს"
 
 #: src/utils.c:288 src/utils.c:299
 msgid "Mano is out of memory!\n"
-msgstr ""
+msgstr "Mano-სთვის მეხსიერება აღარ არის!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2843,7 +2857,7 @@ msgstr ""
 
 #: src/winio.c:3665
 msgid "The mano text editor"
-msgstr ""
+msgstr "ტექსტური რედაქტორი Mano"
 
 #: src/winio.c:3666
 msgid "version"
@@ -2863,7 +2877,7 @@ msgstr ""
 
 #: src/winio.c:3670
 msgid "the many translators"
-msgstr ""
+msgstr "მრავალ მთარგმნელს"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -2875,7 +2889,7 @@ msgstr ""
 
 #: src/winio.c:3673
 msgid "Thank you for using mano!"
-msgstr ""
+msgstr "გმადლობთ, რომ იყენებთ Mano-ს!"
 
 #: lib/getopt.c:283
 #, c-format
@@ -2987,4 +3001,4 @@ msgstr "წინა რეგულარული გამოსახულ�
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "მოათავსეთ „%s %s“ პირველ „bind“ ბრძანებამდე"

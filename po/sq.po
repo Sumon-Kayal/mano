@@ -1480,7 +1480,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Tekst Ndihme për Futni Kartelë\n\n Shtypni emrin e një kartele për ta futur te buffer-i i tanishëm i kartelave në vendndodhjen aktuale të kursorit.\n\n Nëse e keni përpiluar mano-n me mbulim për buffer-a kartelash dhe keni aktivizuar buffer-a të shumtë kartelash, përmes parametrave -F, ose --multibuffer, të rreshtit të urdhrave, përmes Meta-F, ose përmes një kartele manorc, futja e një kartele do të bëjë që ajo të ngarkohet brenda një buffer-i më vete (që të kaloni nga një “buffer” kartelash në tjetër, përdorni M-, dhe M-.).  "
 
@@ -2036,9 +2035,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<drj>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Caktoni drejtori veprimesh"
+msgstr "Kufizoje hyrjen te kjo drejtori pune"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2809,10 +2807,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
-"Ky mesazh është për kartelën e pahapur %s, të hapet në një buffer të ri?"
+msgstr "Mesazh për “%s”. Të hapet kjo kartelë? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2982,9 +2979,8 @@ msgid "The Free Software Foundation"
 msgstr "Free Software Foundation"
 
 #: src/winio.c:3670
-#, fuzzy
 msgid "the many translators"
-msgstr "mjaft përkthyesit dhe TP-në"
+msgstr "përkthyesit e shumtë"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3108,4 +3104,4 @@ msgstr "S’ka shprehje të rregullt të mëparshme"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Vendoseni “%s %s” para urdhrit të parë “bind”"

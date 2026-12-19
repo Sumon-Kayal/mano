@@ -274,7 +274,7 @@ msgstr "Нов файл"
 #: src/files.c:852
 #, c-format
 msgid "File '%s' not found"
-msgstr ""
+msgstr "Файлът „%s“ не е намерен"
 
 #: src/files.c:859
 msgid "Reading from FIFO..."
@@ -493,7 +493,7 @@ msgstr ""
 #: src/files.c:2207
 #, c-format
 msgid "File '%s' exists; OVERWRITE? "
-msgstr ""
+msgstr "Файлът „%s“ съществува. Да се ПРЕЗАПИШЕ ли? "
 
 #: src/files.c:2231
 msgid "File on disk has changed"
@@ -529,7 +529,7 @@ msgstr "Извежда тази помощна информация"
 
 #: src/global.c:596
 msgid "Close the current buffer / Exit from mano"
-msgstr ""
+msgstr "Затваряне на текущия буфер / Изход от Mano"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
@@ -1460,7 +1460,6 @@ msgstr ""
 "\n"
 
 #: src/help.c:85
-#, fuzzy
 msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr "Помощен текст за „Вмъкване на файл“\n\n Напишете името на файла за вмъкване в текущия буфер на позицията на курсора.\n\n Ако сте компилирали mano с поддръжка на много буфери и сте ги активирали с флаговете -F или --multibuffer, комбинацията Meta-F или файла manorc, файлът за вмъкване ще се зареди в отделен буфер. Използвайте M-, и M-., за да превключвате между буферите.  "
 
@@ -1654,9 +1653,8 @@ msgid "enable/disable"
 msgstr "(вкл/изкл)"
 
 #: src/help.c:584 src/mano.c:1660
-#, fuzzy
 msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
+msgstr "^F = Ctrl+F    M-F = Alt+F"
 
 #: src/history.c:238
 #, c-format
@@ -1669,6 +1667,9 @@ msgstr ""
 #, c-format
 msgid "Path %s is not a directory and needs to be.\nMano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
+"Пътят %s трябва да е директория, но не е.\n"
+"Mano няма да може да зарежда или запазва историята на търсенията и "
+"позициите на курсора.\n"
 
 #: src/history.c:338 src/history.c:476
 #, c-format
@@ -1720,7 +1721,7 @@ msgstr ""
 #: src/mano.c:492
 #, c-format
 msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
-msgstr ""
+msgstr "Употреба: mano [ОПЦИИ] [[+РЕД[,КОЛОНА]] ФАЙЛ]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.
@@ -1734,7 +1735,7 @@ msgstr ""
 #: src/mano.c:498
 #, c-format
 msgid "When a filename is '-', mano reads data from standard input.\n\n"
-msgstr ""
+msgstr "Когато името на файла е „-“, mano чете данни от стандартния вход.\n\n"
 
 #. TRANSLATORS: The next three are column headers of the --help output.
 #: src/mano.c:500
@@ -1935,7 +1936,7 @@ msgstr ""
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr ""
+msgstr "Настройване на Mano само с този файл"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -1978,9 +1979,8 @@ msgid "--operatingdir=<dir>"
 msgstr "--operatingdir=<дир>"
 
 #: src/mano.c:607
-#, fuzzy
 msgid "Stay within this working directory"
-msgstr "Работна директория"
+msgstr "Ограничаване до тази работна директория"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
@@ -2073,7 +2073,7 @@ msgstr ""
 #: src/mano.c:657
 #, c-format
 msgid " Mano, version %s\n"
-msgstr ""
+msgstr " Mano, версия %s\n"
 
 #. TRANSLATORS: The %s is the year of the latest release.
 #: src/mano.c:661
@@ -2112,7 +2112,7 @@ msgstr "Получи се SIGHUP или SIGTERM\n"
 #: src/mano.c:961
 #, c-format
 msgid "Sorry! Mano crashed!  Code: %d.  Please report a bug.\n"
-msgstr ""
+msgstr "За съжаление Mano се срина! Код: %d. Моля, докладвайте за грешката.\n"
 
 #: src/mano.c:977
 #, c-format
@@ -2230,7 +2230,7 @@ msgstr ""
 
 #: src/mano.c:2673
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
-msgstr ""
+msgstr "Добре дошли в Mano. За основна помощ натиснете Ctrl+G."
 
 #: src/mano.c:2720
 msgid "Byte Order Mark"
@@ -2419,6 +2419,8 @@ msgstr ""
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
 msgstr ""
+"Ако е нужно, стартирайте mano с опцията -I, за да промените настройките в "
+"manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format
@@ -2442,7 +2444,7 @@ msgstr ""
 #: src/rcfile.c:1561
 #, c-format
 msgid "Cannot unset option '%s'"
-msgstr ""
+msgstr "Опцията „%s“ не може да се изключи"
 
 #: src/rcfile.c:1566
 #, c-format
@@ -2747,9 +2749,9 @@ msgid "Zero messages from '%s'"
 msgstr ""
 
 #: src/text.c:2834
-#, c-format, fuzzy
+#, c-format
 msgid "Message for '%s'. Open this file? "
-msgstr ""
+msgstr "Съобщение за „%s“. Да се отвори ли файлът? "
 
 #: src/text.c:2869
 msgid "No messages for this file"
@@ -2820,7 +2822,7 @@ msgstr ""
 
 #: src/utils.c:288 src/utils.c:299
 msgid "Mano is out of memory!\n"
-msgstr ""
+msgstr "Няма достатъчно памет за Mano!\n"
 
 #: src/winio.c:93
 msgid "Recording a macro..."
@@ -2919,7 +2921,7 @@ msgstr "Фондация „Свободен софтуер“"
 
 #: src/winio.c:3670
 msgid "the many translators"
-msgstr ""
+msgstr "многобройните преводачи"
 
 #: src/winio.c:3671
 msgid "For ncurses:"
@@ -3043,4 +3045,4 @@ msgstr "Няма предхождащ регулярен израз"
 #: src/rcfile.c:1625
 #, c-format
 msgid "Put '%s %s' before first 'bind' command"
-msgstr ""
+msgstr "Поставете „%s %s“ преди първата команда „bind“"
