@@ -52,7 +52,7 @@ def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, sta
             start = len(data)
             if isinstance(keys, int):
                 os.kill(pid, keys)
-            else:
+            elif keys is not None:
                 os.write(fd, keys)
             if expected is not None:
                 wait_for(expected, start)
@@ -398,8 +398,17 @@ def main():
             (b"\x11", None),                 # Ctrl-Q quits.
         ], flow_control=False)
         assert p.read_text()=="modern!"
+        other=Path(folder)/"modern-open.txt";other.write_text("second buffer")
+        run_editor(mano, ["--modernbindings", str(p)], [
+            (b"\x0f", b"Open file: "),
+            (str(other).encode()+b"\r", b"Opened buffer"),
+            (b"\x11", b"Buffer closed"),
+            (b"\x11", None),
+        ])
         p.write_text("zero document")
         output=run_editor(mano, ["-0U", "--syntax=none", str(p)], [
+            (b"\x03", b"Line 1, column 1"),
+            (None, b"zero document"),  # Timeout restores the full edit window.
             (b"\x05", b"zero document"),
             (b"!", b"zero document!"),
             (b"\x0f", b"File Name to Write: "),

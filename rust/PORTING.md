@@ -20,7 +20,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 
 ## Remaining compatibility work
 
-- Full Nano syntax/configuration parity: magic detection differences (optional external file command), additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and command-line options.
+- Full Nano syntax/configuration parity: magic detection differences (optional external file command), additional directives, platform-specific multiline regex differences, all menu/shortcut bindings and exact option semantics (including signed/dynamic fill widths and startup search positions). All 13 previously missing CLI switches are recognized and wired to behavior.
 - Terminal-specific ambiguous-width and grapheme positioning parity, advanced visual wrap navigation and paragraph/selection behavior (including exact minibar and zero-mode behavior). Rendered clusters use UnicodeWidthStr; terminal/font behavior can still differ.
 - Advanced search modes and history interoperability, platform-specific POSIX regex extensions and complete Nano replacement semantics.
 - Exact Nano browser behavior, advanced completion ordering, advanced mouse handling, macro commands involving prompts and exact anchor and undo parity.

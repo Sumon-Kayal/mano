@@ -186,7 +186,7 @@ fn line_left(soft:bool,solo:bool,current:bool,visual_left:usize,start_col:usize)
 fn horizontal_offset(visual:usize,left:usize,avail:usize,solo:bool)->usize{
     if solo{
         let step=(avail/2).max(1);
-        if visual<left || visual>=left+avail{visual/step*step}else{left}
+        if visual<left{visual/step*step}else if visual>=left+avail{(visual+1-avail).div_ceil(step)*step}else{left}
     }else if visual<left{visual}else if visual>=left+avail{visual+1-avail}else{left}
 }
 fn message_delay(cfg:&Config)->Duration{
@@ -1095,7 +1095,7 @@ mod tests {
         assert_eq!(message_keys(&cfg),1);cfg.quickblank=true;assert_eq!(message_delay(&cfg),Duration::from_millis(800));
         cfg.zero=false;cfg.constant_show=true;assert_eq!(message_keys(&cfg),20);
         assert_eq!(line_left(false,true,false,42,0),0);assert_eq!(line_left(false,true,true,42,0),42);
-        assert_eq!(horizontal_offset(105,0,100,true),100);assert_eq!(horizontal_offset(105,0,100,false),6);
+        assert_eq!(horizontal_offset(105,0,100,true),50);assert_eq!(horizontal_offset(150,0,100,true),100);assert_eq!(horizontal_offset(105,0,100,false),6);
         assert_eq!(modern_key(KeyEvent::new(KeyCode::Char('q'),KeyModifiers::CONTROL)).code,KeyCode::Char('x'));
         assert_eq!(modern_key(KeyEvent::new(KeyCode::Char('z'),KeyModifiers::CONTROL)).modifiers,KeyModifiers::ALT);
     }
