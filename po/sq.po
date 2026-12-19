@@ -231,7 +231,7 @@ msgstr "%s është menduar vetëm për lexim"
 #: src/files.c:428
 #, c-format
 msgid "'%s' is an invalid filename"
-msgstr "“%s” është emër i pavlefshëm pajisjeje"
+msgstr "“%s” është emër i pavlefshëm kartele"
 
 #. TRANSLATORS: First %s is file name, second %s is file format.
 #: src/files.c:534

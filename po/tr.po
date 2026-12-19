@@ -2544,7 +2544,7 @@ msgstr "Sözdizimi genişletmek için \"%s\" bulunamadı"
 #: src/rcfile.c:1566
 #, c-format
 msgid "Command '%s' not allowed in included file"
-msgstr "Dosyada '%s komutunun kullanımına izin verilmiyor"
+msgstr "Dosyada '%s' komutunun kullanımına izin verilmiyor"
 
 #: src/rcfile.c:1607
 msgid "Missing option"

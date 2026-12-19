@@ -2096,7 +2096,7 @@ msgstr "--operatingdir=<kat>"
 
 #: src/mano.c:607
 msgid "Stay within this directory"
-msgstr "Ograniczenie dostępu do tego katalogu"
+msgstr "Pozostań w obrębie tego katalogu"
 
 #: src/mano.c:609
 msgid "Preserve XON (^Q) and XOFF (^S) keys"
