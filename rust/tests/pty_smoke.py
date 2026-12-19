@@ -112,6 +112,27 @@ def main():
         assert p.read_bytes() == b""
         p.write_bytes(b"a b\n")
         run_editor(mano, ["--whitespacedisplay", str(p)], [(b"\x18", None)], start_marker="a·b".encode(), nano_defaults=True)
+        # Marked block indentation, undo and redo; binding aliases execute
+        # the same real editor operations, not placeholder shortcuts.
+        rc = Path(folder) / "block.manorc"
+        rc.write_text("bind F2 indent main\nbind F3 unindent main\nbind F4 cutrestoffile main\nbind F5 fulljustify main\n")
+        p.write_text("one\n\ntwo\nthree")
+        run_editor(mano, ["--rcfile", str(rc), "-E", "-T4", str(p)], [
+            (b"\x1ba", None), (b"\x1b[B\x1b[B\x05", None),
+            (b"\x1bOQ", b"Modified"), (b"\x1bOR", None),
+            (b"\x1bu", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text() == "    one\n\n    two\nthree"
+        p.write_text("one two\nthree\n\nfour five\nsix")
+        run_editor(mano, ["--rcfile", str(rc), "-M", "-r40", str(p)], [
+            (b"\x1b[15~", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text() == "one two three\n\nfour five six"
+        p.write_text("first\nsecond\nthird")
+        run_editor(mano, ["--rcfile", str(rc), "+2", str(p)], [
+            (b"\x1bOS", b"Cut to end of file"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text() == "first\n"
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

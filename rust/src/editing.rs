@@ -72,7 +72,14 @@ fn reflow(lines:&[&str],limit:usize,tab:usize,trim:bool,quote:Option<&crate::pos
     out.push_str(&line);out
 }
 pub fn justify(b:&mut Buffer,limit:usize,tab:usize,trim:bool,book:bool,quote:Option<&crate::posix::Pattern>){
-    let r=paragraph(b,book,quote);let text=line_text(b,r.start,r.end);
+    let r=paragraph(b,book,quote);
+    justify_range(b,r,limit,tab,trim,book,quote);
+}
+pub fn full_justify(b:&mut Buffer,limit:usize,tab:usize,trim:bool,book:bool,quote:Option<&crate::posix::Pattern>){
+    let end=b.text.len();justify_range(b,0..end,limit,tab,trim,book,quote);
+}
+fn justify_range(b:&mut Buffer,r:Range<usize>,limit:usize,tab:usize,trim:bool,book:bool,quote:Option<&crate::posix::Pattern>){
+    let text=line_text(b,r.start,r.end);
     if text.trim().is_empty(){return}
     let lines=text.split('\n').collect::<Vec<_>>();let mut groups=Vec::new();let mut start=0;
     for i in 1..lines.len(){
@@ -82,6 +89,39 @@ pub fn justify(b:&mut Buffer,limit:usize,tab:usize,trim:bool,book:bool,quote:Opt
     }
     groups.push(reflow(&lines[start..],limit,tab,trim,quote));
     b.replace(r,groups.join("\n").chars().collect());
+}
+
+// Indent all marked lines (including the endpoint's line) in one undo
+// transaction. Empty lines remain empty; the selection keeps its direction.
+pub fn indent_lines(b:&mut Buffer,indent:&str,custom:bool,tab:usize,remove:bool){
+    let range=b.selection().unwrap_or(b.cursor..b.cursor);
+    let first=b.line_start(range.start);let last=b.line_start(range.end);
+    let prefix:Vec<char>=indent.chars().collect();
+    if prefix.is_empty()||prefix.contains(&'\n'){return}
+    let mut changes=Vec::new();
+    for line in b.lines().iter().filter(|line|line.start>=first&&line.start<=last&&!line.is_empty()){
+        if remove{
+            let text=&b.text[line.clone()];
+            let n=if custom&&text.starts_with(&prefix){prefix.len()}else{
+                let spaces=text.iter().take(tab).take_while(|&&c|c==' ').count();
+                spaces+usize::from(spaces<tab&&text.get(spaces)==Some(&'\t'))
+            };
+            if n>0{changes.push((line.start..line.start+n,Vec::new()));}
+        }else{changes.push((line.start..line.start,prefix.clone()));}
+    }
+    if changes.is_empty(){return}
+    let map=|p:usize|{
+        let mut adjusted=p;
+        for (r,inserted) in &changes{
+            if p>r.start{
+                if p>=r.end{adjusted=adjusted-r.len()+inserted.len();}
+                else{adjusted-=p-r.start;}
+            }
+        }
+        adjusted
+    };
+    let cursor=map(b.cursor);let mark=b.mark.map(map);
+    b.replace_many(changes);b.edit_positions(cursor,mark);
 }
 
 pub fn toggle_comment(b: &mut Buffer, marker: &str) {
@@ -152,6 +192,27 @@ mod tests {
         b.mark = Some(0); b.move_to(b.line_end(b.line_end(0)+1));
         toggle_comment(&mut b, "//");
         assert_eq!(b.string(), "  one\n  two\nthree");
+    }
+    #[test] fn indent_preserves_mark_and_undo(){
+        let mut b=Buffer::from_text("one\n\n  two\nthree");
+        b.mark=Some(0);b.goto(2,3);
+        let cursor=b.cursor;
+        indent_lines(&mut b,"    ",false,4,false);
+        assert_eq!(b.string(),"    one\n\n      two\nthree");
+        assert_eq!(b.mark,Some(0));assert_eq!(b.cursor,cursor+8);
+        indent_lines(&mut b,"    ",false,4,true);
+        assert_eq!(b.string(),"one\n\n  two\nthree");assert_eq!(b.cursor,cursor);
+        b.undo();assert_eq!(b.string(),"    one\n\n      two\nthree");
+        b.undo();assert_eq!(b.string(),"one\n\n  two\nthree");
+        let mut b=Buffer::from_text("  \ta\n\tb\n c");
+        b.mark=Some(b.text.len());indent_lines(&mut b,"\t",false,4,true);
+        assert_eq!(b.string(),"a\nb\nc");assert_eq!(b.mark,Some(b.text.len()));
+    }
+    #[test] fn full_justify_preserves_paragraph_breaks(){
+        let mut b=Buffer::from_text("one two\nthree\n\nfour five\nsix\n");
+        full_justify(&mut b,40,8,true,false,None);
+        assert_eq!(b.string(),"one two three\n\nfour five six\n");
+        b.undo();assert_eq!(b.string(),"one two\nthree\n\nfour five\nsix\n");
     }
     #[test] fn quote_bookstyle_and_trim_options(){
         let quote=crate::posix::Pattern::new("^>+",false).unwrap();

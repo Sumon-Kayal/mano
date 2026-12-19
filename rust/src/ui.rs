@@ -26,7 +26,8 @@ const HELP:&[&str]=&[
     "M-C Search case toggle             Alt-/ Regex toggle",
     "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
     "M-S Soft wrap  M-H Hard wrap  M-I Autoindent  M-P Show whitespace",
-    "M-J Justify  M-3 Toggle line comment  ^] / M-W Cycle word completion",
+    "M-j Justify  M-Shift-J Justify all  M-3 Toggle line comment  ^] / M-W Complete",
+    "M-} Indent  M-{ Unindent  Shift-Tab Unindent  M-End Cut to end of file  M-Delete Zap",
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
     "File prompts: Tab filename completion, ^T file browser",
@@ -272,12 +273,41 @@ fn key_name(k:KeyEvent)->String {
     let name=match k.code {KeyCode::Char(c)=>c.to_ascii_lowercase().to_string(),KeyCode::F(n)=>format!("f{n}"),
         KeyCode::Home=>"home".into(),KeyCode::End=>"end".into(),KeyCode::Up=>"up".into(),KeyCode::Down=>"down".into(),
         KeyCode::Left=>"left".into(),KeyCode::Right=>"right".into(),KeyCode::Insert=>"ins".into(),
-        KeyCode::PageUp=>"pgup".into(),KeyCode::PageDown=>"pgdn".into(),_=>String::new()};
+        KeyCode::PageUp=>"pgup".into(),KeyCode::PageDown=>"pgdn".into(),
+        KeyCode::Tab=>"tab".into(),KeyCode::BackTab=>"shifttab".into(),KeyCode::Enter=>"enter".into(),
+        KeyCode::Delete=>"del".into(),KeyCode::Backspace=>"bsp".into(),_=>String::new()};
     if name.is_empty(){String::new()}else{format!("{prefix}{name}")}
 }
 pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
-    let anchor_key=match name{"anchor"=>Some(KeyCode::Insert),"prevanchor"=>Some(KeyCode::PageUp),"nextanchor"=>Some(KeyCode::PageDown),_=>None};
-    if let Some(code)=anchor_key{return Some(KeyEvent::new(code,KeyModifiers::ALT))}
+    let special=match name{
+        "anchor"=>Some((KeyCode::Insert,KeyModifiers::ALT)),
+        "prevanchor"=>Some((KeyCode::PageUp,KeyModifiers::ALT)),
+        "nextanchor"=>Some((KeyCode::PageDown,KeyModifiers::ALT)),
+        "cutrestoffile"=>Some((KeyCode::End,KeyModifiers::ALT)),
+        "zap"=>Some((KeyCode::Delete,KeyModifiers::ALT)),
+        "left"|"back"=>Some((KeyCode::Left,KeyModifiers::NONE)),
+        "right"|"forward"=>Some((KeyCode::Right,KeyModifiers::NONE)),
+        "up"|"prevline"=>Some((KeyCode::Up,KeyModifiers::NONE)),
+        "down"|"nextline"=>Some((KeyCode::Down,KeyModifiers::NONE)),
+        "prevword"=>Some((KeyCode::Left,KeyModifiers::CONTROL)),
+        "nextword"=>Some((KeyCode::Right,KeyModifiers::CONTROL)),
+        "home"=>Some((KeyCode::Home,KeyModifiers::NONE)),
+        "end"=>Some((KeyCode::End,KeyModifiers::NONE)),
+        "firstline"=>Some((KeyCode::Home,KeyModifiers::CONTROL)),
+        "lastline"=>Some((KeyCode::End,KeyModifiers::CONTROL)),
+        "pageup"|"prevpage"=>Some((KeyCode::PageUp,KeyModifiers::NONE)),
+        "pagedown"|"nextpage"=>Some((KeyCode::PageDown,KeyModifiers::NONE)),
+        "prevbuf"=>Some((KeyCode::Left,KeyModifiers::ALT)),
+        "nextbuf"=>Some((KeyCode::Right,KeyModifiers::ALT)),
+        "tab"=>Some((KeyCode::Tab,KeyModifiers::NONE)),
+        "enter"=>Some((KeyCode::Enter,KeyModifiers::NONE)),
+        "backspace"=>Some((KeyCode::Backspace,KeyModifiers::NONE)),
+        "delete"=>Some((KeyCode::Delete,KeyModifiers::NONE)),
+        "chopwordleft"=>Some((KeyCode::Backspace,KeyModifiers::CONTROL)),
+        "chopwordright"=>Some((KeyCode::Delete,KeyModifiers::CONTROL)),
+        _=>None
+    };
+    if let Some((code,modifiers))=special{return Some(KeyEvent::new(code,modifiers))}
     let (ch,m)=match name {
         "exit"=>('x',KeyModifiers::CONTROL),"help"=>('g',KeyModifiers::CONTROL),
         "writeout"=>('o',KeyModifiers::CONTROL),"savefile"=>('s',KeyModifiers::CONTROL),
@@ -286,7 +316,16 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "cut"=>('k',KeyModifiers::CONTROL),"copy"=>('6',KeyModifiers::ALT),
         "paste"=>('u',KeyModifiers::CONTROL),"undo"=>('u',KeyModifiers::ALT),"redo"=>('e',KeyModifiers::ALT),
         "mark"=>('a',KeyModifiers::ALT),"comment"=>('3',KeyModifiers::ALT),
-        "justify"=>('j',KeyModifiers::ALT),"wordcompletion"=>('w',KeyModifiers::ALT),
+        "justify"=>('j',KeyModifiers::ALT),"fulljustify"=>('J',KeyModifiers::ALT),
+        "indent"=>('}',KeyModifiers::ALT),"unindent"=>('{',KeyModifiers::ALT),
+        "wordcompletion"|"complete"=>('w',KeyModifiers::ALT),
+        "insert"=>('r',KeyModifiers::CONTROL),"execute"=>('t',KeyModifiers::CONTROL),
+        "findprevious"=>('b',KeyModifiers::ALT),"findnext"=>('f',KeyModifiers::ALT),
+        "linter"=>('l',KeyModifiers::ALT),"formatter"=>('t',KeyModifiers::ALT),
+        "tospell"|"speller"=>('$',KeyModifiers::ALT),"location"=>('c',KeyModifiers::CONTROL),
+        "wordcount"=>('d',KeyModifiers::ALT),"recordmacro"=>(':',KeyModifiers::ALT),
+        "runmacro"=>(';',KeyModifiers::ALT),"suspend"=>('z',KeyModifiers::CONTROL),
+        "casesens"=>('c',KeyModifiers::ALT),"regexp"=>('/',KeyModifiers::ALT),
         "softwrap"=>('s',KeyModifiers::ALT),"findbracket"=>(']',KeyModifiers::ALT),
         "whitespacedisplay"=>('p',KeyModifiers::ALT),"autoindent"=>('i',KeyModifiers::ALT),
         "breaklonglines"=>('h',KeyModifiers::ALT),"linenumbers"=>('n',KeyModifiers::ALT),"nohelp"=>('x',KeyModifiers::ALT),
@@ -823,6 +862,28 @@ impl App {
         }
         self.message("Invalid line or column");Ok(())
     }
+    fn indent(&mut self,remove:bool){
+        if !self.writable(){return}
+        let custom=self.syntax().and_then(|s|s.tabgives.clone());
+        let tab=self.cfg.tabsize;
+        let indent=custom.clone().unwrap_or_else(||if self.cfg.tabs_to_spaces{" ".repeat(tab)}else{"\t".into()});
+        editing::indent_lines(self.bmut(),&indent,custom.is_some(),tab,remove);
+    }
+    fn justify(&mut self,full:bool){
+        if !self.writable(){return}
+        let limit=self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize));
+        let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;
+        let quote=self.cfg.quotestr.clone();
+        if full{editing::full_justify(self.bmut(),limit,tab,trim,book,quote.as_ref());}
+        else{editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());}
+    }
+    fn cut_rest(&mut self){
+        if !self.writable(){return}
+        let b=self.b();let range=b.cursor..b.text.len();
+        if range.is_empty(){return}
+        self.clipboard=self.b().text[range.clone()].iter().collect();
+        self.bmut().replace(range,vec![]);self.message("Cut to end of file");
+    }
     fn cut_copy(&mut self,cut:bool) {
         if cut && !self.writable(){return}
         let b=self.b();
@@ -962,11 +1023,11 @@ impl App {
         if self.recording {
             let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
             let movement=!alt && matches!(k.code,KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown)
-                || alt && !ctrl && matches!(k.code,KeyCode::Insert|KeyCode::PageUp|KeyCode::PageDown);
-            let typing=!ctrl&&!alt && matches!(k.code,KeyCode::Char(_)|KeyCode::Enter|KeyCode::Tab|KeyCode::Backspace|KeyCode::Delete|KeyCode::Esc);
+                || alt && !ctrl && matches!(k.code,KeyCode::Insert|KeyCode::PageUp|KeyCode::PageDown|KeyCode::End|KeyCode::Delete);
+            let typing=!ctrl&&!alt && matches!(k.code,KeyCode::Char(_)|KeyCode::Enter|KeyCode::Tab|KeyCode::BackTab|KeyCode::Backspace|KeyCode::Delete|KeyCode::Esc);
             let editing=match k.code{
                 KeyCode::Char(c) if ctrl&&!alt=>matches!(c.to_ascii_lowercase(),'a'|'e'|'p'|'n'|'y'|'v'|'d'|'h'|'k'|'u'|'6'|']'),
-                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'3'|'w'|'z'|'q'|'"'|'\''|']'|'u'|'e'),
+                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'{'|'}'|'3'|'w'|'z'|'q'|'"'|'\''|']'|'u'|'e'),
                 _=>false
             };
             if (movement||typing||editing) && self.macro_keys.len()<10000{self.macro_keys.push(MacroAction::Key(k));}
@@ -981,6 +1042,12 @@ impl App {
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
+            if k.code==KeyCode::End{self.cut_rest();return Ok(false)}
+            if k.code==KeyCode::Delete{
+                if self.writable(){self.bmut().erase(false,true);}
+                return Ok(false)
+            }
+            if k.code==KeyCode::Char('J'){self.justify(true);return Ok(false)}
             if k.code==KeyCode::Insert{
                 self.bmut().toggle_anchor();self.message("Anchor toggled");return Ok(false)
             }
@@ -1007,7 +1074,8 @@ impl App {
                 'p'=>{self.cfg.whitespacedisplay=!self.cfg.whitespacedisplay;self.message(if self.cfg.whitespacedisplay{"Whitespace display on"}else{"Whitespace display off"});},
                 'i'=>{self.cfg.autoindent=!self.cfg.autoindent;self.message(if self.cfg.autoindent{"Autoindent on"}else{"Autoindent off"});},
                 'h'=>{self.cfg.hardwrap=!self.cfg.hardwrap;self.message(if self.cfg.hardwrap{"Hard wrap on"}else{"Hard wrap off"});},
-                'j'=>if self.writable(){let limit=self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize));let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;let quote=self.cfg.quotestr.clone();editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());},
+                'j'=>self.justify(false),
+                '}'=>self.indent(false),'{' =>self.indent(true),
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
                 '<'=>self.diagnostic_move(-1),
                 '>'=>self.diagnostic_move(1),
@@ -1064,7 +1132,8 @@ impl App {
                 let indent=if self.cfg.autoindent {let b=self.b();b.text[b.line_start(b.cursor)..b.cursor].iter().take_while(|&&c|c==' '||c=='\t').collect::<String>()}else{String::new()};
                 self.bmut().insert(&format!("\n{indent}"));
             },
-            KeyCode::Tab=>if self.writable(){if let Some(tab)=self.syntax().and_then(|s|s.tabgives.clone()){self.insert_text(&tab);}else if self.cfg.tabs_to_spaces{let b=self.b();let n=width(&b.text[b.line_start(b.cursor)..b.cursor],self.cfg.tabsize);let s=" ".repeat(self.cfg.tabsize-n%self.cfg.tabsize);self.bmut().insert(&s);}else{self.bmut().insert("\t");}},
+            KeyCode::BackTab=>self.indent(true),
+            KeyCode::Tab=>if self.writable(){if self.b().selection().is_some_and(|r|self.b().line_start(r.start)!=self.b().line_start(r.end)){self.indent(false);}else if let Some(tab)=self.syntax().and_then(|s|s.tabgives.clone()){self.insert_text(&tab);}else if self.cfg.tabs_to_spaces{let b=self.b();let n=width(&b.text[b.line_start(b.cursor)..b.cursor],self.cfg.tabsize);let s=" ".repeat(self.cfg.tabsize-n%self.cfg.tabsize);self.bmut().insert(&s);}else{self.bmut().insert("\t");}},
             KeyCode::Char(c) if !c.is_control()=>if self.writable(){let mut s=[0;4];self.insert_typed(c.encode_utf8(&mut s));},
             _=>{}
         }
