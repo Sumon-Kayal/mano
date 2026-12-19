@@ -514,6 +514,39 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "xyzxyz"
+        # Record a replace-all action and replay against newly inserted text.
+        p.write_text("alpha alpha", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1b:", b"Recording macro"),
+            (b"\x1br", b"Search to replace:"),
+            (b"alpha\r", b"Replace with:"),
+            (b"beta\r", b"Replace?"),
+            (b"a\r", b"Replaced 2 matches"),
+            (b"\x1b:", b"Macro recorded"),
+            (b"\x05 alpha", b"beta beta alpha"),
+            (b"\x1b;", b"Macro replayed"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "beta beta beta"
+        # If the number of replacement prompts changes, stop rather than
+        # consume the next recorded editing key or read real terminal input.
+        p.write_text("one one", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1b:", b"Recording macro"),
+            (b"\x1br", b"Search to replace:"),
+            (b"one\r", b"Replace with:"),
+            (b"two\r", b"Replace?"),
+            (b"y\r", b"Replace?"),
+            (b"y\r", b"Replaced 2 matches"),
+            (b"\x1b:", b"Macro recorded"),
+            (b"\x05 one", b"two two one"),
+            (b"\x1b;", b"Macro replay stopped"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "two two one"
+
         p.write_text("first\nabc-def next",encoding="utf-8")
         output=run_editor(mano, ["-xeqD", "-J12", "-@", "-y", "-X-", str(p)+":2:1"], [
             (b"\x1b[1;5C", b"Mano 9.3-rust"),  # Ctrl-Right to word end

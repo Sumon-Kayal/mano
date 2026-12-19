@@ -127,6 +127,39 @@ def exercise(binary, rust):
             (b"\x18", None),
         ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
         assert target.read_bytes() == b"DIRECTORY_CONTENT\nINITIAL_CONTENT\n", binary
+        # Record a search prompt and replay it with the next occurrence.
+        # Use separate writes around macro toggles; C records input bursts.
+        target.write_bytes(b"INITIAL_CONTENT\nsecond\nsecond\n")
+        record = b"Recording macro" if rust else b"Recording a macro"
+        stopped = b"Macro recorded" if rust else b"Stopped recording"
+        replayed = b"Macro replayed" if rust else b"!second"
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x1b:", record),
+            (b"\x06", b"Search"),
+            (b"second\r!", b"!second"),
+            (b"\x1b:", stopped),
+            (b"\x1b;", replayed),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"INITIAL_CONTENT\n!second\n!second\n", binary
+
+        # Go-to-line prompts also replay. Rust and the 9.3 C source
+        # retain the previous macro after an empty recording; test that
+        # separately because older C editors differ on this point.
+        target.write_bytes(b"INITIAL_CONTENT\nsecond\nthird\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x1b:", record),
+            (b"\x1bg", b"line"),
+            (b"2,1\rQ", b"Qsecond"),
+            (b"\x1b:", stopped),
+            *([(b"\x1b:", record), (b"\x1b:", b"Cancelled")] if rust else []),
+            (b"\x1b[1;5H", None),
+            (b"\x1b;", b"Macro replayed" if rust else None),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"INITIAL_CONTENT\nQQsecond\nthird\n", binary
     print(f"Prompt and browser parity fixtures passed: {binary}")
 
 

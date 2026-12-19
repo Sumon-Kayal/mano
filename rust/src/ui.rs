@@ -7,7 +7,7 @@ use crossterm::{
     style::{Attribute,Print,SetAttribute,SetForegroundColor,SetBackgroundColor},
     terminal::{self,Clear,ClearType,EnterAlternateScreen,LeaveAlternateScreen},
 };
-use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
+use std::{collections::VecDeque,io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
 use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -32,7 +32,7 @@ const HELP:&[&str]=&[
     "M-j Justify  M-Shift-J Justify all  M-3 Toggle line comment  ^] / M-W Complete",
     "M-} Indent  M-{ Unindent  Shift-Tab Unindent  M-End Cut to end of file  M-Delete Zap",
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
-    "M-: Record macro  M-; Replay macro (editing and movement)",
+    "M-: Record macro  M-; Replay macro (editing, movement, search/replace and go-to-line)",
     "Prompts: ^A/^E Home/End, ^B/^F Left/Right, ^K Clear to end, ^U Paste",
     "File prompts: Tab common-prefix completion and matching names, ^T file browser",
     "Insert prompt: M-F toggle new buffer, M-N toggle conversion; search: ^R switch replace",
@@ -520,7 +520,32 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
     Some(KeyEvent::new(code,m))
 }
 #[derive(Clone)]
-enum MacroAction{Key(KeyEvent),Paste(String)}
+enum MacroAction{Key(KeyEvent),Paste(String),Prompt{kind:MacroPrompt,answer:Option<String>,modes:SearchModes}}
+#[derive(Clone,Copy,PartialEq,Eq)]
+enum MacroPrompt{SearchForward,SearchBackward,SearchReplace,Replacement,ConfirmReplacement,Goto}
+impl MacroPrompt{
+    fn from_label(label:&str)->Option<Self>{
+        Some(match label{
+            "Search: "=>Self::SearchForward,"Search backward: "=>Self::SearchBackward,
+            "Search to replace: "=>Self::SearchReplace,"Replace with: "=>Self::Replacement,
+            "Replace? Y/N/A(all)/C(cancel): "=>Self::ConfirmReplacement,"Enter line,column: "=>Self::Goto,
+            _=>return None
+        })
+    }
+}
+#[derive(Clone,Copy)]
+struct SearchModes{case:bool,regex:bool,backwards:bool,replace:bool,whole_word:bool}
+#[derive(Clone,Default)]
+struct MacroTape{actions:Vec<MacroAction>,bytes:usize,overflow:bool}
+impl MacroTape{
+    fn push(&mut self,action:MacroAction){
+        let size=match &action{MacroAction::Paste(s)|MacroAction::Prompt{answer:Some(s),..}=>s.len(),_=>0};
+        if self.overflow||self.actions.len()>=10000||self.bytes.saturating_add(size)>1024*1024{
+            self.overflow=true;return
+        }
+        self.bytes+=size;self.actions.push(action);
+    }
+}
 struct ReadPrompt{new_buffer:bool,convert:bool,execute:bool,pipe:bool}
 struct WritePrompt{mode:storage::WriteMode,format:storage::FileFormat,backup:bool,selection:bool}
 struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
@@ -531,7 +556,7 @@ struct App {
     clipboard:String,status:String,status_error:bool,pending_discard:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,syntax_hidden:bool,cycle_aim:usize,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,search_replace:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
-    stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
+    stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_tape:MacroTape,macro_previous:Option<MacroTape>,macro_playback:Option<VecDeque<MacroAction>>,macro_failed:bool,completion:Option<Completion>,
     visual_cache:Option<(VisualKey,Rc<Vec<VisualRow>>)>,
     color_cache:Option<(usize,u64,String,Arc<Vec<syntax::Paint>>)>,
 }
@@ -809,7 +834,27 @@ impl App {
         }
     }
     fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
-        self.prompt_options(out,label,initial,None,None,None)
+        let kind=MacroPrompt::from_label(label);
+        if let Some(queue)=self.macro_playback.as_mut(){
+            if let (Some(expected),Some(MacroAction::Prompt{kind,answer,modes}))=(kind,queue.pop_front()){
+                if kind==expected{
+                    if matches!(kind,MacroPrompt::SearchForward|MacroPrompt::SearchBackward|MacroPrompt::SearchReplace){
+                        self.case=modes.case;self.regex=modes.regex;self.search_backwards=modes.backwards;
+                        self.search_replace=modes.replace;self.whole_word=modes.whole_word;
+                    }
+                    return Ok(answer)
+                }
+            }
+            self.macro_failed=true;return Ok(None)
+        }
+        let answer=self.prompt_options(out,label,initial,None,None,None)?;
+        if self.recording{
+            if let Some(kind)=kind{
+                let modes=SearchModes{case:self.case,regex:self.regex,backwards:self.search_backwards,replace:self.search_replace,whole_word:self.whole_word};
+                self.macro_tape.push(MacroAction::Prompt{kind,answer:answer.clone(),modes});
+            }else{self.macro_tape.overflow=true;}
+        }
+        Ok(answer)
     }
     fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>,mut read:Option<&mut ReadPrompt>,directory_base:Option<&Path>)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
@@ -1299,8 +1344,13 @@ impl App {
             }
             accepted.push((range,replacement));
         }
-        self.spotlight=None;let count=accepted.len();
+        self.spotlight=None;
         self.bmut().move_to(original_cursor);
+        if self.macro_playback.as_ref().is_some_and(|queue|matches!(queue.front(),Some(MacroAction::Prompt{kind:MacroPrompt::ConfirmReplacement,..}))){
+            self.macro_failed=true;
+        }
+        if self.macro_playback.is_some()&&self.macro_failed{self.bmut().mark=mark;return Ok(())}
+        let count=accepted.len();
         if count>0 {self.bmut().replace_many(accepted);}else{self.bmut().mark=mark;}
         self.message(format!("Replaced {count} matches"));Ok(())
     }
@@ -1551,10 +1601,7 @@ impl App {
     fn paste_event(&mut self,s:String){
         self.age_message();self.completion=None;self.spotlight=None;
         if !self.writable(){return}
-        if self.recording{
-            if self.macro_keys.len()>=10000 || self.macro_bytes.saturating_add(s.len())>1024*1024{self.message("Macro recording limit reached");return}
-            self.macro_bytes+=s.len();self.macro_keys.push(MacroAction::Paste(s.clone()));
-        }
+        if self.recording{self.macro_tape.push(MacroAction::Paste(s.clone()));}
         self.insert_text(&s);
     }
     fn key(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool>{
@@ -1564,14 +1611,39 @@ impl App {
         let k=match mapped {Some(Some(name))=>binding_target(&name).unwrap_or(k),Some(None)=>{self.message("Unbound key");return Ok(false)},None=>if self.cfg.modernbindings{modern_key(k)}else{k}};
         if k.modifiers.contains(KeyModifiers::ALT) && k.code==KeyCode::Char(':'){
             self.recording=!self.recording;
-            if self.recording{self.macro_keys.clear();self.macro_bytes=0;}
-            self.message(if self.recording{"Recording macro"}else{"Macro recorded"});return Ok(false)
+            if self.recording{
+                self.macro_previous=Some(std::mem::take(&mut self.macro_tape));
+                self.message("Recording macro");
+            }else if self.macro_tape.overflow||self.macro_tape.actions.is_empty(){
+                let overflow=self.macro_tape.overflow;
+                self.macro_tape=self.macro_previous.take().unwrap_or_default();
+                self.message(if overflow{"Macro recording limit reached; previous macro retained"}else{"Cancelled; previous macro retained"});
+            }else{
+                self.macro_previous=None;self.message("Macro recorded");
+            }
+            return Ok(false)
         }
         if k.modifiers.contains(KeyModifiers::ALT) && k.code==KeyCode::Char(';'){
             if self.recording{self.message("Finish recording first");return Ok(false)}
             if !self.writable(){return Ok(false)}
-            for action in self.macro_keys.clone(){match action{MacroAction::Key(key)=>{self.dispatch(out,key)?;},MacroAction::Paste(text)=>self.paste_event(text)}}
-            self.message("Macro replayed");return Ok(false)
+            if self.macro_tape.actions.is_empty(){self.message("Macro is empty");return Ok(false)}
+            self.macro_failed=false;
+            self.macro_playback=Some(self.macro_tape.actions.clone().into());
+            let result=(||->io::Result<()>{
+                while !self.macro_failed{
+                    let Some(action)=self.macro_playback.as_mut().and_then(VecDeque::pop_front) else{break};
+                    match action{
+                        MacroAction::Key(key)=>{self.dispatch(out,key)?;},
+                        MacroAction::Paste(text)=>self.paste_event(text),
+                        MacroAction::Prompt{..}=>self.macro_failed=true,
+                    }
+                }
+                Ok(())
+            })();
+            self.macro_playback=None;let failed=std::mem::take(&mut self.macro_failed);result?;
+            if failed{self.error("Macro replay stopped: prompt sequence changed");}
+            else{self.message("Macro replayed");}
+            return Ok(false)
         }
         if self.recording {
             let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
@@ -1579,12 +1651,12 @@ impl App {
                 || alt && !ctrl && matches!(k.code,KeyCode::Insert|KeyCode::PageUp|KeyCode::PageDown|KeyCode::End|KeyCode::Delete);
             let typing=!ctrl&&!alt && matches!(k.code,KeyCode::Char(_)|KeyCode::Enter|KeyCode::Tab|KeyCode::BackTab|KeyCode::Backspace|KeyCode::Delete|KeyCode::Esc);
             let editing=match k.code{
-                KeyCode::Char(c) if ctrl&&!alt=>matches!(c.to_ascii_lowercase(),'a'|'e'|'p'|'n'|'y'|'v'|'d'|'h'|'k'|'u'|'6'|']'),
-                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'{'|'}'|'3'|'w'|'z'|'q'|'"'|'\''|']'|'u'|'e'),
+                KeyCode::Char(c) if ctrl&&!alt=>matches!(c.to_ascii_lowercase(),'a'|'e'|'p'|'n'|'y'|'v'|'d'|'h'|'k'|'u'|'6'|']'|'f'|'w'|'b'|'_'|'\\'),
+                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'{'|'}'|'3'|'w'|'z'|'q'|'"'|'\''|']'|'u'|'e'|'g'|'r'|'f'|'b'),
                 _=>false
             };
-            if (movement||typing||editing) && self.macro_keys.len()<10000{self.macro_keys.push(MacroAction::Key(k));}
-            else {self.message("Macro supports editing and navigation, not prompts or external commands");return Ok(false)}
+            if movement||typing||editing{self.macro_tape.push(MacroAction::Key(k));}
+            else {self.message("Macro supports editing, navigation and search prompts, not file or external commands");return Ok(false)}
         }
         self.dispatch(out,k)
     }
@@ -1732,7 +1804,7 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,pending_discard:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,search_replace:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,pending_discard:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,search_replace:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_tape:MacroTape::default(),macro_previous:None,macro_playback:None,macro_failed:false,completion:None,visual_cache:None,color_cache:None};
     if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {
@@ -1867,6 +1939,20 @@ mod tests {
         let choices=file_choices("a",Some(&root),Some(&root)).unwrap();
         assert_eq!(filename_completion("a",&choices).unwrap().0,"alias");
         assert!(file_choices("e",Some(&root),Some(&root)).unwrap().is_empty());
+    }
+    #[test] fn macro_tape_bounds_include_prompt_answers(){
+        let modes=SearchModes{case:false,regex:false,backwards:false,replace:false,whole_word:false};
+        let mut tape=MacroTape::default();
+        tape.push(MacroAction::Prompt{kind:MacroPrompt::Goto,answer:Some("2,1".into()),modes});
+        assert_eq!(tape.bytes,3);
+        tape.push(MacroAction::Paste("x".repeat(1024*1024)));
+        assert!(tape.overflow);assert_eq!(tape.actions.len(),1);
+        let mut tape=MacroTape::default();
+        for _ in 0..10000{tape.push(MacroAction::Key(KeyEvent::new(KeyCode::Left,KeyModifiers::NONE)));}
+        assert!(!tape.overflow);
+        tape.push(MacroAction::Prompt{kind:MacroPrompt::Goto,answer:None,modes});
+        assert!(tape.overflow);assert_eq!(tape.actions.len(),10000);
+        assert!(MacroPrompt::from_label("File Name to Write: ").is_none());
     }
     #[test] fn grapheme_display_width(){
         let chars="👨‍👩‍👧‍👦e\u{301}".chars().collect::<Vec<_>>();
