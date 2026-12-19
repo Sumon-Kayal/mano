@@ -233,6 +233,14 @@ def main():
             (b"y\r", None),
         ], ignore_rc=False)
         assert p.read_bytes() == b"ABC"
+        p.write_text("")
+        run_editor(mano, [str(p)], [
+            (b"\x1bv", b"Verbatim Input"), (b"0003b1", b"Verbatim inserted"),
+            (b"\x1bv", b"Verbatim Input"), (b"41\r", b"Verbatim inserted"),
+            (b"\x1bv", b"Verbatim Input"), (b"d800\r", b"Invalid verbatim input"),
+            (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text() == "αA"
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

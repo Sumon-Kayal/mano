@@ -1197,12 +1197,16 @@ impl App {
             let literal=match event{
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>{
                     match k.code{
+                        KeyCode::Char(c) if c.is_ascii_hexdigit()&&!k.modifiers.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT)=>{
+                            self.verbatim_unicode(out,c)?
+                        },
                         KeyCode::Char(c) if k.modifiers.contains(KeyModifiers::CONTROL)=>{
                             let c=c.to_ascii_uppercase();
                             if c=='?' {Some("\x7f".to_owned())}
                             else if c==' '||('@'..='_').contains(&c){char::from_u32((c as u32)&31).map(|c|c.to_string())}
                             else{None}
                         },
+                        KeyCode::Char(c) if k.modifiers.contains(KeyModifiers::ALT)=>Some(format!("\x1b{c}")),
                         KeyCode::Char(c)=>Some(c.to_string()),
                         KeyCode::Enter=>Some("\n".into()),KeyCode::Tab=>Some("\t".into()),
                         KeyCode::Esc=>Some("\x1b".into()),KeyCode::Backspace=>Some("\x7f".into()),
@@ -1214,9 +1218,29 @@ impl App {
                 _=>continue
             };
             if let Some(text)=literal{if self.insert_text(&text){self.message("Verbatim inserted");}}
-            else{self.error("Unsupported verbatim key");}
+            else{self.error("Invalid verbatim input");}
             return Ok(())
         }
+    }
+    fn verbatim_unicode(&mut self,out:&mut Stdout,first:char)->io::Result<Option<String>>{
+        let mut value=first.to_digit(16).unwrap_or(0);let mut digits=1;
+        while digits<6{
+            self.message(format!("Unicode Input: {value:0digits$X}"));self.render(out)?;
+            match self.next_event()?{
+                Event::Key(k) if k.kind!=KeyEventKind::Release=>{
+                    match k.code{
+                        KeyCode::Enter|KeyCode::Char(' ')=>break,
+                        KeyCode::Char(c) if c.is_ascii_hexdigit()&&!k.modifiers.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT)=>{
+                            value=(value<<4)|c.to_digit(16).unwrap_or(0);digits+=1;
+                        },
+                        _=>return Ok(None)
+                    }
+                },
+                Event::Resize(_,_)=>return Ok(None),
+                _=>continue
+            }
+        }
+        Ok(char::from_u32(value).map(|c|c.to_string()))
     }
     fn cut_rest(&mut self){
         if !self.writable(){return}
