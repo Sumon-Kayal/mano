@@ -53,6 +53,13 @@ GNU nano was started in 1999 by Chris Allegretta as a freely distributable alter
 
 Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philosophy while maintaining its own development, configuration and release infrastructure.
 
+## What's new in 9.4
+
+- Modern key bindings and configurable continuation-marker colors, including visible markers in monochrome mode.
+- Safer home-directory expansion and history storage.
+- Updated lock-file version labels and translation validation.
+- The runtime `--wordbounds` option remains available; it is not a configure option.
+
 ## Releases
 
 Current source version: **9.4-mano**.
@@ -160,7 +167,7 @@ To use modern keyboard shortcuts, put `set modernbindings` before the first `bin
 
 Mano is maintained independently. There is no automatic upstream source synchronization, release publishing to GNU infrastructure, or Translation Project download.
 
-Afrikaans joins the 41 existing translation catalogs in Mano 9.4. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
+Afrikaans joins the 41 existing translation catalogs in Mano 9.4, bringing the total to 42 locales. Translation CI checks 623 editor and 25 Gnulib message IDs per locale for missing or stale entries and validates format strings. Untranslated entries are permitted; catalogue synchronization does not imply complete translation or native-language proofreading. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
 
 ## Project and bug reports
 
