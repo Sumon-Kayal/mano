@@ -708,8 +708,8 @@ impl App {
                 Ok(l)=>Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(false)}
             }
         }else{None};
-        let backupdir=self.cfg.backupdir.clone();let root=self.cfg.operatingdir.clone();
-        match storage::save_with_options(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref()) {
+        let backupdir=self.cfg.backupdir.clone();let root=self.cfg.operatingdir.clone();let ensure_newline=!self.cfg.nonewlines;
+        match storage::save_with_options(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref(),ensure_newline) {
             Ok(())=>{if let Some(l)=new_lock{self.bmut().lock=Some(l);}self.message(format!("Wrote {}",p.display()));Ok(true)}
             Err(e)=>{self.message(format!("Write failed: {e}"));Ok(false)}
         }
@@ -1042,8 +1042,8 @@ impl App {
                 'e'=>{let b=self.bmut();let n=b.line_end(b.cursor);b.move_to(n)},
                 'p'=>self.vertical(-1),'n'=>self.vertical(1),
                 'y'|'v'=>{let n=terminal::size().map_or(20,|(_,h)|layout(&self.cfg,h as usize).body.saturating_sub(1).max(1)) as isize;self.vertical(if c=='y'{-n}else{n})},
-                'd'=>if self.writable(){self.bmut().delete()},
-                'h'=>if self.writable(){self.bmut().backspace()},
+                'd'=>if self.writable(){let zap=self.cfg.zap;self.bmut().erase(false,zap)},
+                'h'=>if self.writable(){let zap=self.cfg.zap;self.bmut().erase(true,zap)},
                 'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
                 'l'=>{},'6'=>{let b=self.bmut();b.mark=if b.mark.is_some(){None}else{Some(b.cursor)};},
                 _=>self.message("Shortcut not implemented"),
@@ -1054,11 +1054,11 @@ impl App {
             KeyCode::Esc=>self.bmut().mark=None,
             KeyCode::Backspace=>if self.writable(){
                 if ctrl && self.b().selection().is_none(){let b=self.b();let start=b.word_left(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars));let end=b.cursor;self.bmut().replace(start..end,vec![]);}
-                else{self.bmut().backspace()}
+                else{let zap=self.cfg.zap;self.bmut().erase(true,zap)}
             },
             KeyCode::Delete=>if self.writable(){
                 if ctrl && self.b().selection().is_none(){let b=self.b();let start=b.cursor;let end=b.word_right(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars),self.cfg.afterends);self.bmut().replace(start..end,vec![]);}
-                else{self.bmut().delete()}
+                else{let zap=self.cfg.zap;self.bmut().erase(false,zap)}
             },
             KeyCode::Enter=>if self.writable(){
                 let indent=if self.cfg.autoindent {let b=self.b();b.text[b.line_start(b.cursor)..b.cursor].iter().take_while(|&&c|c==' '||c=='\t').collect::<String>()}else{String::new()};

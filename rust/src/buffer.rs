@@ -172,14 +172,24 @@ impl Buffer {
     fn shift_anchors(&mut self, at:usize, removed:usize, inserted:usize) {
         self.anchors=self.anchors.iter().map(|&p| if p<at {p} else if p<at+removed {at} else {p-removed+inserted}).collect();
     }
-    pub fn backspace(&mut self) {
-        let r=self.selection().unwrap_or(self.left_grapheme()..self.cursor);
-        if !r.is_empty() { self.replace(r,vec![]); }
+    pub fn erase(&mut self,backward:bool,zap:bool) {
+        let selected=if zap{self.selection()}else{None};
+        let mark=if selected.is_some(){None}else{self.mark};
+        let r=selected.unwrap_or_else(||if backward{self.left_grapheme()..self.cursor}else{self.cursor..self.right_grapheme()});
+        if r.is_empty(){return}
+        let mark=mark.map(|m|if m>=r.end{m-r.len()}else if m>r.start{r.start}else{m});
+        self.replace(r,vec![]);
+        self.mark=mark;
     }
-    pub fn delete(&mut self) {
-        let r=self.selection().unwrap_or(self.cursor..self.right_grapheme());
-        if !r.is_empty() { self.replace(r,vec![]); }
+    // Restore positions after an edit that preserves the logical cursor/mark.
+    pub fn edit_positions(&mut self,cursor:usize,mark:Option<usize>){
+        self.move_to(cursor);self.mark=mark.map(|m|m.min(self.text.len()));
+        if let Some(edit)=self.undo.last_mut(){edit.after=self.cursor;}
     }
+    #[cfg(test)]
+    fn backspace(&mut self){self.erase(true,true)}
+    #[cfg(test)]
+    fn delete(&mut self){self.erase(false,true)}
     pub fn line_or_selection(&self) -> Range<usize> {
         self.selection().unwrap_or_else(|| {
             let end=self.line_end(self.cursor);

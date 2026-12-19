@@ -13,7 +13,7 @@ import tempfile
 import termios
 import time
 
-def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, start_marker=b"Mano 9.3-rust", flow_control=None):
+def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, start_marker=b"Mano 9.3-rust", flow_control=None, nano_defaults=False):
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["TERM"] = "xterm-256color"
@@ -21,7 +21,7 @@ def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, sta
         if env:
             os.environ.update(env)
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
-        os.execv(binary, [binary, *(["-I"] if ignore_rc else []), *args])
+        os.execv(binary, [binary, *(["-I"] if ignore_rc else []), *([] if nano_defaults else ["-L", "-Z"]), *args])
     data = bytearray()
     reaped = False
 
@@ -100,6 +100,18 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "hello!"
+        # Test Nano defaults independently from the legacy exact-byte fixtures.
+        p.write_text("abc", encoding="utf-8")
+        run_editor(mano, [str(p)], [(b"\x05!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None)], nano_defaults=True)
+        assert p.read_bytes() == b"abc!\n"
+        p.write_bytes(b"abcd")
+        run_editor(mano, ["-L", str(p)], [(b"\x1ba", None), (b"\x05", None), (b"\x7f", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None)], nano_defaults=True)
+        assert p.read_bytes() == b"abc"
+        p.write_bytes(b"abcd")
+        run_editor(mano, ["-LZ", str(p)], [(b"\x1ba", None), (b"\x05", None), (b"\x7f", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None)], nano_defaults=True)
+        assert p.read_bytes() == b""
+        p.write_bytes(b"a b\n")
+        run_editor(mano, ["--whitespacedisplay", str(p)], [(b"\x18", None)], start_marker="a·b".encode(), nano_defaults=True)
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

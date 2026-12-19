@@ -133,8 +133,8 @@ pub fn open_with_conversion(path:&Path,convert:bool) -> io::Result<Buffer> {
     b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; b.byte_mode=byte_mode; Ok(b)
 }
 #[cfg(test)]
-pub fn save(b:&mut Buffer,path:&Path,backup:bool)->io::Result<()>{save_with_options(b,path,backup,None,None)}
-pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&Path>,root:Option<&Path>)->io::Result<()> {
+pub fn save(b:&mut Buffer,path:&Path,backup:bool)->io::Result<()>{save_with_options(b,path,backup,None,None,false)}
+pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&Path>,root:Option<&Path>,ensure_newline:bool)->io::Result<()> {
     let path=scoped_path(path,root)?;
     let same=b.path.as_ref()==Some(&path);
     let unread=if same{b.unread.clone()}else{None};
@@ -167,7 +167,14 @@ pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&
         }
         tmp.as_file().set_permissions(metadata.permissions())?;
     }
-    let s=encoded(b)?;
+    // Byte-mode and FIFO data must remain lossless. Text-mode files use
+    // Nano's final-newline policy unless --nonewlines has been requested.
+    let add_newline=ensure_newline&&!b.byte_mode&&!b.text.is_empty()&&b.text.last()!=Some(&'\n');
+    let mut s=encoded(b)?;
+    if add_newline{
+        let ending:&[u8]=if b.crlf{b"\r\n"}else if b.cr{b"\r"}else{b"\n"};
+        s.extend_from_slice(ending);
+    }
     tmp.write_all(&s)?;
     #[cfg(target_os="linux")]
     if current.is_some(){copy_xattrs(&fs::File::open(&path)?,tmp.as_file())?;}
@@ -205,6 +212,10 @@ pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&
     }
     if current.is_none() { tmp.persist_noclobber(&path).map_err(|e|e.error)?; }
     else { tmp.persist(&path).map_err(|e|e.error)?; }
+    if add_newline{
+        let cursor=b.cursor;let mark=b.mark;let end=b.text.len();
+        b.replace(end..end,vec!['\n']);b.edit_positions(cursor,mark);
+    }
     b.path=Some(path); b.disk=Some(s); b.unread=None; b.saved();
     #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
@@ -244,11 +255,26 @@ fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn final_newline_policy_preserves_encoding_and_failed_buffers(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("file");
+        fs::write(&p,b"a\r\nb").unwrap();let mut b=open(&p).unwrap();
+        save_with_options(&mut b,&p,false,None,None,true).unwrap();
+        assert_eq!(fs::read(&p).unwrap(),b"a\r\nb\r\n");
+        assert_eq!(b.string(),"a\nb\n");assert!(!b.dirty());
+        save_with_options(&mut b,&p,false,None,None,true).unwrap();
+        assert_eq!(fs::read(&p).unwrap(),b"a\r\nb\r\n");
+        b.move_to(b.text.len());b.insert("c");fs::write(&p,b"outside").unwrap();
+        assert!(save_with_options(&mut b,&p,false,None,None,true).is_err());
+        assert_eq!(b.string(),"a\nb\nc");
+        fs::write(&p,[0xff,0x61]).unwrap();let mut raw=open(&p).unwrap();
+        save_with_options(&mut raw,&p,false,None,None,true).unwrap();
+        assert_eq!(fs::read(&p).unwrap(),[0xff,0x61]);
+    }
     #[test] fn versioned_backups_and_unread_conflict(){
         let d=tempfile::tempdir().unwrap();let p=d.path().join("file");let backups=d.path().join("backups");fs::create_dir(&backups).unwrap();
         fs::write(&p,"original").unwrap();let mut b=open_unread(&p).unwrap();assert!(b.text.is_empty() && b.disk.is_none() && b.unread.is_some());
-        b.insert("first");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path())).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.1")).unwrap(),"original");
-        b.insert(" second");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path())).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.2")).unwrap(),"first");
+        b.insert("first");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path()),false).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.1")).unwrap(),"original");
+        b.insert(" second");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path()),false).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.2")).unwrap(),"first");
         let mut unread=open_unread(&p).unwrap();unread.insert("overwrite");fs::write(&p,"outside change").unwrap();
         assert!(save(&mut unread,&p,false).is_err());assert_eq!(fs::read_to_string(&p).unwrap(),"outside change");
     }

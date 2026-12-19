@@ -27,6 +27,8 @@ pub struct Config {
     pub wordchars: String,
     pub matchbrackets: String,
     pub whitespacedisplay: bool,
+    pub nonewlines: bool,
+    pub zap: bool,
     pub whitespace: [char;2],
     pub afterends: bool,
     pub colonparsing: bool,
@@ -67,7 +69,7 @@ pub struct Config {
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),matchbrackets:"(<[{)>]}".into(),whitespacedisplay:false,whitespace:['»','·'],afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),matchbrackets:"(<[{)>]}".into(),whitespacedisplay:false,nonewlines:false,zap:false,whitespace:['»','·'],afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:-8,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
@@ -229,7 +231,8 @@ impl Config {
                         "noconvert"=>self.no_convert=enabled,
                         "unix"=>self.unix_output=enabled,
                         "nowrap"=>self.hardwrap=!enabled,
-                        "nonewlines"|"zap" if enabled=>{},
+                        "nonewlines"=>self.nonewlines=enabled,
+                        "zap"=>self.zap=enabled,
                         "speller" if enabled=>self.speller=Some(parts[2..].join(" ")),
                         "speller"=>self.speller=None,
                         "casesensitive"=>self.case=enabled,

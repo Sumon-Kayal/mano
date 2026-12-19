@@ -67,8 +67,9 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -N, --noconvert      Do not normalize DOS/Mac line endings on read\n\
   -u, --unix           Save files in Unix newline format\n\
   -w, --nowrap         Disable hard wrapping\n\
-  -L, --nonewlines     Do not add a final newline (current default)\n\
-  -Z, --zap            Delete marked regions (current default)\n\
+  -L, --nonewlines     Do not add a final newline\n\
+      --whitespacedisplay Show visible whitespace markers\n\
+  -Z, --zap            Delete marked regions with Backspace/Delete\n\
   -s, --speller CMD    External spelling-list command\n\
   --no-cat             Disable the cat background\n  --                   End option processing\n\
   -                    Read UTF-8 text from standard input\n\
@@ -249,7 +250,9 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-N"|"--noconvert"=>cfg.no_convert=true,
                 "-u"|"--unix"=>cfg.unix_output=true,
                 "-w"|"--nowrap"=>cfg.hardwrap=false,
-                "-L"|"--nonewlines"|"-Z"|"--zap"=>{},
+                "-L"|"--nonewlines"=>cfg.nonewlines=true,
+                "-Z"|"--zap"=>cfg.zap=true,
+                "--whitespacedisplay"=>cfg.whitespacedisplay=true,
                 "-s"|"--speller"=>{i+=1;cfg.speller=Some(args.get(i).ok_or("Missing speller command")?.clone());},
                 "-Y"|"--syntax"=>{i+=1;cfg.syntax_name=Some(args.get(i).ok_or("Missing syntax name")?.clone());},
                 "-r"|"--fill"=>{i+=1;cfg.fill=args.get(i).and_then(|s|Config::parse_fill(s)).ok_or("Invalid fill width (-4096 to 4096)")?;},
