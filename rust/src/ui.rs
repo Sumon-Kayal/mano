@@ -159,14 +159,37 @@ fn clip(s:&str,limit:usize)->String {
     out
 }
 fn safe_line(out:&mut Stdout,y:u16,s:&str,w:usize,reverse:bool)->io::Result<()> {
-    styled_line(out,y,s,w,reverse,false)
+    painted_line(out,y,s,w,reverse,false,None)
 }
-fn styled_line(out:&mut Stdout,y:u16,s:&str,w:usize,highlight:bool,bold:bool)->io::Result<()> {
+fn apply_paint(out:&mut Stdout,paint:syntax::Paint)->io::Result<()>{
+    queue!(out,SetAttribute(Attribute::Reset),SetForegroundColor(paint.fg),SetBackgroundColor(paint.bg))?;
+    if paint.bold{queue!(out,SetAttribute(Attribute::Bold))?;}
+    if paint.italic{queue!(out,SetAttribute(Attribute::Italic))?;}
+    Ok(())
+}
+fn interface_paint(out:&mut Stdout,paint:Option<syntax::Paint>,fallback:Attribute)->io::Result<()>{
+    if let Some(paint)=paint{apply_paint(out,paint)}else{queue!(out,SetAttribute(fallback))}
+}
+fn painted_line(out:&mut Stdout,y:u16,s:&str,w:usize,highlight:bool,bold:bool,paint:Option<syntax::Paint>)->io::Result<()> {
     queue!(out,MoveTo(0,y),Clear(ClearType::CurrentLine))?;
-    if highlight {queue!(out,SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}))?;}
+    if let Some(paint)=paint{apply_paint(out,paint)?;}
+    else if highlight {queue!(out,SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}))?;}
     let t=clip(s,w);let n=width(&t.chars().collect::<Vec<_>>(),8);
     queue!(out,Print(t),Print(" ".repeat(w.saturating_sub(n))),SetAttribute(Attribute::Reset))?;
     Ok(())
+}
+fn shortcut_line(out:&mut Stdout,y:u16,s:&str,w:usize,key:Option<syntax::Paint>,function:Option<syntax::Paint>)->io::Result<()>{
+    if key.is_none()&&function.is_none(){return safe_line(out,y,s,w,false)}
+    queue!(out,MoveTo(0,y),Clear(ClearType::CurrentLine))?;
+    let mut used=0;
+    for token in s.split_inclusive(' '){
+        let style=if token.starts_with('^')||token.starts_with("M-")||token.starts_with("F1"){key}else{function};
+        apply_paint(out,style.unwrap_or_default())?;
+        let text=clip(token,w.saturating_sub(used));used+=width(&text.chars().collect::<Vec<_>>(),8);
+        queue!(out,Print(text))?;
+        if used>=w{break}
+    }
+    queue!(out,SetAttribute(Attribute::Reset))?;Ok(())
 }
 #[derive(Debug)]
 struct VisualRow { line: usize, range: Range<usize>, start_col: usize }
@@ -340,7 +363,7 @@ struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<St
 struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
-    clipboard:String,status:String,status_since:Instant,status_keys:u8,zero_toggle:bool,last_search:String,case:bool,regex:bool,
+    clipboard:String,status:String,status_error:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
@@ -350,10 +373,11 @@ struct App {
 impl App {
     fn b(&self)->&Buffer {&self.buffers[self.active]}
     fn bmut(&mut self)->&mut Buffer {&mut self.buffers[self.active]}
-    fn message(&mut self,s:impl Into<String>) {self.status=s.into();self.status_since=Instant::now();self.status_keys=message_keys(&self.cfg);}
+    fn message(&mut self,s:impl Into<String>) {self.status=s.into();self.status_error=false;self.status_since=Instant::now();self.status_keys=message_keys(&self.cfg);}
+    fn error(&mut self,s:impl Into<String>){self.message(s);self.status_error=true;}
     fn age_message(&mut self){if self.status_keys>0{self.status_keys-=1;}if self.status_keys==0{self.status.clear();}}
     fn status_needed(&self)->bool{!self.status.is_empty()||self.cfg.constant_show}
-    fn writable(&mut self)->bool {if self.cfg.view {self.message("View mode: editing disabled");false}else{true}}
+    fn writable(&mut self)->bool {if self.cfg.view {self.error("View mode: editing disabled");false}else{true}}
     fn next_event(&mut self)->io::Result<Event>{
         loop {
             if self.stop.load(Ordering::Relaxed){return Err(io::Error::new(io::ErrorKind::Interrupted,"Termination requested"))}
@@ -421,7 +445,7 @@ impl App {
         if self.restricted{self.message("Restricted mode: external tools disabled");return Ok(())}
         if self.cfg.operatingdir.is_some(){self.message("Operating directory: external tools disabled");return Ok(())}
         if matches!(kind,"format"|"spell") && !self.writable(){return Ok(())}
-        if matches!(kind,"format"|"spell") && self.b().byte_mode{self.message("Text tools require UTF-8 mode");return Ok(())}
+        if matches!(kind,"format"|"spell") && self.b().byte_mode{self.error("Text tools require UTF-8 mode");return Ok(())}
         let configured=match kind{
             "lint"=>self.syntax().and_then(|s|s.linter.clone()),
             "format"=>self.syntax().and_then(|s|s.formatter.clone()),
@@ -435,11 +459,11 @@ impl App {
         let input=self.b().string();
         let in_place=kind=="format" && !configured.is_empty() && command==configured;
         let result=match external::run(&command,&input,self.b().path.as_deref(),kind=="lint"||in_place){
-            Ok(r)=>r,Err(e)=>{self.message(format!("Tool failed: {e}"));return Ok(())}
+            Ok(r)=>r,Err(e)=>{self.error(format!("Tool failed: {e}"));return Ok(())}
         };
         if kind=="format" && result.success{
             let formatted=if in_place{
-                let Some(snapshot)=result.snapshot else{self.message("Formatter removed or invalidated its temporary file");return Ok(())};snapshot
+                let Some(snapshot)=result.snapshot else{self.error("Formatter removed or invalidated its temporary file");return Ok(())};snapshot
             }else{result.stdout};
             if formatted==input{self.message("Formatter made no changes");return Ok(())}
             let Some(answer)=self.prompt(out,"Apply formatter output? Y/N ","")?else{return Ok(())};
@@ -501,6 +525,9 @@ impl App {
             } else {let colors=Arc::new(s.paint(&self.b().text));self.color_cache=Some((key.0,key.1,key.2,Arc::clone(&colors)));Some(colors)}
         }else{None};
         let total=self.buffers.len();let active=self.active+1;
+        let palette=self.cfg.interface_colors.clone();
+        let paint=|name:&str|palette.get(name).copied();
+        let stripe=paint("stripecolor").unwrap_or(syntax::Paint{bg:crossterm::style::Color::DarkGrey,..Default::default()});
         let spotlight=self.spotlight.clone();
         let rows=self.visual_rows(w);
         let b=self.bmut();
@@ -518,17 +545,19 @@ impl App {
         let name=b.path.as_ref().map(|x|x.to_string_lossy().into_owned()).unwrap_or_else(||"New Buffer".into());
         let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.dirty(){"  Modified"}else{""});
         if !minibar&&!zero {
-            styled_line(out,0,&title,w,true,bold)?;
+            painted_line(out,0,&title,w,true,bold,paint("titlecolor"))?;
             if stateflags {
                 let flags=format!("{}{}{}{}{}",if autoindent{"I"}else{" "},if b.mark.is_some(){"M"}else{" "},if hardwrap{"L"}else{" "},if recording{"R"}else{" "},if soft{"S"}else{" "});
-                queue!(out,MoveTo((w-6) as u16,0),SetAttribute(if bold{Attribute::Bold}else{Attribute::Reverse}),Print(flags),SetAttribute(Attribute::Reset))?;
+                queue!(out,MoveTo((w-6) as u16,0))?;
+                interface_paint(out,paint("titlecolor"),if bold{Attribute::Bold}else{Attribute::Reverse})?;
+                queue!(out,Print(flags),SetAttribute(Attribute::Reset))?;
             }
         }
         let selection=b.selection();
         for (screen,item) in rows.iter().skip(b.top).take(body).enumerate() {
             let line=&item.range;let left=line_left(soft,solo,item.line==row,b.left,item.start_col);
             let y=(screen+layout.top) as u16;queue!(out,MoveTo(0,y))?;
-            if nums {queue!(out,SetAttribute(Attribute::Dim),Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
+            if nums {interface_paint(out,paint("numbercolor"),Attribute::Dim)?;queue!(out,Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
             let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=syntax::Paint::default();
             let text:String=b.text[line.clone()].iter().collect();
             let mut index=line.start;
@@ -538,9 +567,15 @@ impl App {
                 if col+cw<=left && cw>0 {col+=cw;continue}
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
-                let is_selected=selection.as_ref().is_some_and(|r|r.start<index && start<r.end) || spotlight.as_ref().is_some_and(|r|r.start<index && start<r.end);
+                let marked=selection.as_ref().is_some_and(|r|r.start<index && start<r.end);
+                let illuminated=spotlight.as_ref().is_some_and(|r|r.start<index && start<r.end);
                 let mut color=colors.as_ref().map_or(syntax::Paint::default(),|c|c[start]);
-                if guide.is_some_and(|g|g-1>=col && g-1<col+cw){color.bg=crossterm::style::Color::DarkGrey;}
+                if guide.is_some_and(|g|g-1>=col && g-1<col+cw){
+                    if paint("stripecolor").is_some(){color=stripe;}else{color.bg=stripe.bg;}
+                }
+                let highlight=if illuminated{paint("spotlightcolor")}else if marked{paint("selectedcolor")}else{None};
+                if let Some(style)=highlight{color=style;}
+                let is_selected=(marked||illuminated)&&highlight.is_none();
                 if color!=last_color || selected!=is_selected {
                     queue!(out,SetAttribute(Attribute::Reset),SetForegroundColor(color.fg),SetBackgroundColor(color.bg))?;
                     if color.bold{queue!(out,SetAttribute(Attribute::Bold))?;}
@@ -552,21 +587,24 @@ impl App {
             }
             queue!(out,SetAttribute(Attribute::Reset))?;
             if let Some(g)=guide.and_then(|g|g.checked_sub(1+left)){
-                if g>=output && g<avail {queue!(out,MoveTo((gutter+g) as u16,y),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;}
+                if g>=output && g<avail {queue!(out,MoveTo((gutter+g) as u16,y))?;apply_paint(out,stripe)?;queue!(out,Print(" "),SetAttribute(Attribute::Reset))?;}
             }
-            if !soft && left>0 {queue!(out,MoveTo(gutter as u16,y),SetAttribute(Attribute::Reverse),Print("<"),SetAttribute(Attribute::Reset))?;}
-            if !soft && width(&b.text[line.clone()],tab)>left+avail {queue!(out,MoveTo((gutter+avail-1) as u16,y),SetAttribute(Attribute::Reverse),Print(">"),SetAttribute(Attribute::Reset))?;}
+            if !soft && left>0 {queue!(out,MoveTo(gutter as u16,y))?;interface_paint(out,paint("arrowcolor"),Attribute::Reverse)?;queue!(out,Print("<"),SetAttribute(Attribute::Reset))?;}
+            if !soft && width(&b.text[line.clone()],tab)>left+avail {queue!(out,MoveTo((gutter+avail-1) as u16,y))?;interface_paint(out,paint("arrowcolor"),Attribute::Reverse)?;queue!(out,Print(">"),SetAttribute(Attribute::Reset))?;}
         }
         if let Some(g)=guide.and_then(|g|g.checked_sub(1+if soft||solo{0}else{b.left})).filter(|g|*g<avail){
             for screen in rows.len().saturating_sub(b.top).min(body)..body{
-                queue!(out,MoveTo((gutter+g) as u16,(layout.top+screen) as u16),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;
+                queue!(out,MoveTo((gutter+g) as u16,(layout.top+screen) as u16))?;apply_paint(out,stripe)?;queue!(out,Print(" "),SetAttribute(Attribute::Reset))?;
             }
         }
         if indicator {
             let total_rows=rows.len().max(body);let thumb=(body*body/total_rows).max(1);
             let start=if total_rows<=body{0}else{b.top.min(total_rows-body)*(body-thumb)/(total_rows-body)};
             for screen in 0..body{
-                queue!(out,MoveTo((w-1) as u16,(layout.top+screen) as u16),SetAttribute(if screen>=start&&screen<start+thumb{Attribute::Reverse}else{Attribute::Dim}),Print(if screen>=start&&screen<start+thumb{" "}else{"│"}),SetAttribute(Attribute::Reset))?;
+                let is_thumb=screen>=start&&screen<start+thumb;
+                queue!(out,MoveTo((w-1) as u16,(layout.top+screen) as u16))?;
+                interface_paint(out,if is_thumb{paint("scrollercolor")}else{None},if is_thumb{Attribute::Reverse}else{Attribute::Dim})?;
+                queue!(out,Print(if is_thumb{" "}else{"│"}),SetAttribute(Attribute::Reset))?;
             }
         }
         if cat && b.text.is_empty() && body>=12 && avail>=18 {
@@ -585,11 +623,13 @@ impl App {
         let position=format!("Line {}, column {}",row+1,b.cursor-lines[row].start+1);
         let mini=format!("{title} | {position}");
         let status:&str=if self.status.is_empty(){if minibar&&!zero{&mini}else if constant{&position}else if modern{"F1 for help"}else{"^G for help"}}else{&self.status};
-        if show_status{styled_line(out,layout.status as u16,status,w,true,bold)?;}
+        let status_paint=if !self.status.is_empty()&&self.status_error{paint("errorcolor").or(paint("statuscolor"))}
+            else if self.status.is_empty()&&minibar&&!zero{paint("minicolor").or(paint("statuscolor"))}else{paint("statuscolor")};
+        if show_status{painted_line(out,layout.status as u16,status,w,true,bold,status_paint)?;}
         if layout.help{
             let (a,b)=if modern{("^Q Quit   ^O Open    ^F Find     ^X Cut   ^S Save","^W Write  ^C Copy    ^R Replace  ^V Paste ^Z Undo")}else{(if preserve{"^G Help   ^O Write Out   ^F Where Is   ^K Cut"}else{"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save"},"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo")};
-            safe_line(out,(h-2) as u16,a,w,false)?;
-            safe_line(out,(h-1) as u16,b,w,false)?;
+            shortcut_line(out,(h-2) as u16,a,w,paint("keycolor"),paint("functioncolor"))?;
+            shortcut_line(out,(h-1) as u16,b,w,paint("keycolor"),paint("functioncolor"))?;
         }
         queue!(out,MoveTo(cursor_x,cursor_y),Show)?;
         out.flush()
@@ -613,7 +653,7 @@ impl App {
             let mut start=0;while start<at && width(&s[start..at],8)>=space {start+=1;}
             let visible=clip(&s[start..].iter().collect::<String>(),space);
             let status=layout_for(&self.cfg,h as usize,true).status as u16;
-            styled_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext)?;
+            painted_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext,self.cfg.interface_colors.get("promptcolor").copied())?;
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
@@ -665,12 +705,12 @@ impl App {
     fn browser(&mut self,out:&mut Stdout,initial:&str)->io::Result<Option<String>>{
         let p=storage::expand(initial);
         let mut dir=if p.is_dir(){p}else{p.parent().filter(|s|!s.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf()};
-        dir=match storage::scoped_path(&dir,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Browser: {e}"));return Ok(None)}};
+        dir=match storage::scoped_path(&dir,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
         let mut selected=0usize;
         let mut top=0usize;
         loop {
             let mut input=dir.to_string_lossy().into_owned();input.push('/');
-            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref()){Ok(c)=>c,Err(e)=>{self.message(format!("Browser: {e}"));return Ok(None)}};
+            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref()){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
             let parent=dir.parent().filter(|p|self.cfg.operatingdir.as_ref().is_none_or(|r|p.starts_with(r)));
             if let Some(parent)=parent{choices.insert(0,(parent.to_path_buf(),true));}
             let (w,h)=terminal::size()?;let body=h.saturating_sub(2).max(1) as usize;
@@ -731,26 +771,26 @@ impl App {
             } else {
                 let initial=old.as_ref().map(|p|p.to_string_lossy().into_owned()).unwrap_or_default();
                 let Some(name)=self.prompt(out,"File Name to Write: ",&initial)? else {self.message("Cancelled");return Ok(false)};
-                if name.is_empty(){self.message("Filename required");return Ok(false)}
+                if name.is_empty(){self.error("Filename required");return Ok(false)}
                 storage::expand(&name)
             }
         } else {old.clone().unwrap()};
         if self.restricted && old.as_deref()!=Some(p.as_path()) {self.message("Restricted mode: save-as disabled");return Ok(false)}
         let backup=self.cfg.backup;
-        let resolved=match storage::scoped_path(&p,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Write failed: {e}"));return Ok(false)}};
+        let resolved=match storage::scoped_path(&p,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Write failed: {e}"));return Ok(false)}};
         if old.as_ref()==Some(&resolved) && self.b().unread.is_some() && !self.b().is_fifo(){
             let Some(answer)=self.prompt(out,"Replace unread file? Y/N ","")?else{return Ok(false)};
             if !answer.eq_ignore_ascii_case("y"){self.message("Write cancelled");return Ok(false)}
         }
         let new_lock=if self.cfg.locking && !self.restricted && old.as_ref()!=Some(&resolved){
             match storage::lock(&resolved){
-                Ok(l)=>Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(false)}
+                Ok(l)=>Some(l),Err(e)=>{self.error(format!("Lock failed: {e}"));return Ok(false)}
             }
         }else{None};
         let backupdir=self.cfg.backupdir.clone();let root=self.cfg.operatingdir.clone();let ensure_newline=!self.cfg.nonewlines;
         match storage::save_with_options(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref(),ensure_newline) {
             Ok(())=>{if let Some(l)=new_lock{self.bmut().lock=Some(l);}self.message(format!("Wrote {}",p.display()));Ok(true)}
-            Err(e)=>{self.message(format!("Write failed: {e}"));Ok(false)}
+            Err(e)=>{self.error(format!("Write failed: {e}"));Ok(false)}
         }
     }
     fn close(&mut self,out:&mut Stdout)->io::Result<bool> {
@@ -763,7 +803,7 @@ impl App {
                 "n"|"no"=>{},_=>{self.message("Cancelled");return Ok(false)}
             }
         }
-        if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.message(format!("Position log: {e}"));}}}
+        if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.error(format!("Position log: {e}"));}}}
         self.color_cache=None;self.visual_cache=None;self.diagnostic_origin=None;
         self.buffers.remove(self.active);
         if self.buffers.is_empty(){return Ok(true)}
@@ -774,19 +814,19 @@ impl App {
         if !new_buffer && !self.writable(){return Ok(())}
         let Some(name)=self.prompt(out,if new_buffer{"Open file: "}else{"Insert file: "},"")? else{return Ok(())};
         if name.is_empty(){return Ok(())}
-        let p=match storage::scoped_path(&storage::expand(&name),self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Open failed: {e}"));return Ok(())}};
+        let p=match storage::scoped_path(&storage::expand(&name),self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Open failed: {e}"));return Ok(())}};
         if new_buffer {
-            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
+            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.error(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.error(format!("Open failed: {e}"))}
         } else {
             match storage::read(&p).and_then(|v|String::from_utf8(v).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))) {
-                Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.message(format!("Read failed: {e}"))
+                Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.error(format!("Read failed: {e}"))
             }
         }
         Ok(())
     }
     fn remember_search(&mut self,value:&str){
         self.last_search=value.to_owned();state::remember(&mut self.search_history,value);
-        if self.cfg.historylog{if let Err(e)=state::save_history(false,&self.search_history){self.message(format!("Search history: {e}"));}}
+        if self.cfg.historylog{if let Err(e)=state::save_history(false,&self.search_history){self.error(format!("Search history: {e}"));}}
     }
     fn matches(&self,term:&str,text:&str)->Result<Vec<posix::Match>,String>{
         let mut matches=posix::search_matches(term,text,self.case,self.regex)?;
@@ -805,13 +845,13 @@ impl App {
         }
         if self.last_search.is_empty(){self.message("No search text");return Ok(())}
         let b=self.b();let s=b.string();let byte=b.text[..b.cursor].iter().map(|c|c.len_utf8()).sum::<usize>();
-        let matches=match self.matches(&self.last_search,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
+        let matches=match self.matches(&self.last_search,&s){Ok(m)=>m,Err(e)=>{self.error(format!("Invalid regex: {e}"));return Ok(())}};
         let next=if self.search_backwards{matches.iter().rev().find(|m|m.range().start<byte).or(matches.last())}
             else{matches.iter().find(|m|m.range().start>byte).or(matches.first())};
         if let Some(m)=next{
             let r=m.range();let a=s[..r.start].chars().count();let z=a+s[r].chars().count();
             self.bmut().move_to(a);self.spotlight=Some(a..z);self.message("Match found");
-        }else{self.spotlight=None;self.message("Not found");}
+        }else{self.spotlight=None;self.error("Not found");}
         Ok(())
     }
     fn replace_all(&mut self,out:&mut Stdout)->io::Result<()> {
@@ -823,7 +863,7 @@ impl App {
         let Some(to)=self.prompt(out,"Replace with: ",&last_replace)? else{return Ok(())};
         if self.b().byte_mode && to.chars().any(|c|c as u32>255){self.message("Replacement outside byte mode");return Ok(())}
         let s=self.b().string();
-        let raw=match self.matches(&from,&s){Ok(m)=>m,Err(e)=>{self.message(format!("Invalid regex: {e}"));return Ok(())}};
+        let raw=match self.matches(&from,&s){Ok(m)=>m,Err(e)=>{self.error(format!("Invalid regex: {e}"));return Ok(())}};
         self.remember_search(&from);state::remember(&mut self.replace_history,&to);
         if self.cfg.historylog{let _=state::save_history(true,&self.replace_history);}
         let original_cursor=self.b().cursor;let mark=self.b().mark;let selected=self.b().selection();
@@ -834,7 +874,7 @@ impl App {
             let replacement=if self.regex{m.expand(&s,&to)}else{to.clone()};
             Some((a..z,replacement.chars().collect::<Vec<_>>()))
         }).collect();
-        if matches.is_empty(){self.message("Not found");return Ok(())}
+        if matches.is_empty(){self.error("Not found");return Ok(())}
         if self.search_backwards{matches.reverse();}
         self.bmut().mark=None;
         let mut accepted=Vec::new();let mut all=false;
@@ -860,7 +900,7 @@ impl App {
             if relative{row=((self.b().location().0+1) as isize).saturating_add(row).max(1);}
             let tab=self.cfg.tabsize;goto_position(self.bmut(),row,col,tab);return Ok(())
         }
-        self.message("Invalid line or column");Ok(())
+        self.error("Invalid line or column");Ok(())
     }
     fn indent(&mut self,remove:bool){
         if !self.writable(){return}
@@ -1089,10 +1129,10 @@ impl App {
                 '\''|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
                 'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
                 '/'=>{self.regex=!self.regex;self.message(if self.regex{"Regex search"}else{"Literal search"});},
-                ']'=>{if let Some(i)=self.b().matching_bracket(&self.cfg.matchbrackets){self.bmut().move_to(i)}else{self.message("No matching bracket")}},
+                ']'=>{if let Some(i)=self.b().matching_bracket(&self.cfg.matchbrackets){self.bmut().move_to(i)}else{self.error("No matching bracket")}},
                 'd'=>{let b=self.b();self.message(format!("{} lines, {} words, {} characters",b.lines().len(),b.string().split_whitespace().count(),b.text.len()));},
                 '\\'=>self.bmut().move_to(0),
-                _=>self.message("Shortcut not implemented"),
+                _=>self.error("Shortcut not implemented"),
             }return Ok(false)}
         }
         if ctrl {
@@ -1114,7 +1154,7 @@ impl App {
                 'h'=>if self.writable(){let zap=self.cfg.zap;self.bmut().erase(true,zap)},
                 'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
                 'l'=>{},'6'=>{let b=self.bmut();b.mark=if b.mark.is_some(){None}else{Some(b.cursor)};},
-                _=>self.message("Shortcut not implemented"),
+                _=>self.error("Shortcut not implemented"),
             }return Ok(false)}
         }
         match k.code {
@@ -1156,7 +1196,7 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {

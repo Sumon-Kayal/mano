@@ -133,6 +133,17 @@ def main():
             (b"\x1bOS", b"Cut to end of file"), (b"\x13", b"Wrote "), (b"\x18", None),
         ], ignore_rc=False)
         assert p.read_text() == "first\n"
+        rc = Path(folder) / "palette.manorc"
+        rc.write_text("set titlecolor #123456\nset promptcolor #2468ac\nset errorcolor #abcdef\nset keycolor #654321\nset selectedcolor #112233\n")
+        p.write_text("colors\n")
+        output = run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x1ba", None), (b"\x05", b"\x1b[38;2;17;34;51m"),
+            (b"\x06", b"\x1b[38;2;36;104;172m"), (b"not-found\r", b"Not found"),
+            (b"\x18", None),
+        ], ignore_rc=False)
+        assert b"\x1b[38;2;18;52;86m" in output
+        assert b"\x1b[38;2;101;67;33m" in output
+        assert b"\x1b[38;2;171;205;239m" in output
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

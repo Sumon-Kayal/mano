@@ -66,6 +66,7 @@ pub struct Config {
     pub magic: bool,
     pub syntaxes: Vec<Syntax>,
     pub bindings: HashMap<String,Option<String>>,
+    pub interface_colors: HashMap<String,syntax::Paint>,
     pub warnings: Vec<String>,
 }
 impl Default for Config {
@@ -73,7 +74,7 @@ impl Default for Config {
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:-8,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
-        bindings:HashMap::new(),warnings:Vec::new()};
+        bindings:HashMap::new(),interface_colors:HashMap::new(),warnings:Vec::new()};
         for (name,text) in syntax::bundled(){
             let _=cfg.parse_text(Path::new(name),text,&mut HashSet::new(),0);
         }
@@ -231,6 +232,11 @@ impl Config {
                         "noconvert"=>self.no_convert=enabled,
                         "unix"=>self.unix_output=enabled,
                         "nowrap"=>self.hardwrap=!enabled,
+                        "arrowcolor"|"errorcolor"|"functioncolor"|"keycolor"|"minicolor"|"numbercolor"|"promptcolor"|"scrollercolor"|"selectedcolor"|"spotlightcolor"|"statuscolor"|"stripecolor"|"titlecolor"=>{
+                            if !enabled{self.interface_colors.remove(arg);}
+                            else if let Some(paint)=parts.get(2).and_then(|s|syntax::style(s)){self.interface_colors.insert(arg.into(),paint);}
+                            else{warn=Some(format!("invalid {arg}"));}
+                        }
                         "nonewlines"=>self.nonewlines=enabled,
                         "zap"=>self.zap=enabled,
                         "speller" if enabled=>self.speller=Some(parts[2..].join(" ")),
@@ -328,6 +334,16 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn interface_colors_parse_and_unset(){
+        let mut c=Config::default();let d=tempfile::tempdir().unwrap();let p=d.path().join("manorc");
+        let names=["arrowcolor","errorcolor","functioncolor","keycolor","minicolor","numbercolor","promptcolor","scrollercolor","selectedcolor","spotlightcolor","statuscolor","stripecolor","titlecolor"];
+        let mut text=names.iter().map(|name|format!("set {name} bold,red,blue\n")).collect::<String>();
+        text.push_str("unset titlecolor\nset statuscolor invalid\n");
+        fs::write(&p,text).unwrap();c.read(&p).unwrap();
+        assert_eq!(c.interface_colors.len(),12);assert!(!c.interface_colors.contains_key("titlecolor"));
+        assert_eq!(c.interface_colors["statuscolor"],syntax::style("bold,red,blue").unwrap());
+        assert!(c.warnings.iter().any(|w|w.contains("invalid statuscolor")));
+    }
     #[test] fn signed_fill_tracks_terminal_width(){
         let mut c=Config::default();
         assert_eq!(c.fill_width(100),92);
