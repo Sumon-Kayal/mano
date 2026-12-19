@@ -17,6 +17,13 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -I, --ignorercfiles   Ignore manorc files\n  -f, --rcfile FILE     Read only this configuration\n\
   -l, --linenumbers    Show line numbers\n\
   -x, --nohelp         Hide shortcut rows\n\
+  -K, --rawsequences   Use direct escape decoding and disable mouse capture\n\
+  -U, --quickblank     Clear status messages sooner\n\
+  -d, --rebinddelete   Swap Delete and Backspace\n\
+  -p, --preserve       Preserve Ctrl-S/Ctrl-Q terminal flow control\n\
+  -0, --zero           Hide title, status and shortcut rows\n\
+  -1, --solosidescroll Scroll only the current line horizontally\n\
+  -/, --modernbindings Use modern editing shortcuts\n\
   -e, --emptyline      Leave a blank line below the title\n\
   -_, --minibar        Use a compact bottom information bar\n\
   -q, --indicator      Show viewport scrollbar\n\
@@ -149,6 +156,13 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-f"|"--rcfile"=>{i+=1;}
                 "-l"|"--linenumbers"=>cfg.numbers=true,
                 "-x"|"--nohelp"=>cfg.nohelp=true,
+                "-K"|"--rawsequences"=>cfg.rawsequences=true,
+                "-U"|"--quickblank"=>cfg.quickblank=true,
+                "-d"|"--rebinddelete"=>cfg.rebinddelete=true,
+                "-p"|"--preserve"=>cfg.preserve=true,
+                "-0"|"--zero"=>cfg.zero=true,
+                "-1"|"--solosidescroll"|"--solo"=>cfg.solosidescroll=true,
+                "-/"|"--modernbindings"=>cfg.modernbindings=true,
                 "-e"|"--emptyline"=>cfg.emptyline=true,
                 "-_"|"--minibar"=>cfg.minibar=true,
                 "-q"|"--indicator"=>cfg.indicator=true,
@@ -211,6 +225,9 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         i+=1;
     }
     if next_pos.is_some() {return Err("Position requires a filename".into())}
+    if cfg.rawsequences{cfg.mouse=false;}
+    if cfg.modernbindings{cfg.preserve=false;}
+    if cfg.zero{cfg.nohelp=true;}
     if restricted {cfg.backup=false;cfg.backupdir=None;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;cfg.magic=false;cfg.suspend=false;}
     if let Some(dir)=cfg.operatingdir.take(){
         let dir=std::fs::canonicalize(dir)?;

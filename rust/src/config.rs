@@ -6,6 +6,13 @@ use std::{collections::{HashMap,HashSet},env,fs,io,path::{Path,PathBuf}};
 pub struct Config {
     pub numbers: bool,
     pub nohelp: bool,
+    pub rawsequences: bool,
+    pub quickblank: bool,
+    pub rebinddelete: bool,
+    pub preserve: bool,
+    pub zero: bool,
+    pub solosidescroll: bool,
+    pub modernbindings: bool,
     pub emptyline: bool,
     pub minibar: bool,
     pub indicator: bool,
@@ -56,7 +63,7 @@ pub struct Config {
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
@@ -136,6 +143,13 @@ impl Config {
                     match arg {
                         "linenumbers"=>self.numbers=enabled,
                         "nohelp"=>self.nohelp=enabled,
+                        "rawsequences"=>self.rawsequences=enabled,
+                        "quickblank"=>self.quickblank=enabled,
+                        "rebinddelete"=>self.rebinddelete=enabled,
+                        "preserve"=>self.preserve=enabled,
+                        "zero"=>self.zero=enabled,
+                        "solosidescroll"=>self.solosidescroll=enabled,
+                        "modernbindings"=>self.modernbindings=enabled,
                         "emptyline"=>self.emptyline=enabled,
                         "minibar"=>self.minibar=enabled,
                         "indicator"=>self.indicator=enabled,

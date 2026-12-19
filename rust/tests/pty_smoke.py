@@ -13,7 +13,7 @@ import tempfile
 import termios
 import time
 
-def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True):
+def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, start_marker=b"Mano 9.3-rust", flow_control=None):
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["TERM"] = "xterm-256color"
@@ -45,7 +45,9 @@ def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True):
             receive(0.1)
 
     try:
-        wait_for(b"Mano 9.3-rust")
+        wait_for(start_marker)
+        if flow_control is not None:
+            assert bool(termios.tcgetattr(fd)[0] & termios.IXON) == flow_control
         for keys, expected in actions:
             start = len(data)
             if isinstance(keys, int):
@@ -366,6 +368,51 @@ def main():
             (b"\x18",None),
         ])
         assert p.read_text()=="first line\n  next continued"
+        p.write_text("abcd")
+        run_editor(mano, ["-d", "+1,2", str(p)], [
+            (b"\x7f", b"Modified"),            # Backspace is now Delete.
+            (b"\x1b[3~", b"Modified"),        # Delete is now Backspace.
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text()=="cd"
+        p.write_text("raw input")
+        output=run_editor(mano, ["-Km", str(p)], [
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert b"\x1b[?1000h" not in output and p.read_text()=="raw input!"
+        run_editor(mano, ["-p", str(p)], [(b"\x18", None)], flow_control=True)
+        p.write_text("modern")
+        run_editor(mano, ["-p/", str(p)], [
+            (b"\x05", b"execute command: "),  # Modern Ctrl-E opens command.
+            (b"\x1b", b"^Q Quit"),
+            (b"\x18", b"Modified"),           # Ctrl-X cuts.
+            (b"\x16", b"Mano 9.3-rust"),     # Ctrl-V pastes.
+            (b"\x1a", b"Modified"),           # Ctrl-Z undoes paste.
+            (b"\x19", b"Mano 9.3-rust"),     # Ctrl-Y redoes paste.
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x11", None),                 # Ctrl-Q quits.
+        ], flow_control=False)
+        assert p.read_text()=="modern!"
+        p.write_text("zero document")
+        output=run_editor(mano, ["-0U", "--syntax=none", str(p)], [
+            (b"\x05", b"zero document"),
+            (b"!", b"zero document!"),
+            (b"\x0f", b"File Name to Write: "),
+            (b"\r", b"Wrote "),
+            (b"\x18", None),
+        ], start_marker=b"zero document")
+        assert b"Mano 9.3-rust" not in output and b"^X Exit" not in output
+        assert p.read_text()=="zero document!"
+        p.write_text("a"*150+"\nSTILL_VISIBLE"+"b"*140)
+        run_editor(mano, ["-1", str(p)], [
+            (b"\x05", b"STILL_VISIBLE"),  # Other lines must not scroll sideways.
+            (b"\x18", None),
+        ])
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

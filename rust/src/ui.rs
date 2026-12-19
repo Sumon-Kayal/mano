@@ -8,7 +8,7 @@ use crossterm::{
     terminal::{self,Clear,ClearType,EnterAlternateScreen,LeaveAlternateScreen},
 };
 use regex::RegexBuilder;
-use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::Duration};
+use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
 use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -62,11 +62,37 @@ const CAT:&[&str]=&[
 "           :=====+++++++++###%%#%%%%%=  ",
 "                                ::::    "
 ];
+const MODERN_HELP:&[&str]=&[
+    "Modern shortcuts: ^Q Quit  ^S Save  ^O Open  ^W Write Out",
+    "^X Cut  ^C Copy  ^V Paste  ^Z Undo  ^Y Redo  ^A Mark",
+    "^F Find  ^G Next  ^B Backward  ^D Previous  ^R Replace",
+    "^T Go to line  ^P Position  ^E Execute  F1 / ^H Help",
+    "Esc or ^Q closes help. Alt shortcuts remain available.",
+];
+fn preserve_flow_control(enabled:bool)->io::Result<()>{
+    if !enabled{return Ok(())}
+    #[cfg(any(target_os="linux",target_os="android"))]{
+        use std::{mem::MaybeUninit,os::unix::io::AsRawFd};
+        let tty=std::fs::File::open("/dev/tty")?;let fd=tty.as_raw_fd();
+        let mut state=MaybeUninit::<libc::termios>::uninit();
+        // SAFETY: fd is a live controlling terminal and state is writable.
+        if unsafe{libc::tcgetattr(fd,state.as_mut_ptr())}<0{return Err(io::Error::last_os_error())}
+        let mut state=unsafe{state.assume_init()};
+        state.c_iflag|=libc::IXON;
+        state.c_iflag&=!libc::IXANY;
+        state.c_cc[libc::VSTOP]=19;state.c_cc[libc::VSTART]=17;
+        // SAFETY: initialized termios, valid terminal descriptor.
+        if unsafe{libc::tcsetattr(fd,libc::TCSANOW,&state)}<0{return Err(io::Error::last_os_error())}
+        Ok(())
+    }
+    #[cfg(not(any(target_os="linux",target_os="android")))]{Err(io::Error::new(io::ErrorKind::Unsupported,"Flow-control preservation is supported on Linux and Android"))}
+}
 struct Session;
 impl Session {
-    fn enter(mouse:bool)->io::Result<Self> {
+    fn enter(mouse:bool,preserve:bool)->io::Result<Self> {
         terminal::enable_raw_mode()?;
         let guard=Self;
+        preserve_flow_control(preserve)?;
         execute!(io::stdout(),EnterAlternateScreen,EnableBracketedPaste,Hide)?;
         if mouse {execute!(io::stdout(),EnableMouseCapture)?;}
         Ok(guard)
@@ -146,11 +172,43 @@ fn display_rows(b:&Buffer,lines:&[Range<usize>],avail:usize,tab:usize,soft:bool,
 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 struct Layout{top:usize,body:usize,status:usize,help:bool}
-fn layout(cfg:&Config,h:usize)->Layout{
-    let top=if cfg.minibar{0}else{1+usize::from(cfg.emptyline)};
-    let help=!cfg.nohelp&&!cfg.minibar;
+fn layout(cfg:&Config,h:usize)->Layout{layout_for(cfg,h,false)}
+fn layout_for(cfg:&Config,h:usize,status_needed:bool)->Layout{
+    let top=if cfg.minibar||cfg.zero{0}else{1+usize::from(cfg.emptyline)};
+    let help=!cfg.nohelp&&(!cfg.minibar||cfg.zero);
     let status=h.saturating_sub(if help{3}else{1});
-    Layout{top,body:status.saturating_sub(top),status,help}
+    let body=status.saturating_sub(top)+usize::from(cfg.zero&&!status_needed&&h>0);
+    Layout{top,body,status,help}
+}
+fn line_left(soft:bool,solo:bool,current:bool,visual_left:usize,start_col:usize)->usize{
+    if soft{start_col}else if solo&&!current{0}else{visual_left}
+}
+fn horizontal_offset(visual:usize,left:usize,avail:usize,solo:bool)->usize{
+    if solo{
+        let step=(avail/2).max(1);
+        if visual<left || visual>=left+avail{visual/step*step}else{left}
+    }else if visual<left{visual}else if visual>=left+avail{visual+1-avail}else{left}
+}
+fn message_delay(cfg:&Config)->Duration{
+    Duration::from_millis(if cfg.quickblank&&!cfg.constant_show{800}else{1500})
+}
+fn message_keys(cfg:&Config)->u8{
+    if cfg.zero||cfg.minibar||cfg.quickblank&&!cfg.constant_show{1}else{20}
+}
+fn modern_key(k:KeyEvent)->KeyEvent{
+    if k.code==KeyCode::F(1){return KeyEvent::new(KeyCode::Char('g'),KeyModifiers::CONTROL)}
+    if !k.modifiers.contains(KeyModifiers::CONTROL)||k.modifiers.contains(KeyModifiers::ALT){return k}
+    let KeyCode::Char(c)=k.code else{return k};
+    let (c,m)=match c.to_ascii_lowercase(){
+        'q'=>('x',KeyModifiers::CONTROL),'x'=>('k',KeyModifiers::CONTROL),'c'=>('6',KeyModifiers::ALT),
+        'v'=>('u',KeyModifiers::CONTROL),'z'=>('u',KeyModifiers::ALT),'y'=>('e',KeyModifiers::ALT),
+        'g'=>('f',KeyModifiers::ALT),'o'=>('o',KeyModifiers::ALT),'a'=>('a',KeyModifiers::ALT),
+        'd'=>('b',KeyModifiers::ALT),'r'=>('r',KeyModifiers::ALT),'p'=>('c',KeyModifiers::CONTROL),
+        't'=>('g',KeyModifiers::ALT),'w'=>('o',KeyModifiers::CONTROL),'e'=>('t',KeyModifiers::CONTROL),
+        'h'=>('g',KeyModifiers::CONTROL),
+        _=>return k,
+    };
+    KeyEvent::new(KeyCode::Char(c),m)
 }
 fn word_char(c:char,wordbounds:bool,wordchars:&str)->bool{
     c.is_alphanumeric() || (wordbounds && !c.is_whitespace() && !c.is_control()) || wordchars.contains(c) || c=='_'
@@ -209,7 +267,7 @@ struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<St
 struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
-    clipboard:String,status:String,last_search:String,case:bool,regex:bool,
+    clipboard:String,status:String,status_since:Instant,status_keys:u8,zero_toggle:bool,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
@@ -219,16 +277,25 @@ struct App {
 impl App {
     fn b(&self)->&Buffer {&self.buffers[self.active]}
     fn bmut(&mut self)->&mut Buffer {&mut self.buffers[self.active]}
-    fn message(&mut self,s:impl Into<String>) {self.status=s.into();}
+    fn message(&mut self,s:impl Into<String>) {self.status=s.into();self.status_since=Instant::now();self.status_keys=message_keys(&self.cfg);}
+    fn age_message(&mut self){if self.status_keys>0{self.status_keys-=1;}if self.status_keys==0{self.status.clear();}}
+    fn status_needed(&self)->bool{!self.status.is_empty()||self.cfg.constant_show}
     fn writable(&mut self)->bool {if self.cfg.view {self.message("View mode: editing disabled");false}else{true}}
-    fn next_event(&self)->io::Result<Event>{
+    fn next_event(&mut self)->io::Result<Event>{
         loop {
             if self.stop.load(Ordering::Relaxed){return Err(io::Error::new(io::ErrorKind::Interrupted,"Termination requested"))}
             if self.suspend.swap(false,Ordering::Relaxed){
-                self.suspend_terminal()?;
+                if self.restricted{self.message("Restricted mode: suspension disabled");}else{self.suspend_terminal()?;}
                 let (w,h)=terminal::size()?;return Ok(Event::Resize(w,h))
             }
-            if event::poll(Duration::from_millis(100))? {return event::read()}
+            if (self.cfg.zero||self.cfg.minibar)&&!self.status.is_empty()&&self.status_since.elapsed()>=message_delay(&self.cfg){
+                self.status.clear();self.status_keys=0;let (w,h)=terminal::size()?;return Ok(Event::Resize(w,h))
+            }
+            if event::poll(Duration::from_millis(100))? {
+                let mut ev=event::read()?;
+                if self.cfg.rebinddelete{if let Event::Key(k)=&mut ev{k.code=match k.code{KeyCode::Backspace=>KeyCode::Delete,KeyCode::Delete=>KeyCode::Backspace,code=>code};}}
+                return Ok(ev)
+            }
         }
     }
     fn suspend_terminal(&self)->io::Result<()>{
@@ -237,6 +304,7 @@ impl App {
             terminal::disable_raw_mode()?;
             signal_hook::low_level::raise(signal_hook::consts::SIGSTOP)?;
             terminal::enable_raw_mode()?;
+            preserve_flow_control(self.cfg.preserve)?;
             execute!(io::stdout(),EnterAlternateScreen,EnableBracketedPaste,Hide)?;
             if self.cfg.mouse{execute!(io::stdout(),EnableMouseCapture)?;}
         }
@@ -336,11 +404,14 @@ impl App {
         let rows=Rc::new(display_rows(self.b(),&lines,key.avail,key.tab,key.soft,key.atblanks));
         self.visual_cache=Some((key,Rc::clone(&rows)));rows
     }
-    fn render(&mut self,out:&mut Stdout)->io::Result<()> {
+    fn render(&mut self,out:&mut Stdout)->io::Result<()>{self.render_for(out,false)}
+    fn render_for(&mut self,out:&mut Stdout,prompting:bool)->io::Result<()> {
         let (w,h)=terminal::size()?;let w=w as usize;let h=h as usize;
         queue!(out,Hide,SetAttribute(Attribute::Reset),Clear(ClearType::All))?;
         if w<12 || h<5 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
-        let layout=layout(&self.cfg,h);let body=layout.body;
+        let show_status=!self.cfg.zero||self.status_needed()||prompting;
+        let layout=layout_for(&self.cfg,h,show_status);let body=layout.body;
+        let zero=self.cfg.zero;let solo=self.cfg.solosidescroll;let modern=self.cfg.modernbindings;let preserve=self.cfg.preserve;
         if body==0 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
         let indicator=self.cfg.indicator;let jumpy=self.cfg.jumpy;
@@ -369,10 +440,10 @@ impl App {
         }else if cursor_row>=b.top+body{
             b.top=if jumpy{cursor_row.saturating_sub(body/2)}else{cursor_row+1-body}
         }
-        if soft {b.left=0} else if visual<b.left {b.left=visual} else if visual>=b.left+avail {b.left=visual+1-avail}
+        b.left=if soft{0}else{horizontal_offset(visual,b.left,avail,solo)};
         let name=b.path.as_ref().map(|x|x.to_string_lossy().into_owned()).unwrap_or_else(||"New Buffer".into());
         let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.dirty(){"  Modified"}else{""});
-        if !minibar {
+        if !minibar&&!zero {
             styled_line(out,0,&title,w,true,bold)?;
             if stateflags {
                 let flags=format!("{}{}{}{}{}",if autoindent{"I"}else{" "},if b.mark.is_some(){"M"}else{" "},if hardwrap{"L"}else{" "},if recording{"R"}else{" "},if soft{"S"}else{" "});
@@ -381,7 +452,7 @@ impl App {
         }
         let selection=b.selection();
         for (screen,item) in rows.iter().skip(b.top).take(body).enumerate() {
-            let line=&item.range;let left=if soft {item.start_col}else{b.left};
+            let line=&item.range;let left=line_left(soft,solo,item.line==row,b.left,item.start_col);
             let y=(screen+layout.top) as u16;queue!(out,MoveTo(0,y))?;
             if nums {queue!(out,SetAttribute(Attribute::Dim),Print(if line.start==lines[item.line].start {format!("{:>width$}{} ",item.line+1,if b.anchors.contains(&line.start){"+"}else{" "},width=gutter-2)}else{" ".repeat(gutter)}),SetAttribute(Attribute::Reset))?;}
             let mut col=item.start_col;let mut output=0;let mut selected=false;let mut last_color=syntax::Paint::default();
@@ -409,10 +480,10 @@ impl App {
             if let Some(g)=guide.and_then(|g|g.checked_sub(1+left)){
                 if g>=output && g<avail {queue!(out,MoveTo((gutter+g) as u16,y),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;}
             }
-            if !soft && b.left>0 {queue!(out,MoveTo(gutter as u16,y),SetAttribute(Attribute::Reverse),Print("<"),SetAttribute(Attribute::Reset))?;}
-            if !soft && width(&b.text[line.clone()],tab)>b.left+avail {queue!(out,MoveTo((gutter+avail-1) as u16,y),SetAttribute(Attribute::Reverse),Print(">"),SetAttribute(Attribute::Reset))?;}
+            if !soft && left>0 {queue!(out,MoveTo(gutter as u16,y),SetAttribute(Attribute::Reverse),Print("<"),SetAttribute(Attribute::Reset))?;}
+            if !soft && width(&b.text[line.clone()],tab)>left+avail {queue!(out,MoveTo((gutter+avail-1) as u16,y),SetAttribute(Attribute::Reverse),Print(">"),SetAttribute(Attribute::Reset))?;}
         }
-        if let Some(g)=guide.and_then(|g|g.checked_sub(1+if soft{0}else{b.left})).filter(|g|*g<avail){
+        if let Some(g)=guide.and_then(|g|g.checked_sub(1+if soft||solo{0}else{b.left})).filter(|g|*g<avail){
             for screen in rows.len().saturating_sub(b.top).min(body)..body{
                 queue!(out,MoveTo((gutter+g) as u16,(layout.top+screen) as u16),SetBackgroundColor(crossterm::style::Color::DarkGrey),Print(" "),SetAttribute(Attribute::Reset))?;
             }
@@ -439,11 +510,12 @@ impl App {
         let (cursor_x,cursor_y)=((gutter+visual.saturating_sub(cursor_left)).min(gutter+avail-1) as u16,(layout.top+cursor_row-b.top) as u16);
         let position=format!("Line {}, column {}",row+1,b.cursor-lines[row].start+1);
         let mini=format!("{title} | {position}");
-        let status:&str=if self.status.is_empty(){if minibar{&mini}else if constant{&position}else{"^G for help"}}else{&self.status};
-        styled_line(out,layout.status as u16,status,w,true,bold)?;
+        let status:&str=if self.status.is_empty(){if minibar&&!zero{&mini}else if constant{&position}else if modern{"F1 for help"}else{"^G for help"}}else{&self.status};
+        if show_status{styled_line(out,layout.status as u16,status,w,true,bold)?;}
         if layout.help{
-            safe_line(out,(h-2) as u16,"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save",w,false)?;
-            safe_line(out,(h-1) as u16,"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo",w,false)?;
+            let (a,b)=if modern{("^Q Quit   ^O Open    ^F Find     ^X Cut   ^S Save","^W Write  ^C Copy    ^R Replace  ^V Paste ^Z Undo")}else{(if preserve{"^G Help   ^O Write Out   ^F Where Is   ^K Cut"}else{"^G Help   ^O Write Out   ^F Where Is   ^K Cut   ^S Save"},"^X Exit   ^R Read File   M-R Replace   ^U Paste   M-U Undo")};
+            safe_line(out,(h-2) as u16,a,w,false)?;
+            safe_line(out,(h-1) as u16,b,w,false)?;
         }
         queue!(out,MoveTo(cursor_x,cursor_y),Show)?;
         out.flush()
@@ -457,7 +529,7 @@ impl App {
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
         loop {
-            self.render(out)?;
+            self.render_for(out,true)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
             let label=if modes.is_empty(){label.to_owned()}else{format!("{label}[{modes}] ")};
@@ -466,7 +538,7 @@ impl App {
             let space=(w as usize).saturating_sub(prefix_w).max(1);
             let mut start=0;while start<at && width(&s[start..at],8)>=space {start+=1;}
             let visible=clip(&s[start..].iter().collect::<String>(),space);
-            let status=layout(&self.cfg,h as usize).status as u16;
+            let status=layout_for(&self.cfg,h as usize,true).status as u16;
             styled_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext)?;
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
@@ -474,6 +546,7 @@ impl App {
                 Event::Paste(t)=>{let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>match (k.code,k.modifiers) {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
+                    (KeyCode::Char('q'),KeyModifiers::CONTROL) if self.cfg.modernbindings=>return Ok(None),
                     (KeyCode::Enter,_)=>return Ok(Some(s.iter().collect())),
                     (KeyCode::Char(c),m) if is_search && m.contains(KeyModifiers::ALT) && matches!(c.to_ascii_lowercase(),'c'|'r'|'b'|'w')=>{
                         match c.to_ascii_lowercase(){'c'=>self.case=!self.case,'r'=>self.regex=!self.regex,'b'=>self.search_backwards=!self.search_backwards,'w'=>self.whole_word=!self.whole_word,_=>{}}
@@ -557,18 +630,20 @@ impl App {
     }
     fn help(&mut self,out:&mut Stdout)->io::Result<()> {
         let mut top=0usize;
+        let help=if self.cfg.modernbindings{MODERN_HELP.iter().chain(HELP.iter()).copied().collect::<Vec<_>>()}else{HELP.to_vec()};
         loop {
             let (w,h)=terminal::size()?;queue!(out,Hide,Clear(ClearType::All))?;
             if h>1 {
                 safe_line(out,0," Mano Help",w as usize,true)?;
-                for (i,l) in HELP.iter().skip(top).take(h.saturating_sub(2) as usize).enumerate() {safe_line(out,(i+1) as u16,l,w as usize,false)?;}
-                safe_line(out,h-1,"^X Close Help",w as usize,true)?;
+                for (i,l) in help.iter().skip(top).take(h.saturating_sub(2) as usize).enumerate() {safe_line(out,(i+1) as u16,l,w as usize,false)?;}
+                safe_line(out,h-1,if self.cfg.modernbindings{"^Q Close Help"}else{"^X Close Help"},w as usize,true)?;
             }
             if self.cfg.showcursor && h>1 {queue!(out,MoveTo(0,1),Show)?;}
             out.flush()?;
             if let Event::Key(k)=self.next_event()? {if k.kind==KeyEventKind::Release {continue}
                 match k.code {KeyCode::Esc|KeyCode::Char('x')=>return Ok(()),
-                    KeyCode::Down|KeyCode::PageDown=>top=(top+1).min(HELP.len()-1),
+                    KeyCode::Char('q') if self.cfg.modernbindings=>return Ok(()),
+                    KeyCode::Down|KeyCode::PageDown=>top=(top+1).min(help.len()-1),
                     KeyCode::Up|KeyCode::PageUp=>top=top.saturating_sub(1),_=>{}}
             }
         }
@@ -778,14 +853,14 @@ impl App {
             MouseEventKind::ScrollDown=>self.vertical(3),
             MouseEventKind::Down(MouseButton::Left)=>{
                 let Ok((w,h))=terminal::size()else{return};
-                let layout=layout(&self.cfg,h as usize);
-                if (m.row as usize)<layout.top || m.row as usize>=layout.status || (self.cfg.indicator && m.column==w.saturating_sub(1)){return}
+                let layout=layout_for(&self.cfg,h as usize,self.status_needed());
+                if (m.row as usize)<layout.top || m.row as usize>=layout.top+layout.body || (self.cfg.indicator && m.column==w.saturating_sub(1)){return}
                 let lines=self.b().lines();
                 let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
                 let tab=self.cfg.tabsize;
                 let rows=self.visual_rows(w as usize);
                 if let Some(r)=rows.get(self.b().top+m.row as usize-layout.top){
-                    let left=if self.cfg.softwrap{r.start_col}else{self.b().left};
+                    let left=line_left(self.cfg.softwrap,self.cfg.solosidescroll,r.line==self.b().location().0,self.b().left,r.start_col);
                     let target=left+(m.column as usize).saturating_sub(gutter);
                     let mut col=r.start_col;let mut index=r.range.start;
                     let text:String=self.b().text[r.range.clone()].iter().collect();
@@ -826,7 +901,7 @@ impl App {
         self.completion=Some(completion);
     }
     fn paste_event(&mut self,s:String){
-        self.completion=None;self.spotlight=None;
+        self.age_message();self.completion=None;self.spotlight=None;
         if !self.writable(){return}
         if self.recording{
             if self.macro_keys.len()>=10000 || self.macro_bytes.saturating_add(s.len())>1024*1024{self.message("Macro recording limit reached");return}
@@ -836,8 +911,9 @@ impl App {
     }
     fn key(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool>{
         if k.kind==KeyEventKind::Release{return Ok(false)}
+        self.age_message();
         let mapped=self.cfg.bindings.get(&key_name(k)).cloned();
-        let k=match mapped {Some(Some(name))=>binding_target(&name).unwrap_or(k),Some(None)=>{self.message("Unbound key");return Ok(false)},None=>k};
+        let k=match mapped {Some(Some(name))=>binding_target(&name).unwrap_or(k),Some(None)=>{self.message("Unbound key");return Ok(false)},None=>if self.cfg.modernbindings{modern_key(k)}else{k}};
         if k.modifiers.contains(KeyModifiers::ALT) && k.code==KeyCode::Char(':'){
             self.recording=!self.recording;
             if self.recording{self.macro_keys.clear();self.macro_bytes=0;}
@@ -865,7 +941,7 @@ impl App {
     }
     fn dispatch(&mut self,out:&mut Stdout,k:KeyEvent)->io::Result<bool> {
         if k.kind==KeyEventKind::Release{return Ok(false)}
-        self.status.clear();self.spotlight=None;
+        self.spotlight=None;
         let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
@@ -894,6 +970,8 @@ impl App {
                 't'=>self.tool(out,"format")?,
                 '$'=>self.tool(out,"spell")?,
                 'w'=>self.complete(),
+                'x'=>{self.cfg.nohelp=!self.cfg.nohelp;},
+                'z' if self.zero_toggle=>{self.cfg.zero=!self.cfg.zero;},
                 'z'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
                 'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
                 'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
@@ -908,7 +986,7 @@ impl App {
             if let KeyCode::Char(c)=k.code {match c.to_ascii_lowercase() {
                 'x'=>return self.close(out),'g'=>self.help(out)?,
                 't'=>self.tool(out,"execute")?,
-                'z'=>if self.cfg.suspend{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
+                'z'=>if self.cfg.suspend&&!self.restricted{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
                 'o'=>{self.write(out,true)?;},'s'=>{self.write(out,false)?;},
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
                 'r'=>self.read_file(out,self.cfg.read_new_buffer)?,'\\'=>self.replace_all(out)?,
@@ -957,14 +1035,14 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     for sig in [signal_hook::consts::SIGTERM,signal_hook::consts::SIGHUP,signal_hook::consts::SIGINT] {
         signal_hook::flag::register(sig,Arc::clone(&stop))?;
     }
-    let session=Session::enter(cfg.mouse)?;
+    let session=Session::enter(cfg.mouse,cfg.preserve)?;
     let mut out=io::stdout();
     let search_history=if cfg.historylog{state::history(false)}else{Vec::new()};
     let replace_history=if cfg.historylog{state::history(true)}else{Vec::new()};
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let last_search=search_history.first().cloned().unwrap_or_default();
-    let case=cfg.case;let regex=cfg.regex;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),last_search,case,regex,search_history,replace_history,command_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;
@@ -1009,6 +1087,17 @@ mod tests {
         let mut cfg=Config::default();assert_eq!(layout(&cfg,30),Layout{top:1,body:26,status:27,help:true});
         cfg.nohelp=true;cfg.emptyline=true;assert_eq!(layout(&cfg,30),Layout{top:2,body:27,status:29,help:false});
         cfg.minibar=true;assert_eq!(layout(&cfg,30),Layout{top:0,body:29,status:29,help:false});
+    }
+    #[test] fn terminal_options_layout_and_mapping(){
+        let mut cfg=Config::default();cfg.zero=true;cfg.nohelp=true;
+        assert_eq!(layout(&cfg,30),Layout{top:0,body:30,status:29,help:false});
+        assert_eq!(layout_for(&cfg,30,true).body,29);
+        assert_eq!(message_keys(&cfg),1);cfg.quickblank=true;assert_eq!(message_delay(&cfg),Duration::from_millis(800));
+        cfg.zero=false;cfg.constant_show=true;assert_eq!(message_keys(&cfg),20);
+        assert_eq!(line_left(false,true,false,42,0),0);assert_eq!(line_left(false,true,true,42,0),42);
+        assert_eq!(horizontal_offset(105,0,100,true),100);assert_eq!(horizontal_offset(105,0,100,false),6);
+        assert_eq!(modern_key(KeyEvent::new(KeyCode::Char('q'),KeyModifiers::CONTROL)).code,KeyCode::Char('x'));
+        assert_eq!(modern_key(KeyEvent::new(KeyCode::Char('z'),KeyModifiers::CONTROL)).modifiers,KeyModifiers::ALT);
     }
     #[test] fn custom_word_motion(){
         let mut b=Buffer::from_text("foo-bar baz");let word=|c|word_char(c,false,"-");
