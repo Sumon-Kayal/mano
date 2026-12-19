@@ -27,7 +27,7 @@ const HELP:&[&str]=&[
     "M-Shift-H Smart Home  M-Shift-O Tabs to spaces  M-Shift-C Position  M-Shift-Z Zero",
     "M-] Match bracket                  M-N Line numbers",
     "M-C Search case toggle             Alt-/ Regex toggle",
-    "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
+    "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history, Tab complete",
     "M-S Soft wrap  M-H Hard wrap  M-I Autoindent  M-P Show whitespace",
     "M-j Justify  M-Shift-J Justify all  M-3 Toggle line comment  ^] / M-W Complete",
     "M-} Indent  M-{ Unindent  Shift-Tab Unindent  M-End Cut to end of file  M-Delete Zap",
@@ -299,6 +299,14 @@ fn file_choices(input:&str,root:Option<&Path>,show_hidden:bool)->io::Result<Vec<
     Ok(choices)
 }
 fn is_word(c:char)->bool{c.is_alphanumeric()||c=='_'}
+// History is stored newest-first. Skip an exact match and continue
+// cyclically from the last completion, as Nano does.
+fn complete_history(history:&[String],prefix:&str,current:&str,index:Option<usize>)->Option<usize>{
+    if prefix.is_empty(){return None}
+    let start=index.map_or(0,|i|(i+1)%history.len().max(1));
+    (0..history.len()).map(|offset|(start+offset)%history.len())
+        .find(|&i|history[i].starts_with(prefix)&&history[i]!=current)
+}
 fn prompt_boundaries(text:&[char])->Vec<usize>{
     let text:String=text.iter().collect();let mut at=0;
     let mut boundaries=vec![0];
@@ -423,7 +431,7 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
         "cut" if !browser&&menu!="help"=>(KeyCode::Char('k'),KeyModifiers::CONTROL),
         "copy" if !browser&&menu!="help"=>(KeyCode::Char('6'),KeyModifiers::ALT),
         "paste" if !browser&&menu!="help"=>(KeyCode::Char('u'),KeyModifiers::CONTROL),
-        "tab" if file=>(KeyCode::Tab,KeyModifiers::NONE),
+        "tab" if file||history=>(KeyCode::Tab,KeyModifiers::NONE),
         "enter" if menu!="help"=>(KeyCode::Enter,KeyModifiers::NONE),
         "delete" if !browser&&menu!="help"=>(KeyCode::Delete,KeyModifiers::NONE),
         "backspace" if !browser&&menu!="help"=>(KeyCode::Backspace,KeyModifiers::NONE),
@@ -759,6 +767,7 @@ impl App {
             else if label=="lint command: "{"linter"}else if is_command{"execute"}else{"yesno"};
         let mut history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
+        let mut history_completion:Option<(String,usize)>=None;
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
         loop {
@@ -798,9 +807,10 @@ impl App {
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
-                Event::Paste(t)=>{let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
+                Event::Paste(t)=>{history_completion=None;let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>{
                     let Some(k)=self.menu_key(menu,k)else{continue};
+                    if k.code!=KeyCode::Tab{history_completion=None;}
                     let k=if k.modifiers==KeyModifiers::CONTROL{
                         let code=match k.code{
                             KeyCode::Char('a')=>KeyCode::Home,KeyCode::Char('e')=>KeyCode::End,
@@ -860,6 +870,15 @@ impl App {
                         if let Some(i)=history_index.and_then(|i|i.checked_sub(1)){history_index=Some(i);s=history[i].chars().collect();}
                         else{history_index=None;s=draft.chars().collect();}
                         at=s.len();
+                    }
+                    (KeyCode::Tab,_) if !file_prompt&&!history.is_empty()=>{
+                        let current:String=s.iter().collect();
+                        let (prefix,last)=history_completion.as_ref().map_or_else(||(current.clone(),history_index),|(prefix,index)|(prefix.clone(),Some(*index)));
+                        if let Some(i)=complete_history(&history,&prefix,&current,last){
+                            if history_index.is_none(){draft=current;}
+                            s=history[i].chars().collect();at=s.len();history_index=Some(i);
+                            history_completion=Some((prefix,i));
+                        }
                     }
                     (KeyCode::Tab,_) if file_prompt && !self.restricted=>{
                         let input:String=s.iter().collect();
@@ -1697,6 +1716,15 @@ mod tests {
         assert_eq!(b.word_right(word,true),7);assert_eq!(b.word_right(word,false),8);
         b.move_to(8);assert_eq!(b.word_left(word),0);
         assert!(word_char('.',true,""));
+    }
+    #[test] fn history_completion_cycles_matching_prefixes(){
+        let h=vec!["alpha-two".into(),"unrelated".into(),"alpha-one".into()];
+        assert_eq!(complete_history(&h,"alpha-","alpha-",None),Some(0));
+        assert_eq!(complete_history(&h,"alpha-","alpha-two",Some(0)),Some(2));
+        assert_eq!(complete_history(&h,"alpha-","alpha-one",Some(2)),Some(0));
+        assert_eq!(complete_history(&h,"alpha-two","alpha-two",None),None);
+        assert_eq!(complete_history(&[],"a","a",None),None);
+        assert_eq!(complete_history(&h,"","",None),None);
     }
     #[test] fn prompt_graphemes_and_word_motion(){
         let s:Vec<_>="one e\u{301}two 👩‍💻".chars().collect();

@@ -52,6 +52,21 @@ def exercise(binary, rust):
             (b"\x18", None),
         ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
         assert target.read_bytes() == b"HIDDEN_CONTENT\nINITIAL_CONTENT\n", binary
+
+        # Both editors complete the same history prefix, newest-first,
+        # cycle on the second Tab, and land at the earlier match.
+        target.write_bytes(b"INITIAL_CONTENT\nalpha-one\nalpha-two\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x06", b"Search"),
+            (b"alpha-one\r", None),
+            (b"\x06", b"Search"),
+            (b"\x0balpha-two\r", None),
+            (b"\x06", b"Search"),
+            (b"\x0balpha-\t\t\r!", None),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"INITIAL_CONTENT\n!alpha-one\nalpha-two\n", binary
     print(f"Prompt and browser parity fixtures passed: {binary}")
 
 
