@@ -11,7 +11,6 @@ ac_cv_header_glob_h=no
 ac_cv_header_pwd_h=no
 gl_cv_func_strcasecmp_works=yes
 --enable-utf8
---with-wordbounds
 "
 TERMUX_PKG_CONFFILES="etc/manorc"
 

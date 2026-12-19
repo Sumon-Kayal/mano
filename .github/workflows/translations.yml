@@ -1,0 +1,61 @@
+name: Translation validation
+
+on:
+  pull_request:
+    paths:
+      - 'po/**'
+      - 'src/**'
+      - '.github/workflows/translations.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'po/**'
+      - 'src/**'
+      - '.github/workflows/translations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gettext:
+    name: Check gettext catalogues
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
+      - name: Validate catalogues and source message IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C.UTF-8
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          awk '{sub(/#.*/, ""); for (i=1; i<=NF; i++) print $i}' po/LINGUAS | sort -u > "$temp/linguas"
+          find po -maxdepth 1 -name '*.po' -printf '%f\n' | sed 's/\.po$//' | sort -u > "$temp/catalogues"
+          diff -u "$temp/linguas" "$temp/catalogues"
+          grep '^src/' po/POTFILES.in > "$temp/sources"
+          xgettext --language=C --from-code=UTF-8 --keyword --keyword=_ --keyword=N_ --keyword=P_:1,2 \
+            --force-po --files-from="$temp/sources" --output="$temp/source.pot"
+          # msgcmp only fails for missing IDs, so check both directions.
+          compare_ids() {
+            msgcmp --no-fuzzy-matching --use-fuzzy --use-untranslated "$1" "$2"
+            msgcmp --no-fuzzy-matching --use-fuzzy --use-untranslated "$2" "$1"
+          }
+
+          # These two Gnulib sources are only available after bootstrap.
+          msggrep -v -N lib/getopt.c -N lib/regcomp.c po/mano.pot -o "$temp/project.pot"
+          compare_ids "$temp/project.pot" "$temp/source.pot"
+          while IFS= read -r locale; do
+            echo "::group::$locale"
+            msgfmt --check --check-format --statistics -o /dev/null "po/$locale.po"
+            compare_ids "po/$locale.po" po/mano.pot
+            echo "::endgroup::"
+          done < "$temp/linguas"

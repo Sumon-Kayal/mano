@@ -212,9 +212,10 @@ bool have_statedir(void)
 			registername = concatenate(statedir, POSITION_HISTORY);
 			return TRUE;
 		}
+
+		free(statedir);
 	}
 
-	free(statedir);
 	xdgdatadir = getenv("XDG_DATA_HOME");
 
 	if (homedir == NULL && xdgdatadir == NULL)
@@ -243,7 +244,7 @@ bool have_statedir(void)
 		}
 	} else if (!S_ISDIR(dirinfo.st_mode)) {
 		jot_error(N_("Path %s is not a directory and needs to be.\n"
-								"Nano will be unable to load or save "
+								"Mano will be unable to load or save "
 								"search history or cursor positions.\n"),
 								statedir);
 		return FALSE;
