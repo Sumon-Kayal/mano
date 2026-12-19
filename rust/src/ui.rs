@@ -33,6 +33,7 @@ const HELP:&[&str]=&[
     "M-} Indent  M-{ Unindent  Shift-Tab Unindent  M-End Cut to end of file  M-Delete Zap",
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
+    "Prompts: ^A/^E Home/End, ^B/^F Left/Right, ^K Clear to end, ^U Paste",
     "File prompts: Tab filename completion, ^T file browser",
     "Insert prompt: M-F toggle new buffer, M-N toggle conversion; search: ^R switch replace",
     "Browser: Home/End first/last, Ctrl-_ go to directory",
@@ -276,7 +277,7 @@ fn word_char(c:char,wordbounds:bool,wordchars:&str)->bool{
 fn screen_cursor(rows:&[VisualRow],line:usize,cursor:usize)->usize{
     rows.iter().rposition(|r|r.line==line && r.range.start<=cursor).unwrap_or(0)
 }
-fn file_choices(input:&str,root:Option<&Path>)->io::Result<Vec<(PathBuf,bool)>>{
+fn file_choices(input:&str,root:Option<&Path>,show_hidden:bool)->io::Result<Vec<(PathBuf,bool)>>{
     let p=storage::expand(input);
     let (dir,prefix)=if input.ends_with('/') || input.is_empty() {
         (if input.is_empty(){PathBuf::from(".")}else{p},String::new())
@@ -289,7 +290,7 @@ fn file_choices(input:&str,root:Option<&Path>)->io::Result<Vec<(PathBuf,bool)>>{
     for entry in std::fs::read_dir(dir)? {
         let entry=entry?;
         if let Some(name)=entry.file_name().to_str() {
-            if name.starts_with(&prefix) && (!name.starts_with('.') || prefix.starts_with('.')) {
+            if name.starts_with(&prefix) && (show_hidden || !name.starts_with('.') || prefix.starts_with('.')) {
                 if let Ok(path)=storage::scoped_path(&entry.path(),root){choices.push((path.clone(),path.is_dir()));}
             }
         }
@@ -298,6 +299,32 @@ fn file_choices(input:&str,root:Option<&Path>)->io::Result<Vec<(PathBuf,bool)>>{
     Ok(choices)
 }
 fn is_word(c:char)->bool{c.is_alphanumeric()||c=='_'}
+fn prompt_boundaries(text:&[char])->Vec<usize>{
+    let text:String=text.iter().collect();let mut at=0;
+    let mut boundaries=vec![0];
+    for g in text.graphemes(true){at+=g.chars().count();boundaries.push(at);}
+    boundaries
+}
+fn prompt_move(text:&[char],at:usize,backwards:bool,word:bool,afterends:bool,wordchars:&str)->usize{
+    let boundaries=prompt_boundaries(text);
+    let mut i=boundaries.partition_point(|p|*p<=at).saturating_sub(1);
+    let last=boundaries.len()-1;
+    if !word{
+        return boundaries[if backwards&&boundaries[i]<at{i}else if backwards{i.saturating_sub(1)}else{(i+1).min(last)}]
+    }
+    let is_word=|i:usize|i<last&&word_char(text[boundaries[i]],false,wordchars);
+    if backwards{
+        while i>0&&!is_word(i-1){i-=1;}
+        while i>0&&is_word(i-1){i-=1;}
+    }else if afterends{
+        while i<last&&!is_word(i){i+=1;}
+        while i<last&&is_word(i){i+=1;}
+    }else{
+        while i<last&&is_word(i){i+=1;}
+        while i<last&&!is_word(i){i+=1;}
+    }
+    boundaries[i]
+}
 fn key_name(k:KeyEvent)->String {
     let prefix=if k.modifiers.contains(KeyModifiers::CONTROL){"^"}else if k.modifiers.contains(KeyModifiers::ALT){"m-"}else{""};
     let name=match k.code {KeyCode::Char(c)=>c.to_ascii_lowercase().to_string(),KeyCode::F(n)=>format!("f{n}"),
@@ -391,6 +418,12 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
         "left"|"back" if menu!="help"=>(KeyCode::Left,KeyModifiers::NONE),
         "right"|"forward" if menu!="help"=>(KeyCode::Right,KeyModifiers::NONE),
         "home"=>(KeyCode::Home,KeyModifiers::NONE),"end"=>(KeyCode::End,KeyModifiers::NONE),
+        "prevword" if !browser&&menu!="help"=>(KeyCode::Left,KeyModifiers::CONTROL),
+        "nextword" if !browser&&menu!="help"=>(KeyCode::Right,KeyModifiers::CONTROL),
+        "cut" if !browser&&menu!="help"=>(KeyCode::Char('k'),KeyModifiers::CONTROL),
+        "copy" if !browser&&menu!="help"=>(KeyCode::Char('6'),KeyModifiers::ALT),
+        "paste" if !browser&&menu!="help"=>(KeyCode::Char('u'),KeyModifiers::CONTROL),
+        "tab" if file=>(KeyCode::Tab,KeyModifiers::NONE),
         "enter" if menu!="help"=>(KeyCode::Enter,KeyModifiers::NONE),
         "delete" if !browser&&menu!="help"=>(KeyCode::Delete,KeyModifiers::NONE),
         "backspace" if !browser&&menu!="help"=>(KeyCode::Backspace,KeyModifiers::NONE),
@@ -729,6 +762,8 @@ impl App {
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
         loop {
+            let boundaries=prompt_boundaries(&s);
+            at=boundaries[boundaries.partition_point(|p|*p<at).min(boundaries.len()-1)];
             self.render_for(out,true)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
@@ -749,7 +784,7 @@ impl App {
             let prefix=clip(&label,(w as usize/2).max(1));
             let prefix_w=width(&prefix.chars().collect::<Vec<_>>(),8);
             let space=(w as usize).saturating_sub(prefix_w).max(1);
-            let mut start=0;while start<at && width(&s[start..at],8)>=space {start+=1;}
+            let mut start=0;for &boundary in &boundaries{start=boundary;if start>=at||width(&s[start..at],8)<space{break;}}
             let visible=clip(&s[start..].iter().collect::<String>(),space);
             let status=layout_for(&self.cfg,h as usize,true).status as u16;
             painted_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext,self.cfg.interface_colors.get("promptcolor").copied())?;
@@ -766,6 +801,15 @@ impl App {
                 Event::Paste(t)=>{let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>{
                     let Some(k)=self.menu_key(menu,k)else{continue};
+                    let k=if k.modifiers==KeyModifiers::CONTROL{
+                        let code=match k.code{
+                            KeyCode::Char('a')=>KeyCode::Home,KeyCode::Char('e')=>KeyCode::End,
+                            KeyCode::Char('b')=>KeyCode::Left,KeyCode::Char('f')=>KeyCode::Right,
+                            KeyCode::Char('d')=>KeyCode::Delete,KeyCode::Char('h')=>KeyCode::Backspace,
+                            _=>k.code
+                        };
+                        if code!=k.code{KeyEvent::new(code,KeyModifiers::NONE)}else{k}
+                    }else{k};
                     match (k.code,k.modifiers) {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
                     (KeyCode::Char('d'),m) if write.is_some()&&m.contains(KeyModifiers::CONTROL|KeyModifiers::ALT)=>{
@@ -787,11 +831,11 @@ impl App {
                             history_index=None;draft=s.iter().collect();
                         }
                     },
-                    (KeyCode::Char(c),m) if read.is_some()&&m.contains(KeyModifiers::ALT)=>{
+                    (KeyCode::Char(c),m) if read.is_some()&&m.contains(KeyModifiers::ALT)&&matches!(c.to_ascii_lowercase(),'f'|'n'|'\\')=>{
                         let opts=read.as_deref_mut().unwrap();
                         match c.to_ascii_lowercase(){'f'=>opts.new_buffer=!opts.new_buffer,'n' if !opts.execute=>opts.convert=!opts.convert,'\\' if opts.execute=>opts.pipe=!opts.pipe,_=>{}}
                     },
-                    (KeyCode::Char(c),m) if write.is_some() && m.contains(KeyModifiers::ALT)=>{
+                    (KeyCode::Char(c),m) if write.is_some() && m.contains(KeyModifiers::ALT)&&matches!(c.to_ascii_lowercase(),'a'|'p'|'d'|'m'|'b'|'o')=>{
                         let opts=write.as_deref_mut().unwrap();
                         use storage::{WriteMode,FileFormat};
                         match c.to_ascii_lowercase(){
@@ -819,7 +863,7 @@ impl App {
                     }
                     (KeyCode::Tab,_) if file_prompt && !self.restricted=>{
                         let input:String=s.iter().collect();
-                        if let Ok(choices)=file_choices(&input,self.cfg.operatingdir.as_deref()) {
+                        if let Ok(choices)=file_choices(&input,self.cfg.operatingdir.as_deref(),false) {
                             if choices.len()==1 {
                                 let (p,dir)=&choices[0];let mut t=p.to_string_lossy().into_owned();if *dir{t.push('/')}
                                 s=t.chars().collect();at=s.len();
@@ -830,13 +874,31 @@ impl App {
                     }
                     (KeyCode::Char('t'),m) if file_prompt && !self.restricted && m.contains(KeyModifiers::CONTROL)=>{
                         let input:String=s.iter().collect();
-                        if let Some(p)=self.browser(out,&input)?{s=p.chars().collect();at=s.len();}
+                        if let Some(p)=self.browser(out,&input)?{
+                            if read.is_some(){return Ok(Some(p))}
+                            s=p.chars().collect();at=s.len();
+                        }
                     }
-                    (KeyCode::Left,_)=>at=at.saturating_sub(1),
-                    (KeyCode::Right,_)=>at=(at+1).min(s.len()),
+                    (KeyCode::Left,m)|(KeyCode::Right,m)=>{
+                        at=prompt_move(&s,at,k.code==KeyCode::Left,m.contains(KeyModifiers::CONTROL),self.cfg.afterends,&self.cfg.wordchars);
+                    },
                     (KeyCode::Home,_)=>at=0,(KeyCode::End,_)=>at=s.len(),
-                    (KeyCode::Backspace,_)=>if at>0 {at-=1;s.remove(at);},
-                    (KeyCode::Delete,_)=>if at<s.len(){s.remove(at);},
+                    (KeyCode::Backspace,_)=>if at>0 {
+                        let previous=prompt_move(&s,at,true,false,false,"");s.drain(previous..at);at=previous;
+                    },
+                    (KeyCode::Delete,_)=>if at<s.len(){
+                        let next=prompt_move(&s,at,false,false,false,"");s.drain(at..next);
+                    },
+                    (KeyCode::Char('k'),KeyModifiers::CONTROL)|(KeyCode::F(9),_)=>{
+                        if at==s.len(){at=0;}s.truncate(at);
+                    },
+                    (KeyCode::Char('6'|'^'),KeyModifiers::ALT)=>{
+                        if !s.is_empty(){self.clipboard=s.iter().collect();at=0;}
+                    },
+                    (KeyCode::Char('u'),KeyModifiers::CONTROL)|(KeyCode::F(10),_)=>{
+                        let v:Vec<_>=self.clipboard.split('\n').next().unwrap_or("").chars().filter(|c|!c.is_control()).collect();
+                        let n=v.len();s.splice(at..at,v);at+=n;
+                    },
                     (KeyCode::Char(c),m) if !m.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT) && !c.is_control()=>{s.insert(at,c);at+=1;},
                     _=>{}
                     }
@@ -853,7 +915,7 @@ impl App {
         let mut top=0usize;
         loop {
             let mut input=dir.to_string_lossy().into_owned();input.push('/');
-            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref()){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
+            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref(),true){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
             let parent=dir.parent().filter(|p|self.cfg.operatingdir.as_ref().is_none_or(|r|p.starts_with(r)));
             if let Some(parent)=parent{choices.insert(0,(parent.to_path_buf(),true));}
             let (w,h)=terminal::size()?;let body=h.saturating_sub(2).max(1) as usize;
@@ -872,13 +934,24 @@ impl App {
             if let Event::Key(k)=self.next_event()?{
                 if k.kind==KeyEventKind::Release{continue}
                 let Some(k)=self.menu_key("browser",k)else{continue};
-                match k.code{
+                let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
+                let code=match k.code{
+                    KeyCode::Char('c'|'t'|'x') if ctrl=>KeyCode::Esc,
+                    KeyCode::Char('q') if ctrl&&self.cfg.modernbindings=>KeyCode::Esc,
+                    KeyCode::F(2)=>KeyCode::Esc,
+                    KeyCode::Char('p') if ctrl=>KeyCode::Up,KeyCode::Char('n') if ctrl=>KeyCode::Down,
+                    KeyCode::Char('y') if ctrl=>KeyCode::PageUp,KeyCode::Char('v') if ctrl=>KeyCode::PageDown,
+                    KeyCode::Backspace|KeyCode::F(7)=>KeyCode::PageUp,
+                    KeyCode::Char(' ')|KeyCode::F(8)=>KeyCode::PageDown,
+                    KeyCode::Char('\\') if alt=>KeyCode::Home,KeyCode::Char('/') if alt=>KeyCode::End,
+                    KeyCode::Char('g') if alt=>KeyCode::Char('_'),
+                    _=>k.code
+                };
+                match code{
                     KeyCode::Esc=>return Ok(None),
                     KeyCode::Home=>selected=0,
                     KeyCode::End=>selected=choices.len().saturating_sub(1),
-                    KeyCode::PageUp=>selected=selected.saturating_sub(body),
-                    KeyCode::PageDown=>selected=(selected+body).min(choices.len().saturating_sub(1)),
-                    KeyCode::Char('_') if k.modifiers.contains(KeyModifiers::CONTROL)=>{
+                    KeyCode::Char('_') if ctrl||alt=>{
                         if let Some(name)=self.prompt(out,"Directory: ",&input)?{
                             let candidate=storage::expand(&name);
                             let candidate=if candidate.is_absolute(){candidate}else{dir.join(candidate)};
@@ -1624,6 +1697,23 @@ mod tests {
         assert_eq!(b.word_right(word,true),7);assert_eq!(b.word_right(word,false),8);
         b.move_to(8);assert_eq!(b.word_left(word),0);
         assert!(word_char('.',true,""));
+    }
+    #[test] fn prompt_graphemes_and_word_motion(){
+        let s:Vec<_>="one e\u{301}two 👩‍💻".chars().collect();
+        assert_eq!(prompt_move(&s,6,true,false,false,""),4);
+        assert_eq!(prompt_move(&s,4,false,false,false,""),6);
+        assert_eq!(prompt_move(&s,0,false,true,false,""),4);
+        assert_eq!(prompt_move(&s,4,false,true,true,""),9);
+        assert_eq!(prompt_move(&s,9,true,true,false,""),4);
+        assert_eq!(prompt_move(&s,s.len(),true,false,false,""),10);
+    }
+    #[test] fn browser_includes_dotfiles_but_empty_completion_does_not(){
+        let dir=tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(".hidden"),"").unwrap();
+        std::fs::write(dir.path().join("visible"),"").unwrap();
+        let input=format!("{}/",dir.path().display());
+        assert_eq!(file_choices(&input,None,false).unwrap().len(),1);
+        assert_eq!(file_choices(&input,None,true).unwrap().len(),2);
     }
     #[test] fn grapheme_display_width(){
         let chars="👨‍👩‍👧‍👦e\u{301}".chars().collect::<Vec<_>>();

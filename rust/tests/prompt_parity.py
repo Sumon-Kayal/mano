@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Compare observable filename-prompt editing with the C reference.
+
+Pass the Rust binary and, optionally, a native C Mano binary. The same
+input sequence and on-disk assertion run against each independently.
+"""
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+from pty_smoke import run_editor
+
+
+def exercise(binary, rust):
+    with tempfile.TemporaryDirectory(prefix="mano-parity-") as tmp:
+        root = Path(tmp)
+        source = root / "chosen file.txt"
+        source.write_bytes(b"INSERTED_CONTENT\n")
+        target = root / "document.txt"
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        env = {"LC_ALL": "C.UTF-8", "HOME": tmp, "XDG_CONFIG_HOME": tmp}
+        path = os.fsencode(source)
+        prompt = b"Insert file: " if rust else b"File to insert"
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            # Word movement, legacy cursor keys, single-character deletion,
+            # cut-to-end, copy of the complete answer, and clipboard paste.
+            (b"X" + path + b" EXTRA", None),
+            (b"\x01\x04\x05\x02\x05", None),
+            (b"\x1b[1;5D\x02\x0b", None),
+            (b"\x1b6\x0b\x15\r", b"INSERTED_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"INSERTED_CONTENT\nINITIAL_CONTENT\n", binary
+
+        # The browser must expose a dotfile (but ordinary empty-prefix
+        # completion still hides it) and support the C browser's exit key.
+        subdir = root / "browser"
+        subdir.mkdir()
+        hidden = subdir / ".hidden"
+        hidden.write_bytes(b"HIDDEN_CONTENT\n")
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            (os.fsencode(subdir) + b"/\x14", b".hidden"),
+            (b"\x18", prompt),
+            (b"\x14", b".hidden"),
+            (b"\x1b/\r", b"HIDDEN_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"HIDDEN_CONTENT\nINITIAL_CONTENT\n", binary
+    print(f"Prompt and browser parity fixtures passed: {binary}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("Usage: prompt_parity.py RUST_MANO [C_MANO]")
+    for i, binary in enumerate(sys.argv[1:]):
+        exercise(str(Path(binary).resolve()), rust=(i == 0))

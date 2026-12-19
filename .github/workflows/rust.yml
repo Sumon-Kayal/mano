@@ -41,7 +41,9 @@ jobs:
           target/release/rmano --version
           target/release/mano -I --listsyntaxes | grep -qx rust
       - name: Exercise actual terminal editing
-        run: python3 rust/tests/pty_smoke.py target/release/mano target/release/rmano
+        run: |
+          python3 rust/tests/pty_smoke.py target/release/mano target/release/rmano
+          python3 rust/tests/prompt_parity.py target/release/mano
       - name: Create Linux packages
         run: bash rust/package-linux.sh
       - name: Upload native Rust binaries
@@ -54,3 +56,36 @@ jobs:
             target/packages/*
             Cargo.lock
           if-no-files-found: error
+
+
+  differential:
+    name: Compare with target C editor (Ubuntu 24.04)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: c-reference
+          persist-credentials: false
+      - name: Install native C build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+      - name: Build the C editor from the exact PR target
+        working-directory: c-reference
+        run: |
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          ./src/mano --version
+      - name: Build the Rust editor
+        run: cargo +stable build --locked --release --bins
+      - name: Compare actual PTY behavior
+        run: python3 rust/tests/prompt_parity.py target/release/mano c-reference/src/mano
