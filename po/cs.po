@@ -2476,7 +2476,7 @@ msgstr ""
 
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
-msgstr "Spusťte, prosím, v případě potřeby mano s volbou \"-l\", chcete-li změnit svá nastavení manorc.\n"
+msgstr "Spusťte, prosím, v případě potřeby mano s volbou \"-I\", chcete-li změnit svá nastavení manorc.\n"
 
 #: src/rcfile.c:1434
 #, c-format

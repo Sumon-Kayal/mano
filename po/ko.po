@@ -1986,7 +1986,7 @@ msgstr "--rcfile=<파일이름>"
 
 #: src/mano.c:585
 msgid "Use only this file for configuring mano"
-msgstr "이 파일만 mano 설정에 퐐용합니다"
+msgstr "이 파일만 mano 설정에 활용합니다"
 
 #: src/mano.c:588
 msgid "Show cursor in file browser & help text"
@@ -2474,7 +2474,7 @@ msgstr "'%2$s' 메뉴의 '%1$s' 기능에 연결한 키가 없습니다.  빠져
 
 #: src/rcfile.c:1367
 msgid "If needed, use mano with the -I option to adjust your manorc settings.\n"
-msgstr "필요할 경우 manorc 설정을 바꾸려면 -l 옵션을 사용하십시오.\n"
+msgstr "필요한 경우 manorc 설정을 변경하려면 -I 옵션으로 mano를 실행하십시오.\n"
 
 #: src/rcfile.c:1434
 #, c-format

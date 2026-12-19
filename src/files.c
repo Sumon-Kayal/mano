@@ -154,7 +154,8 @@ bool write_lockfile(const char *lockfilename, const char *filename, bool modifie
 	uid_t myuid = geteuid();
 	struct passwd *mypwuid = getpwuid(myuid);
 	char myhostname[32];
-	char program[] = "mano " VERSION;
+	const char program[] = "mano " VERSION;
+	size_t proglen = strcspn(program, "-");
 	int fd;
 	FILE *filestream = NULL;
 	char *lockdata;
@@ -210,11 +211,9 @@ bool write_lockfile(const char *lockfilename, const char *filename, bool modifie
 	lockdata[0] = 0x62;
 	lockdata[1] = 0x30;
 	/* Omit the fork suffix and only include a version that fits in full. */
-	program[strcspn(program, "-")] = '\0';
-	if (strlen(program) <= LOCKPROGLEN)
-		memcpy(&lockdata[2], program, strlen(program));
-	else
-		memcpy(&lockdata[2], "mano", 4);
+	if (proglen > LOCKPROGLEN)
+		proglen = sizeof("mano") - 1;
+	memcpy(&lockdata[2], program, proglen);
 	lockdata[24] = mypid % 256;
 	lockdata[25] = (mypid / 256) % 256;
 	lockdata[26] = (mypid / (256 * 256)) % 256;
@@ -259,7 +258,8 @@ char *do_lockfile(const char *filename, bool ask_the_user)
 		napms(1200);
 	} else if (stat(lockfilename, &fileinfo) == 0) {
 		char *lockbuf, *question, *pidstring, *postedname, *promptstr;
-		static char lockprog[LOCKPROGLEN + 1], lockuser[17];
+		static char lockprog[LOCKPROGLEN + 1];
+		static char lockuser[17];
 		int lockfd, lockpid, choice;
 		ssize_t readamt;
 

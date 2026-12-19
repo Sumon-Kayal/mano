@@ -1662,7 +1662,7 @@ msgstr ""
 
 #: src/help.c:190
 msgid "Main mano help text\n\n The mano editor is designed to emulate the functionality and ease-of-use of the UW Pico text editor.  There are four main sections of the editor.  The top line shows the program version, the current filename being edited, and whether or not the file has been modified.  Next is the main editor window showing the file being edited.  The status line is the third line from the bottom and shows important messages.  "
-msgstr "Справка mano\n\n Редактор mano разработан для эмуляции функциональности и простоты использования оригинального редактора UW Pico. Редактор разбит на 4 основные части: верхняя строка содержит версию программы, текущее имя файла, который редактируется, и были ли внесены изменения в текущий файл. Вторая часть — это главное окно редактирования, в котором отображается редактируемый файл. Строка состояния — это 3 строка снизу; она показывает разные важные сообщения."
+msgstr "Справка mano\n\n Редактор mano разработан для эмуляции функциональности и простоты использования оригинального редактора UW Pico. Редактор разбит на 4 основные части: верхняя строка содержит версию программы, текущее имя файла, который редактируется, и были ли внесены изменения в текущий файл. Вторая часть — это главное окно редактирования, в котором отображается редактируемый файл. Строка состояния — это 3 строка снизу; она показывает разные важные сообщения.  "
 
 #: src/help.c:200
 msgid ""

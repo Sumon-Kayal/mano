@@ -17,11 +17,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gettext:
+    name: Check gettext catalogues
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
       - name: Install GNU gettext
@@ -39,12 +44,18 @@ jobs:
           grep '^src/' po/POTFILES.in > "$temp/sources"
           xgettext --language=C --from-code=UTF-8 --keyword --keyword=_ --keyword=N_ --keyword=P_:1,2 \
             --force-po --files-from="$temp/sources" --output="$temp/source.pot"
-          # Project source strings must exist in the checked-in template.
-          # The extra Gnulib messages in mano.pot are retained separately.
-          msgcmp --use-fuzzy --use-untranslated po/mano.pot "$temp/source.pot"
+          # msgcmp only fails for missing IDs, so check both directions.
+          compare_ids() {
+            msgcmp --no-fuzzy-matching --use-fuzzy --use-untranslated "$1" "$2"
+            msgcmp --no-fuzzy-matching --use-fuzzy --use-untranslated "$2" "$1"
+          }
+
+          # These two Gnulib sources are only available after bootstrap.
+          msggrep -v -N lib/getopt.c -N lib/regcomp.c po/mano.pot -o "$temp/project.pot"
+          compare_ids "$temp/project.pot" "$temp/source.pot"
           while IFS= read -r locale; do
             echo "::group::$locale"
             msgfmt --check --check-format --statistics -o /dev/null "po/$locale.po"
-            msgcmp --use-fuzzy --use-untranslated "po/$locale.po" po/mano.pot
+            compare_ids "po/$locale.po" po/mano.pot
             echo "::endgroup::"
           done < "$temp/linguas"

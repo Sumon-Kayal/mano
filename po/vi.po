@@ -1755,7 +1755,7 @@ msgstr ""
 #: src/mano.c:492
 #, c-format
 msgid "Usage: mano [OPTIONS] [[+LINE[,COLUMN]] FILE]...\n\n"
-msgstr "Cách dùng: mano [TÙY_CHỌN] [[+DÒNG[,CỘT]] TẬP_TIN...\n\n"
+msgstr "Cách dùng: mano [TÙY_CHỌN] [[+DÒNG[,CỘT]] TẬP_TIN]...\n\n"
 
 #. TRANSLATORS: The next two strings are part of the --help output.
 #. * It's best to keep its lines within 80 characters.

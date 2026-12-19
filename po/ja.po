@@ -526,7 +526,7 @@ msgstr "ヘルプを表示"
 
 #: src/global.c:596
 msgid "Close the current buffer / Exit from mano"
-msgstr "現在のバッファを閉じて mano を終了"
+msgstr "現在のバッファを閉じる / mano を終了する"
 
 #: src/global.c:598
 msgid "Write the current buffer (or the marked region) to disk"
