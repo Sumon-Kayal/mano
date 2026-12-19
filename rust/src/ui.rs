@@ -34,6 +34,9 @@ const HELP:&[&str]=&[
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
     "File prompts: Tab filename completion, ^T file browser",
+    "Insert prompt: M-F toggle new buffer, M-N toggle conversion; search: ^R switch replace",
+    "Browser: Home/End first/last, Ctrl-_ go to directory",
+    "Horizontal scrolling: Ctrl-Alt-Left/Right (without softwrap or solo)",
     "Write prompt: M-A append, M-P prepend, M-D DOS, M-M Mac, M-B backup, M-O selection",
     "^T Execute tool  M-L Lint  M-T Format  M-$ Spelling correction",
     "M-< / M-> Previous / next linter diagnostic",
@@ -330,6 +333,9 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "enter"=>Some((KeyCode::Enter,KeyModifiers::NONE)),
         "backspace"=>Some((KeyCode::Backspace,KeyModifiers::NONE)),
         "delete"=>Some((KeyCode::Delete,KeyModifiers::NONE)),
+        "cancel"=>Some((KeyCode::Esc,KeyModifiers::NONE)),
+        "scrollleft"=>Some((KeyCode::Left,KeyModifiers::ALT|KeyModifiers::CONTROL)),
+        "scrollright"=>Some((KeyCode::Right,KeyModifiers::ALT|KeyModifiers::CONTROL)),
         "chopwordleft"=>Some((KeyCode::Backspace,KeyModifiers::CONTROL)),
         "chopwordright"=>Some((KeyCode::Delete,KeyModifiers::CONTROL)),
         "toprow"=>Some((KeyCode::Home,KeyModifiers::ALT|KeyModifiers::CONTROL)),
@@ -372,8 +378,50 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
     };
     Some(KeyEvent::new(KeyCode::Char(ch),m))
 }
+pub(crate) const OTHER_MENUS:&[&str]=&["search","replace","replacewith","yesno","gotoline","writeout","insert","execute","help","spell","linter","browser","gotodir"];
+pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
+    if !OTHER_MENUS.contains(&menu){return None}
+    let file=matches!(menu,"insert"|"writeout");
+    let search=matches!(menu,"search"|"replace");
+    let history=search||matches!(menu,"replacewith"|"execute"|"spell"|"linter");
+    let browser=menu=="browser";
+    let (code,m)=match name{
+        "cancel"|"exit"=>(KeyCode::Esc,KeyModifiers::NONE),
+        "left"|"back" if menu!="help"=>(KeyCode::Left,KeyModifiers::NONE),
+        "right"|"forward" if menu!="help"=>(KeyCode::Right,KeyModifiers::NONE),
+        "home"=>(KeyCode::Home,KeyModifiers::NONE),"end"=>(KeyCode::End,KeyModifiers::NONE),
+        "enter" if menu!="help"=>(KeyCode::Enter,KeyModifiers::NONE),
+        "delete" if !browser&&menu!="help"=>(KeyCode::Delete,KeyModifiers::NONE),
+        "backspace" if !browser&&menu!="help"=>(KeyCode::Backspace,KeyModifiers::NONE),
+        "older" if history=>(KeyCode::Up,KeyModifiers::NONE),
+        "newer" if history=>(KeyCode::Down,KeyModifiers::NONE),
+        "up"|"prevline" if history||browser||menu=="help"=>(KeyCode::Up,KeyModifiers::NONE),
+        "down"|"nextline" if history||browser||menu=="help"=>(KeyCode::Down,KeyModifiers::NONE),
+        "pageup"|"prevpage" if browser||menu=="help"=>(KeyCode::PageUp,KeyModifiers::NONE),
+        "pagedown"|"nextpage" if browser||menu=="help"=>(KeyCode::PageDown,KeyModifiers::NONE),
+        "firstline" if menu=="help"=>(KeyCode::Home,KeyModifiers::NONE),
+        "lastline" if menu=="help"=>(KeyCode::End,KeyModifiers::NONE),
+        "firstfile" if browser=>(KeyCode::Home,KeyModifiers::NONE),
+        "lastfile" if browser=>(KeyCode::End,KeyModifiers::NONE),
+        "gotodir" if browser=>(KeyCode::Char('_'),KeyModifiers::CONTROL),
+        "casesens" if search=>(KeyCode::Char('c'),KeyModifiers::ALT),
+        "regexp" if search=>(KeyCode::Char('r'),KeyModifiers::ALT),
+        "backwards" if search=>(KeyCode::Char('b'),KeyModifiers::ALT),
+        "flipreplace" if search=>(KeyCode::Char('r'),KeyModifiers::CONTROL),
+        "tofiles"|"browser" if file=>(KeyCode::Char('t'),KeyModifiers::CONTROL),
+        "append" if menu=="writeout"=>(KeyCode::Char('a'),KeyModifiers::ALT),
+        "prepend" if menu=="writeout"=>(KeyCode::Char('p'),KeyModifiers::ALT),
+        "dosformat" if menu=="writeout"=>(KeyCode::Char('d'),KeyModifiers::ALT),
+        "backup" if menu=="writeout"=>(KeyCode::Char('b'),KeyModifiers::ALT),
+        "flipnewbuffer" if menu=="insert"=>(KeyCode::Char('f'),KeyModifiers::ALT),
+        "flipconvert" if menu=="insert"=>(KeyCode::Char('n'),KeyModifiers::ALT),
+        _=>return None
+    };
+    Some(KeyEvent::new(code,m))
+}
 #[derive(Clone)]
 enum MacroAction{Key(KeyEvent),Paste(String)}
+struct ReadPrompt{new_buffer:bool,convert:bool}
 struct WritePrompt{mode:storage::WriteMode,format:storage::FileFormat,backup:bool,selection:bool}
 struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
 #[derive(PartialEq,Eq)]
@@ -381,7 +429,7 @@ struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atbla
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
     clipboard:String,status:String,status_error:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,syntax_hidden:bool,cycle_aim:usize,last_search:String,case:bool,regex:bool,
-    search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
+    search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,search_replace:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
     visual_cache:Option<(VisualKey,Rc<Vec<VisualRow>>)>,
@@ -560,7 +608,7 @@ impl App {
         }
         b.left=if soft{0}else{horizontal_offset(visual,b.left,avail,solo)};
         let name=b.path.as_ref().map(|x|x.to_string_lossy().into_owned()).unwrap_or_else(||"New Buffer".into());
-        let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.dirty(){"  Modified"}else{""});
+        let title=format!(" Mano 9.3-rust  [{} / {}]  {}{}{}{}",active,total,name,if b.byte_mode{"  [Byte mode]"}else{""},if b.mixed_endings{"  [Mixed LF/CRLF]"}else{""},if b.dirty(){"  Modified"}else{""});
         if !minibar&&!zero {
             painted_line(out,0,&title,w,true,bold,paint("titlecolor"))?;
             if stateflags {
@@ -651,13 +699,26 @@ impl App {
         queue!(out,MoveTo(cursor_x,cursor_y),Show)?;
         out.flush()
     }
-    fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
-        self.prompt_options(out,label,initial,None)
+    fn menu_key(&self,menu:&str,k:KeyEvent)->Option<KeyEvent>{
+        let key=key_name(k);
+        match self.cfg.menu_bindings.get(&(menu.into(),key.clone())).or_else(||self.cfg.menu_bindings.get(&("all".into(),key))){
+            Some(None)=>None,
+            Some(Some(name))=>Some(menu_binding_target(name,menu).unwrap_or(k)),
+            None=>Some(k)
+        }
     }
-    fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>)->io::Result<Option<String>> {
+    fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
+        self.prompt_options(out,label,initial,None,None)
+    }
+    fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>,mut read:Option<&mut ReadPrompt>)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
         let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
         let is_replace=label=="Replace with: ";let is_command=label.ends_with(" command: ");
+        if is_search{self.search_replace=label=="Search to replace: ";}
+        let initial_menu=if is_replace{"replacewith"}else if label=="File Name to Write: "{"writeout"}
+            else if is_file{"insert"}else if label=="Enter line,column: "{"gotoline"}
+            else if label=="Directory: "{"gotodir"}else if label=="spell command: "{"spell"}
+            else if label=="lint command: "{"linter"}else if is_command{"execute"}else{"yesno"};
         let history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
         let mut draft=initial.to_owned();
@@ -666,11 +727,17 @@ impl App {
             self.render_for(out,true)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
+            let menu=if is_search{if self.search_replace{"replace"}else{"search"}}else{initial_menu};
             let label=if let Some(opts)=write.as_deref(){
                 let action=match opts.mode{storage::WriteMode::Overwrite=>"File Name to Write: ",storage::WriteMode::Append=>"File Name to Append to: ",storage::WriteMode::Prepend=>"File Name to Prepend to: "};
                 let format=match opts.format{storage::FileFormat::Unix=>"",storage::FileFormat::Dos=>"[DOS] ",storage::FileFormat::Mac=>"[Mac] "};
                 format!("{action}{format}{}{}",if opts.selection{"[Selection] "}else{""},if opts.backup{"[Backup] "}else{""})
-            }else if modes.is_empty(){label.to_owned()}else{format!("{label}[{modes}] ")};
+            }else if let Some(opts)=read.as_deref(){
+                format!("{}{}",if opts.new_buffer{"Open file: "}else{"Insert file: "},if opts.convert{""}else{"[No conversion] "})
+            }else if is_search{
+                let action=if self.search_replace{"Search to replace: "}else if self.search_backwards{"Search backward: "}else{"Search: "};
+                if modes.is_empty(){action.to_owned()}else{format!("{action}[{modes}] ")}
+            }else{label.to_owned()};
             let prefix=clip(&label,(w as usize/2).max(1));
             let prefix_w=width(&prefix.chars().collect::<Vec<_>>(),8);
             let space=(w as usize).saturating_sub(prefix_w).max(1);
@@ -686,10 +753,17 @@ impl App {
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
                 Event::Paste(t)=>{let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
-                Event::Key(k) if k.kind!=KeyEventKind::Release=>match (k.code,k.modifiers) {
+                Event::Key(k) if k.kind!=KeyEventKind::Release=>{
+                    let Some(k)=self.menu_key(menu,k)else{continue};
+                    match (k.code,k.modifiers) {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
                     (KeyCode::Char('q'),KeyModifiers::CONTROL) if self.cfg.modernbindings=>return Ok(None),
                     (KeyCode::Enter,_)=>return Ok(Some(s.iter().collect())),
+                    (KeyCode::Char('r'),m) if is_search&&m.contains(KeyModifiers::CONTROL)=>self.search_replace=!self.search_replace,
+                    (KeyCode::Char(c),m) if read.is_some()&&m.contains(KeyModifiers::ALT)=>{
+                        let opts=read.as_deref_mut().unwrap();
+                        match c.to_ascii_lowercase(){'f'=>opts.new_buffer=!opts.new_buffer,'n'=>opts.convert=!opts.convert,_=>{}}
+                    },
                     (KeyCode::Char(c),m) if write.is_some() && m.contains(KeyModifiers::ALT)=>{
                         let opts=write.as_deref_mut().unwrap();
                         use storage::{WriteMode,FileFormat};
@@ -738,6 +812,7 @@ impl App {
                     (KeyCode::Delete,_)=>if at<s.len(){s.remove(at);},
                     (KeyCode::Char(c),m) if !m.intersects(KeyModifiers::CONTROL|KeyModifiers::ALT) && !c.is_control()=>{s.insert(at,c);at+=1;},
                     _=>{}
+                    }
                 },
                 _=>{}
             }
@@ -769,10 +844,25 @@ impl App {
             out.flush()?;
             if let Event::Key(k)=self.next_event()?{
                 if k.kind==KeyEventKind::Release{continue}
+                let Some(k)=self.menu_key("browser",k)else{continue};
                 match k.code{
                     KeyCode::Esc=>return Ok(None),
-                    KeyCode::Up=>selected=selected.saturating_sub(1),
-                    KeyCode::Down=>selected=(selected+1).min(choices.len().saturating_sub(1)),
+                    KeyCode::Home=>selected=0,
+                    KeyCode::End=>selected=choices.len().saturating_sub(1),
+                    KeyCode::PageUp=>selected=selected.saturating_sub(body),
+                    KeyCode::PageDown=>selected=(selected+body).min(choices.len().saturating_sub(1)),
+                    KeyCode::Char('_') if k.modifiers.contains(KeyModifiers::CONTROL)=>{
+                        if let Some(name)=self.prompt(out,"Directory: ",&input)?{
+                            let candidate=storage::expand(&name);
+                            let candidate=if candidate.is_absolute(){candidate}else{dir.join(candidate)};
+                            match storage::scoped_path(&candidate,self.cfg.operatingdir.as_deref()){
+                                Ok(next) if next.is_dir()=>{dir=next;selected=0;top=0;},
+                                _=>self.error("Browser: invalid directory"),
+                            }
+                        }
+                    },
+                    KeyCode::Up|KeyCode::Left=>selected=selected.saturating_sub(1),
+                    KeyCode::Down|KeyCode::Right=>selected=(selected+1).min(choices.len().saturating_sub(1)),
                     KeyCode::PageUp=>selected=selected.saturating_sub(body),
                     KeyCode::PageDown=>selected=(selected+body).min(choices.len().saturating_sub(1)),
                     KeyCode::Enter=>if let Some((p,is_dir))=choices.get(selected){
@@ -796,10 +886,11 @@ impl App {
             if self.cfg.showcursor && h>1 {queue!(out,MoveTo(0,1),Show)?;}
             out.flush()?;
             if let Event::Key(k)=self.next_event()? {if k.kind==KeyEventKind::Release {continue}
+                let Some(k)=self.menu_key("help",k)else{continue};
                 match k.code {KeyCode::Esc|KeyCode::Char('x')=>return Ok(()),
                     KeyCode::Char('q') if self.cfg.modernbindings=>return Ok(()),
-                    KeyCode::Down|KeyCode::PageDown=>top=(top+1).min(help.len()-1),
-                    KeyCode::Up|KeyCode::PageUp=>top=top.saturating_sub(1),_=>{}}
+                    KeyCode::Down=>top=(top+1).min(help.len()-1),KeyCode::PageDown=>top=(top+h.saturating_sub(2).max(1) as usize).min(help.len()-1),
+                    KeyCode::Up=>top=top.saturating_sub(1),KeyCode::PageUp=>top=top.saturating_sub(h.saturating_sub(2).max(1) as usize),KeyCode::Home=>top=0,KeyCode::End=>top=help.len().saturating_sub(h.saturating_sub(2).max(1) as usize),_=>{}}
             }
         }
     }
@@ -812,7 +903,7 @@ impl App {
                 match old.clone(){Some(p)=>p,None=>{self.message("Restricted mode: no filename");return Ok(false)}}
             } else {
                 let initial=if options.selection{String::new()}else{old.as_ref().map(|p|p.to_string_lossy().into_owned()).unwrap_or_default()};
-                let Some(name)=self.prompt_options(out,"File Name to Write: ",&initial,if ask{Some(&mut options)}else{None})? else {self.message("Cancelled");return Ok(false)};
+                let Some(name)=self.prompt_options(out,"File Name to Write: ",&initial,if ask{Some(&mut options)}else{None},None)? else {self.message("Cancelled");return Ok(false)};
                 if name.is_empty(){self.error("Filename required");return Ok(false)}
                 storage::expand(&name)
             }
@@ -869,14 +960,17 @@ impl App {
     fn read_file(&mut self,out:&mut Stdout,new_buffer:bool)->io::Result<()> {
         if self.restricted {self.message("Restricted mode: opening files disabled");return Ok(())}
         if !new_buffer && !self.writable(){return Ok(())}
-        let Some(name)=self.prompt(out,if new_buffer{"Open file: "}else{"Insert file: "},"")? else{return Ok(())};
+        let mut options=ReadPrompt{new_buffer,convert:!self.cfg.no_convert};
+        let Some(name)=self.prompt_options(out,if new_buffer{"Open file: "}else{"Insert file: "},"",None,Some(&mut options))? else{return Ok(())};
         if name.is_empty(){return Ok(())}
+        let new_buffer=options.new_buffer;
+        if !new_buffer&&!self.writable(){return Ok(())}
         let p=match storage::scoped_path(&storage::expand(&name),self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Open failed: {e}"));return Ok(())}};
         if new_buffer {
-            match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.error(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.error(format!("Open failed: {e}"))}
+            match storage::open_with_conversion(&p,options.convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.error(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.error(format!("Open failed: {e}"))}
         } else {
             match storage::read(&p).and_then(|v|String::from_utf8(v).map_err(|e|io::Error::new(io::ErrorKind::InvalidData,e))) {
-                Ok(s)=>{if self.insert_text(&s){self.message("Inserted file");}},Err(e)=>self.error(format!("Read failed: {e}"))
+                Ok(s)=>{let (text,_,_)=storage::normalize_text(&s,options.convert,false);if self.insert_text(&text){self.message("Inserted file");}},Err(e)=>self.error(format!("Read failed: {e}"))
             }
         }
         Ok(())
@@ -898,6 +992,7 @@ impl App {
             let old=self.last_search.clone();
             let Some(s)=self.prompt(out,if backward{"Search backward: "}else{"Search: "},&old)? else{return Ok(())};
             if s.is_empty(){return Ok(())}
+            if self.search_replace{return self.replace_from(out,s)}
             self.remember_search(&s);
         }
         if self.last_search.is_empty(){self.message("No search text");return Ok(())}
@@ -916,6 +1011,13 @@ impl App {
         let old=self.last_search.clone();
         let Some(from)=self.prompt(out,"Search to replace: ",&old)? else{return Ok(())};
         if from.is_empty(){return Ok(())}
+        if !self.search_replace{
+            self.remember_search(&from);return self.find(out,self.search_backwards,false)
+        }
+        self.replace_from(out,from)
+    }
+    fn replace_from(&mut self,out:&mut Stdout,from:String)->io::Result<()>{
+        if !self.writable(){return Ok(())}
         let last_replace=self.replace_history.first().cloned().unwrap_or_default();
         let Some(to)=self.prompt(out,"Replace with: ",&last_replace)? else{return Ok(())};
         if self.b().byte_mode && to.chars().any(|c|c as u32>255){self.message("Replacement outside byte mode");return Ok(())}
@@ -981,6 +1083,22 @@ impl App {
     }
     fn block_move(&mut self,backwards:bool){
         let pos=editing::block_position(self.b(),backwards);self.bmut().move_to(pos);
+    }
+    fn horizontal_scroll(&mut self,backwards:bool){
+        if self.cfg.softwrap||self.cfg.solosidescroll{self.error("Horizontal scrolling unavailable with soft wrap or solo scroll");return}
+        let Ok((w,h))=terminal::size()else{return};
+        let tab=self.cfg.tabsize;let lines=self.b().lines();let b=self.b();
+        let gutter=if self.cfg.numbers{(lines.len().to_string().len()+2).min(w as usize/2)}else{0};
+        let avail=(w as usize).saturating_sub(gutter+usize::from(self.cfg.indicator)).max(1);
+        let left=if backwards{b.left.saturating_sub(tab.max(2))}else{b.left.saturating_add(tab.max(2))};
+        let row=b.location().0;
+        let body=layout(&self.cfg,h as usize).body.max(1);
+        let target=if !backwards&&width(&b.text[lines[row].clone()],tab)<left{
+            (b.top..(b.top+body).min(lines.len())).min_by_key(|&i|if width(&b.text[lines[i].clone()],tab)>=left{i.abs_diff(row)}else{usize::MAX}).filter(|&i|width(&b.text[lines[i].clone()],tab)>=left)
+        }else{Some(row)};
+        let Some(row)=target else{return};
+        let col=width(&b.text[b.line_start(b.cursor)..b.cursor],tab).clamp(left,left+avail-1);
+        let b=self.bmut();goto_position(b,row as isize+1,col as isize+1,tab);b.left=left;
     }
     fn viewport(&mut self,action:&str){
         let Ok((w,h))=terminal::size()else{return};
@@ -1201,6 +1319,7 @@ impl App {
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
+            if ctrl&&matches!(k.code,KeyCode::Left|KeyCode::Right){self.horizontal_scroll(k.code==KeyCode::Left);return Ok(false)}
             if ctrl&&matches!(k.code,KeyCode::Home|KeyCode::End){self.viewport(if k.code==KeyCode::Home{"top"}else{"bottom"});return Ok(false)}
             if matches!(k.code,KeyCode::Up|KeyCode::Down){self.viewport(if k.code==KeyCode::Up{"up"}else{"down"});return Ok(false)}
             if k.code==KeyCode::End{self.cut_rest();return Ok(false)}
@@ -1336,7 +1455,7 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,search_replace:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {

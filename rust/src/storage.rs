@@ -134,12 +134,27 @@ pub fn open_with_conversion(path:&Path,convert:bool) -> io::Result<Buffer> {
         Ok(s)=>(s.to_owned(),false),
         Err(_)=>(bytes.iter().map(|&b|char::from(b)).collect::<String>(),true),
     };
-    let s=text.as_str();
-    let crlf=convert && s.contains("\r\n") && s.as_bytes().iter().enumerate()
-        .all(|(i,&c)| c!=b'\n' || (i>0 && s.as_bytes()[i-1]==b'\r'));
-    let cr=convert && s.contains('\r') && !s.contains('\n');
-    let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else if cr{s.replace('\r',"\n")}else { s.to_owned() });
-    b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; b.byte_mode=byte_mode; Ok(b)
+    let (text,format,mixed)=normalize_text(&text,convert,byte_mode);
+    let mut b=Buffer::from_text(&text);
+    b.path=Some(path); b.disk=disk; b.crlf=format==FileFormat::Dos; b.cr=format==FileFormat::Mac;
+    b.byte_mode=byte_mode;b.mixed_endings=mixed;Ok(b)
+}
+// Nano uses the first LF-containing line break to choose Unix/DOS output;
+// preserve the existing pure-Mac extension. Mixed byte-mode files must not
+// be normalized: that could silently alter arbitrary non-UTF-8 data.
+pub fn normalize_text(s:&str,convert:bool,byte_mode:bool)->(String,FileFormat,bool){
+    if !convert{return (s.to_owned(),FileFormat::Unix,false)}
+    let mut first=None;let mut dos=false;let mut unix=false;
+    for (i,&c) in s.as_bytes().iter().enumerate(){
+        if c==b'\n'{
+            let format=if i>0&&s.as_bytes()[i-1]==b'\r'{dos=true;FileFormat::Dos}else{unix=true;FileFormat::Unix};
+            first.get_or_insert(format);
+        }
+    }
+    if dos&&unix&&byte_mode{return (s.to_owned(),FileFormat::Unix,false)}
+    if dos{return (s.replace("\r\n","\n"),first.unwrap_or(FileFormat::Unix),unix)}
+    if first.is_none()&&s.contains('\r'){return (s.replace('\r',"\n"),FileFormat::Mac,false)}
+    (s.to_owned(),FileFormat::Unix,false)
 }
 #[cfg(test)]
 pub fn save(b:&mut Buffer,path:&Path,backup:bool)->io::Result<()>{save_with_options(b,path,backup,None,None,false)}
@@ -227,7 +242,7 @@ pub fn save_with_format(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&P
         let cursor=b.cursor;let mark=b.mark;let end=b.text.len();
         b.replace(end..end,vec!['\n']);b.edit_positions(cursor,mark);
     }
-    b.crlf=format==FileFormat::Dos;b.cr=format==FileFormat::Mac;
+    b.crlf=format==FileFormat::Dos;b.cr=format==FileFormat::Mac;b.mixed_endings=false;
     b.path=Some(path); b.disk=Some(s); b.unread=None; b.saved();
     #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
@@ -285,6 +300,17 @@ fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn mixed_line_endings_follow_first_format_without_corrupting_bytes(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("mixed");
+        fs::write(&p,b"a\r\nb\nc\r\n").unwrap();let mut b=open(&p).unwrap();
+        assert!(b.crlf&&b.mixed_endings);assert_eq!(b.string(),"a\nb\nc\n");
+        save(&mut b,&p,false).unwrap();assert_eq!(fs::read(&p).unwrap(),b"a\r\nb\r\nc\r\n");assert!(!b.mixed_endings);
+        fs::write(&p,b"a\nb\r\n").unwrap();let mut b=open(&p).unwrap();
+        assert!(!b.crlf&&b.mixed_endings);save(&mut b,&p,false).unwrap();assert_eq!(fs::read(&p).unwrap(),b"a\nb\n");
+        fs::write(&p,b"\xff\r\nb\n").unwrap();let mut b=open(&p).unwrap();
+        assert!(b.byte_mode);save(&mut b,&p,false).unwrap();assert_eq!(fs::read(&p).unwrap(),b"\xff\r\nb\n");
+        fs::write(&p,b"a\r\nb\n").unwrap();let mut b=open_with_conversion(&p,false).unwrap();save(&mut b,&p,false).unwrap();assert_eq!(fs::read(&p).unwrap(),b"a\r\nb\n");
+    }
     #[test] fn export_and_format_keep_source_and_target_safe(){
         let d=tempfile::tempdir().unwrap();let source=d.path().join("source");let output=d.path().join("output");
         fs::write(&source,b"abc\ndef").unwrap();let b=open(&source).unwrap();

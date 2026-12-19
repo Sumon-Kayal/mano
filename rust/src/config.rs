@@ -68,6 +68,7 @@ pub struct Config {
     pub magic: bool,
     pub syntaxes: Vec<Syntax>,
     pub bindings: HashMap<String,Option<String>>,
+    pub menu_bindings: HashMap<(String,String),Option<String>>,
     pub interface_colors: HashMap<String,syntax::Paint>,
     pub warnings: Vec<String>,
 }
@@ -76,7 +77,7 @@ impl Default for Config {
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:-8,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
-        bindings:HashMap::new(),interface_colors:HashMap::new(),warnings:Vec::new()};
+        bindings:HashMap::new(),menu_bindings:HashMap::new(),interface_colors:HashMap::new(),warnings:Vec::new()};
         for (name,text) in syntax::bundled(){
             let _=cfg.parse_text(Path::new(name),text,&mut HashSet::new(),0);
         }
@@ -314,12 +315,20 @@ impl Config {
                         }
                     }else{warn=Some(format!("{action} without syntax"))}
                 }
-                "bind" if parts.len()==4 && matches!(parts[3].as_str(),"main"|"all")=>{
-                    if crate::ui::binding_target(&parts[2]).is_some() {self.bindings.insert(arg.to_ascii_lowercase(),Some(parts[2].clone()));}
-                    else{warn=Some(format!("unsupported binding function {}",parts[2]))}
+                "bind" if parts.len()==4=>{
+                    let name=&parts[2];let menu=parts[3].as_str();let key=arg.to_ascii_lowercase();
+                    let main=matches!(menu,"main"|"all")&&crate::ui::binding_target(name).is_some();
+                    let other=if menu=="all"{crate::ui::OTHER_MENUS.iter().any(|m|crate::ui::menu_binding_target(name,m).is_some())}
+                        else{crate::ui::menu_binding_target(name,menu).is_some()};
+                    if main{self.bindings.insert(key.clone(),Some(name.clone()));}
+                    if other{self.menu_bindings.insert((menu.into(),key),Some(name.clone()));}
+                    if !main&&!other{warn=Some(format!("unsupported binding function {name} in {menu}"))}
                 }
-                "unbind" if parts.len()==3 && matches!(parts[2].as_str(),"main"|"all")=>{
-                    self.bindings.insert(arg.to_ascii_lowercase(),None);
+                "unbind" if parts.len()==3=>{
+                    let menu=parts[2].as_str();let key=arg.to_ascii_lowercase();
+                    if matches!(menu,"main"|"all"){self.bindings.insert(key.clone(),None);}
+                    if menu=="all"||crate::ui::OTHER_MENUS.contains(&menu){self.menu_bindings.insert((menu.into(),key),None);}
+                    else if menu!="main"{warn=Some(format!("unsupported menu {menu}"))}
                 }
                 _=>warn=Some(format!("unsupported directive {action}")),
             }

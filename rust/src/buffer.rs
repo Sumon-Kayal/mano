@@ -30,6 +30,7 @@ pub struct Buffer {
     pub crlf: bool,
     pub cr: bool,
     pub byte_mode: bool,
+    pub mixed_endings: bool,
     pub magic: Option<String>,
     pub top: usize,
     pub left: usize,

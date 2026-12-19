@@ -183,6 +183,35 @@ def main():
             (b"\x01", b"Verbatim inserted"), (b"\x13", b"Wrote "), (b"\x18", None),
         ], ignore_rc=False)
         assert p.read_bytes() == b"first\n\n    \x01second"
+        rc = Path(folder) / "menus.manorc"
+        rc.write_text("bind F2 flipreplace search\nbind F3 flipnewbuffer insert\nbind F4 flipconvert insert\nbind F5 cancel all\n")
+        p.write_text("one one")
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x06", b"Search: "), (b"\x1bOQ", b"Search to replace: "),
+            (b"one\r", b"Replace with: "), (b"two\r", b"Replace?"),
+            (b"a\r", b"Replaced 2 matches"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text() == "two two"
+        input_file = Path(folder) / "mixed.txt"
+        input_file.write_bytes(b"a\r\nb\n")
+        p.write_text("X")
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x12", b"Insert file: "), (str(input_file).encode()+b"\r", b"Inserted file"),
+            (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_bytes() == b"a\nb\nX"
+        p.write_text("X")
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x12", b"Insert file: "), (b"\x1bOS", b"No conversion"),
+            (str(input_file).encode()+b"\r", b"Inserted file"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_bytes() == b"a\r\nb\nX"
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x12", b"Insert file: "), (b"\x1bOR", b"Open file: "),
+            (str(input_file).encode()+b"\r", b"Opened buffer"),
+            (b"\x18", b"Buffer closed"), (b"\x06", b"Search: "),
+            (b"\x1b[15~", b"Mano 9.3-rust"), (b"\x18", None),
+        ], ignore_rc=False)
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

@@ -24,6 +24,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - All 13 target interface color settings are parsed and applied, including title/status/error/prompt, minibar, line numbers, selection/search spotlight, guide stripe, arrows, scrollbar thumb, shortcut keys and descriptions. Defaults retain the existing terminal theme.
 - Write prompt supports DOS/Mac/Unix format, per-write backup toggle, exact selection export, whole-buffer append and prepend. Exports leave the original buffer unchanged and refuse writing into any open buffer's file. Existing append/prepend targets require confirmation and atomic save checks; ordinary unrelated overwrite remains intentionally refused.
 - Configurable punct/brackets retain existing double sentence spacing during justification. Paragraph/block movement, viewport scrolling/centering, runtime syntax, mouse, cut-from-cursor, tab, smart-home and position toggles, and decoded-key verbatim input are now available. Verbatim raw escape sequences and six-digit Unicode input remain pending.
+- Menu-specific bind/unbind for implemented prompt, help and browser actions; search/replace prompt switching, history navigation, write modes, insert/new-buffer and input-conversion toggles, browser first/last and go-to-directory, and horizontal viewport scrolling. Mixed LF/CRLF text normalizes to the first line-ending format; the title indicates conversion will occur, while -N and mixed byte-mode files remain untouched.
 - Linux package-building script for a .deb and tar.gz per CI environment; checked-in Cargo.lock and locked CI builds.
 
 ## Remaining compatibility work
@@ -34,7 +35,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Exact Nano browser behavior, advanced completion ordering, advanced mouse handling, macro commands involving prompts and exact anchor and undo parity.
 - Vim-compatible locking (current opt-in .mano.lock files remain as advisory lock inodes; the OS releases locks on process exit), suspend/resume parity with Nano, emergency recovery for additional signals and failure cases.
 - Exact Nano spell correction, diagnostic navigation and formatter/linter semantics; external commands currently use bounded direct argv invocation, not shell syntax.
-- Native decoding of additional character encodings, mixed newline modes, non-Linux ACL/xattr preservation and full backup/overwrite compatibility. Ordinary Linux xattrs are copied or saving fails; capability-bearing files are refused; ACL-specific and security-label testing remains incomplete.
+- Native decoding of additional character encodings, exact mixed-newline preservation and mixed standalone-CR behavior, non-Linux ACL/xattr preservation and full backup/overwrite compatibility. Ordinary Linux xattrs are copied or saving fails; capability-bearing files are refused; ACL-specific and security-label testing remains incomplete.
 - Large-file performance beyond cached line indexing, visual rows, dirty-state checks, line-local grapheme movement and syntax coloring, and comprehensive behavioral comparison against the C implementation.
 - The arm64 Android cross-build workflow prepares candidate Termux binaries; real Termux runtime validation is still needed. Debian runtime validation, MSRV and packaging/install parity.
 
