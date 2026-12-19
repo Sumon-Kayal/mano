@@ -8,7 +8,9 @@ sub combinations {
   return @rest, map { [$first, @$_] } @rest;
 } 
 
-my @allargs=("--enable-debug", "--disable-wrapping", "--disable-justify", "--disable-extra", "--enable-tiny", "--disable-utf8", "--disable-multibuffer", "--disable-nanorc", "--with-slang");
+my @allargs = qw(--enable-debug --disable-wrapping --disable-justify
+                 --disable-extra --enable-tiny --disable-utf8
+                 --disable-multibuffer --disable-manorc);
 my @combos =  combinations(@allargs);
 
 my $i = 0;
@@ -16,7 +18,7 @@ foreach my $name (@combos) {
     my @args = @$name;
     my $pct = $i / $#combos * 100;
     printf "Trying with options: @args, %d%% done...\n", $pct;
-    my $cmd = "./configure @args && make clean all";
+    my $cmd = "./configure --enable-option-checking=fatal @args && make clean all";
     system("($cmd) >/dev/null 2>&1");
     if ($? != 0)  {
 	print "Build failed for args: @args\n";
