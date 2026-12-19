@@ -169,6 +169,20 @@ def main():
             (b"\r", b"Wrote "), (b"\x18", None),
         ], nano_defaults=True)
         assert p.read_bytes() == b"abc\r\ndef\r\n"
+        rc = Path(folder) / "navigation.manorc"
+        rc.write_text('set punct "!"\nset brackets "]"\nbind F2 tabstospaces main\nbind F3 nextblock main\nbind F4 verbatim main\n')
+        p.write_text("One!]   Two?  Three")
+        run_editor(mano, ["--rcfile", str(rc), "-M", "-r40", str(p)], [
+            (b"\x1bj", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text() == "One!]  Two? Three"
+        p.write_text("first\n\nsecond")
+        run_editor(mano, ["--rcfile", str(rc), "-T4", str(p)], [
+            (b"\x1bOR", None), (b"\x1bOQ", b"Tabs to spaces on"),
+            (b"\t", b"Modified"), (b"\x1bOS", b"Verbatim Input"),
+            (b"\x01", b"Verbatim inserted"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_bytes() == b"first\n\n    \x01second"
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

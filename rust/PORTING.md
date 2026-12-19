@@ -23,6 +23,7 @@ Mano is an incremental native Rust rewrite of the GNU nano-derived editor. The o
 - Block indent/unindent (Meta-} / Meta-{, Shift-Tab unindents), whole-buffer justification (Meta-Shift-J), cut to EOF (Meta-End), explicit zap (Meta-Delete), and additional main-menu bind aliases for navigation, editing, macros, searches and tools. Existing Meta-j paragraph justification and Meta-t formatting remain available.
 - All 13 target interface color settings are parsed and applied, including title/status/error/prompt, minibar, line numbers, selection/search spotlight, guide stripe, arrows, scrollbar thumb, shortcut keys and descriptions. Defaults retain the existing terminal theme.
 - Write prompt supports DOS/Mac/Unix format, per-write backup toggle, exact selection export, whole-buffer append and prepend. Exports leave the original buffer unchanged and refuse writing into any open buffer's file. Existing append/prepend targets require confirmation and atomic save checks; ordinary unrelated overwrite remains intentionally refused.
+- Configurable punct/brackets retain existing double sentence spacing during justification. Paragraph/block movement, viewport scrolling/centering, runtime syntax, mouse, cut-from-cursor, tab, smart-home and position toggles, and decoded-key verbatim input are now available. Verbatim raw escape sequences and six-digit Unicode input remain pending.
 - Linux package-building script for a .deb and tar.gz per CI environment; checked-in Cargo.lock and locked CI builds.
 
 ## Remaining compatibility work

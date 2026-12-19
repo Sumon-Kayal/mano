@@ -22,6 +22,9 @@ const HELP:&[&str]=&[
     "^R Insert file M-O Open buffer     M-, / M-. Switch buffers",
     "Arrows Move    Home/End Line       Ctrl-Home/End File",
     "Ctrl-Left/Right Word               PgUp/PgDn Page",
+    "Ctrl-Up/Down Blocks  M-9/M-0 Paragraphs  M-Up/Down Scroll  ^L Center  M-% Cycle",
+    "M-V Verbatim input  M-Y Syntax colors  M-K Cut from cursor  M-M Mouse",
+    "M-Shift-H Smart Home  M-Shift-O Tabs to spaces  M-Shift-C Position  M-Shift-Z Zero",
     "M-] Match bracket                  M-N Line numbers",
     "M-C Search case toggle             Alt-/ Regex toggle",
     "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
@@ -329,6 +332,10 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "delete"=>Some((KeyCode::Delete,KeyModifiers::NONE)),
         "chopwordleft"=>Some((KeyCode::Backspace,KeyModifiers::CONTROL)),
         "chopwordright"=>Some((KeyCode::Delete,KeyModifiers::CONTROL)),
+        "toprow"=>Some((KeyCode::Home,KeyModifiers::ALT|KeyModifiers::CONTROL)),
+        "bottomrow"=>Some((KeyCode::End,KeyModifiers::ALT|KeyModifiers::CONTROL)),
+        "scrollup"=>Some((KeyCode::Up,KeyModifiers::ALT)),
+        "scrolldown"=>Some((KeyCode::Down,KeyModifiers::ALT)),
         _=>None
     };
     if let Some((code,modifiers))=special{return Some(KeyEvent::new(code,modifiers))}
@@ -350,6 +357,14 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "wordcount"=>('d',KeyModifiers::ALT),"recordmacro"=>(':',KeyModifiers::ALT),
         "runmacro"=>(';',KeyModifiers::ALT),"suspend"=>('z',KeyModifiers::CONTROL),
         "casesens"=>('c',KeyModifiers::ALT),"regexp"=>('/',KeyModifiers::ALT),
+        "prevblock"=>('7',KeyModifiers::ALT),"nextblock"=>('8',KeyModifiers::ALT),
+        "beginpara"=>('9',KeyModifiers::ALT),"endpara"=>('0',KeyModifiers::ALT),
+        "center"=>('l',KeyModifiers::CONTROL),"cycle"=>('%',KeyModifiers::ALT),
+        "refresh"=>('l',KeyModifiers::CONTROL|KeyModifiers::SHIFT),
+        "nosyntax"=>('y',KeyModifiers::ALT),"smarthome"=>('H',KeyModifiers::ALT),
+        "cutfromcursor"=>('k',KeyModifiers::ALT),"tabstospaces"=>('O',KeyModifiers::ALT),
+        "constantshow"=>('C',KeyModifiers::ALT),"zero"=>('Z',KeyModifiers::ALT),
+        "mouse"=>('m',KeyModifiers::ALT),"verbatim"=>('v',KeyModifiers::ALT),
         "softwrap"=>('s',KeyModifiers::ALT),"findbracket"=>(']',KeyModifiers::ALT),
         "whitespacedisplay"=>('p',KeyModifiers::ALT),"autoindent"=>('i',KeyModifiers::ALT),
         "breaklonglines"=>('h',KeyModifiers::ALT),"linenumbers"=>('n',KeyModifiers::ALT),"nohelp"=>('x',KeyModifiers::ALT),
@@ -365,7 +380,7 @@ struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<St
 struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
-    clipboard:String,status:String,status_error:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,last_search:String,case:bool,regex:bool,
+    clipboard:String,status:String,status_error:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,syntax_hidden:bool,cycle_aim:usize,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
@@ -519,7 +534,7 @@ impl App {
         let minibar=self.cfg.minibar;let recording=self.recording;
         let autoindent=self.cfg.autoindent;let hardwrap=self.cfg.hardwrap;
         let cat=self.cfg.cat;let soft=self.cfg.softwrap;let constant=self.cfg.constant_show;
-        let colors=if let Some(s)=self.syntax(){
+        let colors=if let Some(s)=self.syntax().filter(|_|!self.syntax_hidden){
             let key=(self.active,self.b().revision(),s.name.clone());
             if let Some((active,rev,name,colors))=&self.color_cache{
                 if (*active,*rev,name.as_str())==(key.0,key.1,key.2.as_str()){Some(Arc::clone(colors))}
@@ -956,8 +971,69 @@ impl App {
         let limit=self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize));
         let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;
         let quote=self.cfg.quotestr.clone();
-        if full{editing::full_justify(self.bmut(),limit,tab,trim,book,quote.as_ref());}
-        else{editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());}
+        let punct=self.cfg.punct.clone();let brackets=self.cfg.brackets.clone();
+        if full{editing::full_justify(self.bmut(),limit,tab,trim,book,quote.as_ref(),&punct,&brackets);}
+        else{editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref(),&punct,&brackets);}
+    }
+    fn paragraph_move(&mut self,backwards:bool){
+        let pos=editing::paragraph_position(self.b(),backwards,self.cfg.bookstyle&&!self.cfg.autoindent,self.cfg.quotestr.as_ref());
+        self.bmut().move_to(pos);
+    }
+    fn block_move(&mut self,backwards:bool){
+        let pos=editing::block_position(self.b(),backwards);self.bmut().move_to(pos);
+    }
+    fn viewport(&mut self,action:&str){
+        let Ok((w,h))=terminal::size()else{return};
+        let body=layout(&self.cfg,h as usize).body.max(1);
+        let rows=self.visual_rows(w as usize);let b=self.b();let current=screen_cursor(&rows,b.location().0,b.cursor);
+        let top=b.top;
+        match action{
+            "center"|"cycle"=>{
+                let offset=if action=="center"{body/2}else{match self.cycle_aim{0=>body/2,1=>0,_=>body-1}};
+                if action=="cycle"{self.cycle_aim=(self.cycle_aim+1)%3;}
+                self.bmut().top=current.saturating_sub(offset);
+            },
+            "top"|"bottom"=>{
+                let row=if action=="top"{top}else{top.saturating_add(body-1)}.min(rows.len()-1);
+                self.bmut().move_to(rows[row].range.start);
+            },
+            "up"|"down"=>{
+                let target=if action=="up"{top.saturating_sub(1)}else{(top+1).min(rows.len()-1)};
+                let last=(target+body-1).min(rows.len()-1);
+                if current<target||current>last{self.bmut().move_to(rows[current.clamp(target,last)].range.start);}
+                self.bmut().top=target;
+            },
+            _=>{}
+        }
+    }
+    fn verbatim(&mut self,out:&mut Stdout)->io::Result<()>{
+        if !self.writable(){return Ok(())}
+        self.message("Verbatim Input");self.render(out)?;
+        loop{
+            let event=self.next_event()?;
+            let literal=match event{
+                Event::Key(k) if k.kind!=KeyEventKind::Release=>{
+                    match k.code{
+                        KeyCode::Char(c) if k.modifiers.contains(KeyModifiers::CONTROL)=>{
+                            let c=c.to_ascii_uppercase();
+                            if c=='?' {Some("\x7f".to_owned())}
+                            else if c==' '||('@'..='_').contains(&c){char::from_u32((c as u32)&31).map(|c|c.to_string())}
+                            else{None}
+                        },
+                        KeyCode::Char(c)=>Some(c.to_string()),
+                        KeyCode::Enter=>Some("\n".into()),KeyCode::Tab=>Some("\t".into()),
+                        KeyCode::Esc=>Some("\x1b".into()),KeyCode::Backspace=>Some("\x7f".into()),
+                        _=>None
+                    }
+                },
+                Event::Paste(text)=>Some(text),
+                Event::Resize(_,_)=>{self.render(out)?;continue},
+                _=>continue
+            };
+            if let Some(text)=literal{if self.insert_text(&text){self.message("Verbatim inserted");}}
+            else{self.error("Unsupported verbatim key");}
+            return Ok(())
+        }
     }
     fn cut_rest(&mut self){
         if !self.writable(){return}
@@ -1001,7 +1077,8 @@ impl App {
         let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);
         if shift && self.b().mark.is_none(){let cursor=self.b().cursor;self.bmut().mark=Some(cursor);}
         match k.code{
-            KeyCode::Up=>{self.vertical(-1);return},KeyCode::Down=>{self.vertical(1);return},
+            KeyCode::Up=>{if ctrl{self.block_move(true)}else{self.vertical(-1)}return},
+            KeyCode::Down=>{if ctrl{self.block_move(false)}else{self.vertical(1)}return},
             KeyCode::PageUp|KeyCode::PageDown=>{let n=terminal::size().map_or(20,|(_,h)|layout(&self.cfg,h as usize).body.saturating_sub(1).max(1)) as isize;self.vertical(if k.code==KeyCode::PageUp{-n}else{n});return},
             _=>{}
         }
@@ -1124,7 +1201,16 @@ impl App {
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
+            if ctrl&&matches!(k.code,KeyCode::Home|KeyCode::End){self.viewport(if k.code==KeyCode::Home{"top"}else{"bottom"});return Ok(false)}
+            if matches!(k.code,KeyCode::Up|KeyCode::Down){self.viewport(if k.code==KeyCode::Up{"up"}else{"down"});return Ok(false)}
             if k.code==KeyCode::End{self.cut_rest();return Ok(false)}
+            match k.code{
+                KeyCode::Char('H')=>{self.cfg.smart_home=!self.cfg.smart_home;self.message(if self.cfg.smart_home{"Smart Home on"}else{"Smart Home off"});return Ok(false)},
+                KeyCode::Char('O')=>{self.cfg.tabs_to_spaces=!self.cfg.tabs_to_spaces;self.message(if self.cfg.tabs_to_spaces{"Tabs to spaces on"}else{"Tabs to spaces off"});return Ok(false)},
+                KeyCode::Char('C')=>{self.cfg.constant_show=!self.cfg.constant_show;self.message(if self.cfg.constant_show{"Constant position on"}else{"Constant position off"});return Ok(false)},
+                KeyCode::Char('Z')=>{self.cfg.zero=!self.cfg.zero;return Ok(false)},
+                _=>{}
+            }
             if k.code==KeyCode::Delete{
                 if self.writable(){self.bmut().erase(false,true);}
                 return Ok(false)
@@ -1165,6 +1251,18 @@ impl App {
                 't'=>self.tool(out,"format")?,
                 '$'=>self.tool(out,"spell")?,
                 'w'=>self.complete(),
+                '7'=>self.block_move(true),'8'=>self.block_move(false),
+                '9'|'('=>self.paragraph_move(true),'0'|')'=>self.paragraph_move(false),
+                '%'=>self.viewport("cycle"),
+                '-'|'_'=>self.viewport("up"),'+'|'='=>self.viewport("down"),
+                'y'=>{self.syntax_hidden=!self.syntax_hidden;self.message(if self.syntax_hidden{"Syntax highlighting off"}else{"Syntax highlighting on"});},
+                'k'=>{self.cfg.cut_from_cursor=!self.cfg.cut_from_cursor;self.message(if self.cfg.cut_from_cursor{"Cut from cursor on"}else{"Cut from cursor off"});},
+                'm'=>{
+                    if self.cfg.rawsequences{self.error("Mouse unavailable with raw sequences");}
+                    else{if self.cfg.mouse{execute!(out,DisableMouseCapture)?;}else{execute!(out,EnableMouseCapture)?;}
+                        self.cfg.mouse=!self.cfg.mouse;self.message(if self.cfg.mouse{"Mouse on"}else{"Mouse off"});}
+                },
+                'v'=>self.verbatim(out)?,
                 'x'=>{self.cfg.nohelp=!self.cfg.nohelp;},
                 'z' if self.zero_toggle=>{self.cfg.zero=!self.cfg.zero;},
                 'z'|'"'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
@@ -1195,7 +1293,7 @@ impl App {
                 'd'=>if self.writable(){let zap=self.cfg.zap;self.bmut().erase(false,zap)},
                 'h'=>if self.writable(){let zap=self.cfg.zap;self.bmut().erase(true,zap)},
                 'c'=>{let (r,c)=self.b().location();self.message(format!("Line {}, column {}",r+1,c+1));},
-                'l'=>{},'6'=>{let b=self.bmut();b.mark=if b.mark.is_some(){None}else{Some(b.cursor)};},
+                'l'=>if !k.modifiers.contains(KeyModifiers::SHIFT){self.viewport("center");},'6'=>{let b=self.bmut();b.mark=if b.mark.is_some(){None}else{Some(b.cursor)};},
                 _=>self.error("Shortcut not implemented"),
             }return Ok(false)}
         }
@@ -1238,7 +1336,7 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {
