@@ -36,7 +36,7 @@ const HELP:&[&str]=&[
     "Prompts: ^A/^E Home/End, ^B/^F Left/Right, ^K Clear to end, ^U Paste",
     "File prompts: Tab filename completion, ^T file browser",
     "Insert prompt: M-F toggle new buffer, M-N toggle conversion; search: ^R switch replace",
-    "Browser: Home/End first/last, Ctrl-_ go to directory",
+    "Browser: Home/End first/last, ^F/^B search names, M-F/M-B repeat, Ctrl-_ go to directory",
     "Horizontal scrolling: Ctrl-Alt-Left/Right (without softwrap or solo)",
     "Write prompt: M-A append, M-P prepend, M-D DOS, M-M Mac, M-B backup, M-O selection",
     "^T Execute tool  M-L Lint  M-T Format  M-$ Spelling correction",
@@ -298,6 +298,18 @@ fn file_choices(input:&str,root:Option<&Path>,show_hidden:bool)->io::Result<Vec<
     choices.sort_by(|a,b| b.1.cmp(&a.1).then_with(||a.0.cmp(&b.0)));
     Ok(choices)
 }
+fn browser_name(path:&Path,parent:bool)->String{
+    if parent{"..".into()}else{path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()}
+}
+// Search only displayed basenames, starting after the selected item and
+// wrapping once in either direction. An empty directory never wraps.
+fn browser_match(choices:&[(PathBuf,bool)],selected:usize,parent:bool,term:&str,backwards:bool)->Option<usize>{
+    let len=choices.len();
+    if len==0||term.is_empty(){return None}
+    let term=term.to_lowercase();let selected=selected.min(len-1);
+    (1..=len).map(|offset|if backwards{(selected+len-offset)%len}else{(selected+offset)%len})
+        .find(|&i|browser_name(&choices[i].0,i==0&&parent).to_lowercase().contains(term.as_str()))
+}
 fn is_word(c:char)->bool{c.is_alphanumeric()||c=='_'}
 // History is stored newest-first. Skip an exact match and continue
 // cyclically from the last completion, as Nano does.
@@ -414,12 +426,12 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
     };
     Some(KeyEvent::new(KeyCode::Char(ch),m))
 }
-pub(crate) const OTHER_MENUS:&[&str]=&["search","replace","replacewith","yesno","gotoline","writeout","insert","execute","help","spell","linter","browser","gotodir"];
+pub(crate) const OTHER_MENUS:&[&str]=&["search","replace","replacewith","yesno","gotoline","writeout","insert","execute","help","spell","linter","browser","gotodir","whereisfile"];
 pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
     if !OTHER_MENUS.contains(&menu){return None}
     let file=matches!(menu,"insert"|"writeout");
     let search=matches!(menu,"search"|"replace");
-    let history=search||matches!(menu,"replacewith"|"execute"|"spell"|"linter");
+    let history=search||matches!(menu,"replacewith"|"execute"|"spell"|"linter"|"whereisfile");
     let browser=menu=="browser";
     let (code,m)=match name{
         "cancel"|"exit"=>(KeyCode::Esc,KeyModifiers::NONE),
@@ -446,6 +458,10 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
         "firstfile" if browser=>(KeyCode::Home,KeyModifiers::NONE),
         "lastfile" if browser=>(KeyCode::End,KeyModifiers::NONE),
         "gotodir" if browser=>(KeyCode::Char('_'),KeyModifiers::CONTROL),
+        "whereis" if browser=>(KeyCode::Char('f'),KeyModifiers::CONTROL),
+        "wherewas" if browser=>(KeyCode::Char('b'),KeyModifiers::CONTROL),
+        "findnext" if browser=>(KeyCode::Char('f'),KeyModifiers::ALT),
+        "findprevious" if browser=>(KeyCode::Char('b'),KeyModifiers::ALT),
         "casesens" if search=>(KeyCode::Char('c'),KeyModifiers::ALT),
         "regexp" if search=>(KeyCode::Char('r'),KeyModifiers::ALT),
         "backwards" if search=>(KeyCode::Char('b'),KeyModifiers::ALT),
@@ -759,13 +775,14 @@ impl App {
     fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>,mut read:Option<&mut ReadPrompt>)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
         let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
+        let is_browser_search=matches!(label,"Search filenames: "|"Search filenames backward: ");
         let is_replace=label=="Replace with: ";let is_command=label.ends_with(" command: ");
         if is_search{self.search_replace=label=="Search to replace: ";}
         let initial_menu=if is_replace{"replacewith"}else if label=="File Name to Write: "{"writeout"}
             else if is_file{"insert"}else if label=="Enter line,column: "{"gotoline"}
-            else if label=="Directory: "{"gotodir"}else if label=="spell command: "{"spell"}
+            else if label=="Directory: "{"gotodir"}else if is_browser_search{"whereisfile"}else if label=="spell command: "{"spell"}
             else if label=="lint command: "{"linter"}else if is_command{"execute"}else{"yesno"};
-        let mut history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
+        let mut history=if is_search||is_browser_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
         let mut history_completion:Option<(String,usize)>=None;
         let mut draft=initial.to_owned();
@@ -932,6 +949,7 @@ impl App {
         dir=match storage::scoped_path(&dir,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
         let mut selected=0usize;
         let mut top=0usize;
+        let mut browser_status=String::new();
         loop {
             let mut input=dir.to_string_lossy().into_owned();input.push('/');
             let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref(),true){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
@@ -944,16 +962,42 @@ impl App {
             safe_line(out,0,&format!(" Browser: {}",dir.display()),w as usize,true)?;
             for (i,(p,is_dir)) in choices.iter().enumerate().skip(top).take(body){
                 if i-top+1>=h as usize{break}
-                let name=if i==0 && parent.is_some(){"..".into()}else{p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned()};
+                let name=browser_name(p,i==0&&parent.is_some());
                 safe_line(out,(i-top+1) as u16,&format!("{name}{}",if *is_dir{"/"}else{""}),w as usize,i==selected)?;
             }
-            if h>1{safe_line(out,h-1,"Arrows: select  Enter: open  Esc: cancel",w as usize,true)?}
+            if h>1{safe_line(out,h-1,if browser_status.is_empty(){"Arrows: select  Enter: open  ^F: Search  Esc: cancel"}else{&browser_status},w as usize,true)?}
             if self.cfg.showcursor && h>1 {queue!(out,MoveTo(0,(selected-top+1).min(h as usize-1) as u16),Show)?;}
             out.flush()?;
             if let Event::Key(k)=self.next_event()?{
                 if k.kind==KeyEventKind::Release{continue}
                 let Some(k)=self.menu_key("browser",k)else{continue};
                 let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
+                browser_status.clear();
+                let search=match k.code{
+                    KeyCode::Char('f') if ctrl&&!alt=>Some((true,false)),
+                    KeyCode::Char('b') if ctrl&&!alt=>Some((true,true)),
+                    KeyCode::Char('w') if ctrl&&!alt&&!self.cfg.modernbindings&&!self.cfg.preserve=>Some((true,false)),
+                    KeyCode::Char('q') if ctrl&&!alt&&!self.cfg.modernbindings&&!self.cfg.preserve=>Some((true,true)),
+                    KeyCode::F(6)=>Some((true,false)),
+                    KeyCode::Char('f'|'w') if alt&&!ctrl=>Some((false,false)),
+                    KeyCode::Char('b'|'q') if alt&&!ctrl=>Some((false,true)),
+                    KeyCode::Char('g') if ctrl&&!alt&&self.cfg.modernbindings=>Some((false,false)),
+                    KeyCode::Char('d') if ctrl&&!alt&&self.cfg.modernbindings=>Some((false,true)),
+                    _=>None,
+                };
+                if let Some((ask,backwards))=search{
+                    if ask{
+                        let label=if backwards{"Search filenames backward: "}else{"Search filenames: "};
+                        let Some(term)=self.prompt(out,label,"")?else{continue};
+                        if !term.is_empty(){self.remember_search(&term);}
+                    }
+                    if self.last_search.is_empty(){browser_status="No current search pattern".into();}
+                    else if let Some(next)=browser_match(&choices,selected,parent.is_some(),&self.last_search,backwards){
+                        browser_status=(if next==selected{"This is the only occurrence"}else if (backwards&&next>selected)||(!backwards&&next<selected){"Search Wrapped"}else{"Match found"}).into();
+                        selected=next;
+                    }else{browser_status="Not found".into();}
+                    continue
+                }
                 let code=match k.code{
                     KeyCode::Char('c'|'t'|'x') if ctrl=>KeyCode::Esc,
                     KeyCode::Char('q') if ctrl&&self.cfg.modernbindings=>KeyCode::Esc,
@@ -1734,6 +1778,15 @@ mod tests {
         assert_eq!(prompt_move(&s,4,false,true,true,""),9);
         assert_eq!(prompt_move(&s,9,true,true,false,""),4);
         assert_eq!(prompt_move(&s,s.len(),true,false,false,""),10);
+    }
+    #[test] fn browser_search_wraps_and_matches_basename(){
+        let choices=vec![(PathBuf::from("/tmp/parent"),true),(PathBuf::from("/tmp/parent/One.txt"),false),(PathBuf::from("/tmp/parent/Other.txt"),false)];
+        assert_eq!(browser_match(&choices,2,true,"TXT",false),Some(1));
+        assert_eq!(browser_match(&choices,1,true,"TXT",true),Some(2));
+        assert_eq!(browser_match(&choices,1,true,"one",false),Some(1));
+        assert_eq!(browser_match(&choices,0,true,"parent",false),None);
+        assert_eq!(browser_match(&choices,2,true,"..",false),Some(0));
+        assert_eq!(browser_match(&[],0,false,"one",false),None);
     }
     #[test] fn browser_includes_dotfiles_but_empty_completion_does_not(){
         let dir=tempfile::tempdir().unwrap();

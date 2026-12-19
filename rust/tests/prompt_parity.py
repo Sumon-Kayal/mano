@@ -67,6 +67,22 @@ def exercise(binary, rust):
             (b"\x18", None),
         ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
         assert target.read_bytes() == b"INITIAL_CONTENT\n!alpha-one\nalpha-two\n", binary
+
+        # Browser searches are case-insensitive basename matches, with
+        # repeating a search moving to the next matching filename.
+        (subdir / "a-target.txt").write_bytes(b"FIRST_CONTENT\n")
+        (subdir / "b-target.txt").write_bytes(b"SECOND_CONTENT\n")
+        (subdir / "z-other.txt").write_bytes(b"OTHER_CONTENT\n")
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            (os.fsencode(subdir) + b"/\x14", b"b-target.txt"),
+            (b"\x06", b"Search"),
+            (b"TARGET\r\x1bf\r", b"SECOND_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"SECOND_CONTENT\nINITIAL_CONTENT\n", binary
     print(f"Prompt and browser parity fixtures passed: {binary}")
 
 
