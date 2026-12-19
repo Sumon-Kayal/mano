@@ -367,6 +367,7 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "beginpara"=>('9',KeyModifiers::ALT),"endpara"=>('0',KeyModifiers::ALT),
         "center"=>('l',KeyModifiers::CONTROL),"cycle"=>('%',KeyModifiers::ALT),
         "refresh"=>('l',KeyModifiers::CONTROL|KeyModifiers::SHIFT),
+        "discardbuffer"=>('d',KeyModifiers::CONTROL|KeyModifiers::ALT),
         "nosyntax"=>('y',KeyModifiers::ALT),"smarthome"=>('H',KeyModifiers::ALT),
         "cutfromcursor"=>('k',KeyModifiers::ALT),"tabstospaces"=>('O',KeyModifiers::ALT),
         "constantshow"=>('C',KeyModifiers::ALT),"zero"=>('Z',KeyModifiers::ALT),
@@ -413,7 +414,10 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
         "prepend" if menu=="writeout"=>(KeyCode::Char('p'),KeyModifiers::ALT),
         "dosformat" if menu=="writeout"=>(KeyCode::Char('d'),KeyModifiers::ALT),
         "backup" if menu=="writeout"=>(KeyCode::Char('b'),KeyModifiers::ALT),
-        "flipnewbuffer" if menu=="insert"=>(KeyCode::Char('f'),KeyModifiers::ALT),
+        "discardbuffer" if menu=="writeout"=>(KeyCode::Char('d'),KeyModifiers::CONTROL|KeyModifiers::ALT),
+        "flipexecute" if matches!(menu,"insert"|"execute")=>(KeyCode::Char('x'),KeyModifiers::CONTROL),
+        "flippipe" if menu=="execute"=>(KeyCode::Char('\\'),KeyModifiers::ALT),
+        "flipnewbuffer" if matches!(menu,"insert"|"execute")=>(KeyCode::Char('f'),KeyModifiers::ALT),
         "flipconvert" if menu=="insert"=>(KeyCode::Char('n'),KeyModifiers::ALT),
         _=>return None
     };
@@ -421,14 +425,14 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
 }
 #[derive(Clone)]
 enum MacroAction{Key(KeyEvent),Paste(String)}
-struct ReadPrompt{new_buffer:bool,convert:bool}
+struct ReadPrompt{new_buffer:bool,convert:bool,execute:bool,pipe:bool}
 struct WritePrompt{mode:storage::WriteMode,format:storage::FileFormat,backup:bool,selection:bool}
 struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
 #[derive(PartialEq,Eq)]
 struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
 struct App {
     buffers:Vec<Buffer>,active:usize,cfg:Config,restricted:bool,
-    clipboard:String,status:String,status_error:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,syntax_hidden:bool,cycle_aim:usize,last_search:String,case:bool,regex:bool,
+    clipboard:String,status:String,status_error:bool,pending_discard:bool,status_since:Instant,status_keys:u8,zero_toggle:bool,syntax_hidden:bool,cycle_aim:usize,last_search:String,case:bool,regex:bool,
     search_history:Vec<String>,replace_history:Vec<String>,command_history:Vec<String>,search_backwards:bool,search_replace:bool,whole_word:bool,spotlight:Option<Range<usize>>,
     diagnostics:Vec<external::Diagnostic>,diagnostic_origin:Option<(usize,u64)>,diagnostic_index:usize,
     stop:Arc<AtomicBool>,suspend:Arc<AtomicBool>,recording:bool,macro_keys:Vec<MacroAction>,macro_bytes:usize,completion:Option<Completion>,
@@ -509,6 +513,7 @@ impl App {
     fn tool(&mut self,out:&mut Stdout,kind:&str)->io::Result<()>{
         if self.restricted{self.message("Restricted mode: external tools disabled");return Ok(())}
         if self.cfg.operatingdir.is_some(){self.message("Operating directory: external tools disabled");return Ok(())}
+        if kind=="execute"{return self.read_or_execute(out,true,true)}
         if matches!(kind,"format"|"spell") && !self.writable(){return Ok(())}
         if matches!(kind,"format"|"spell") && self.b().byte_mode{self.error("Text tools require UTF-8 mode");return Ok(())}
         let configured=match kind{
@@ -719,7 +724,7 @@ impl App {
             else if is_file{"insert"}else if label=="Enter line,column: "{"gotoline"}
             else if label=="Directory: "{"gotodir"}else if label=="spell command: "{"spell"}
             else if label=="lint command: "{"linter"}else if is_command{"execute"}else{"yesno"};
-        let history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
+        let mut history=if is_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
@@ -727,13 +732,16 @@ impl App {
             self.render_for(out,true)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
-            let menu=if is_search{if self.search_replace{"replace"}else{"search"}}else{initial_menu};
+            let menu=if let Some(opts)=read.as_deref(){if opts.execute{"execute"}else{"insert"}}
+                else if is_search{if self.search_replace{"replace"}else{"search"}}else{initial_menu};
+            let file_prompt=read.as_deref().map_or(is_file,|opts|!opts.execute);
             let label=if let Some(opts)=write.as_deref(){
                 let action=match opts.mode{storage::WriteMode::Overwrite=>"File Name to Write: ",storage::WriteMode::Append=>"File Name to Append to: ",storage::WriteMode::Prepend=>"File Name to Prepend to: "};
                 let format=match opts.format{storage::FileFormat::Unix=>"",storage::FileFormat::Dos=>"[DOS] ",storage::FileFormat::Mac=>"[Mac] "};
                 format!("{action}{format}{}{}",if opts.selection{"[Selection] "}else{""},if opts.backup{"[Backup] "}else{""})
             }else if let Some(opts)=read.as_deref(){
-                format!("{}{}",if opts.new_buffer{"Open file: "}else{"Insert file: "},if opts.convert{""}else{"[No conversion] "})
+                if opts.execute{format!("execute command: {}{}",if opts.pipe{"[Pipe] "}else{""},if opts.new_buffer{""}else{"[Current buffer] "})}
+                else{format!("{}{}",if opts.new_buffer{"Open file: "}else{"Insert file: "},if opts.convert{""}else{"[No conversion] "})}
             }else if is_search{
                 let action=if self.search_replace{"Search to replace: "}else if self.search_backwards{"Search backward: "}else{"Search: "};
                 if modes.is_empty(){action.to_owned()}else{format!("{action}[{modes}] ")}
@@ -747,7 +755,10 @@ impl App {
             painted_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext,self.cfg.interface_colors.get("promptcolor").copied())?;
             if write.is_some()&&layout_for(&self.cfg,h as usize,true).help{
                 safe_line(out,h-2,"M-A Append  M-P Prepend  M-D DOS  M-M Mac  M-B Backup",w as usize,false)?;
-                safe_line(out,h-1,"Enter Write  ^C Cancel  ^T Browse  M-O Whole buffer/selection",w as usize,false)?;
+                safe_line(out,h-1,"Enter Write  ^C Cancel  ^T Browse  M-O Selection  Ctrl-Meta-D Discard",w as usize,false)?;
+            }else if let Some(opts)=read.as_deref().filter(|_|layout_for(&self.cfg,h as usize,true).help){
+                safe_line(out,h-2,if opts.execute{"^X Read file  M-F New/current buffer  M-\\ Pipe input"}else{"^X Execute command  M-F New/current buffer  M-N Conversion"},w as usize,false)?;
+                safe_line(out,h-1,"Enter Confirm  ^C Cancel",w as usize,false)?;
             }
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
@@ -757,12 +768,28 @@ impl App {
                     let Some(k)=self.menu_key(menu,k)else{continue};
                     match (k.code,k.modifiers) {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
+                    (KeyCode::Char('d'),m) if write.is_some()&&m.contains(KeyModifiers::CONTROL|KeyModifiers::ALT)=>{
+                        self.pending_discard=true;return Ok(None)
+                    },
+                    (KeyCode::Char('q'),KeyModifiers::CONTROL) if write.is_some()&&!self.cfg.modernbindings=>{
+                        self.pending_discard=true;return Ok(None)
+                    },
                     (KeyCode::Char('q'),KeyModifiers::CONTROL) if self.cfg.modernbindings=>return Ok(None),
                     (KeyCode::Enter,_)=>return Ok(Some(s.iter().collect())),
                     (KeyCode::Char('r'),m) if is_search&&m.contains(KeyModifiers::CONTROL)=>self.search_replace=!self.search_replace,
+                    (KeyCode::Char('x'),m) if read.is_some()&&m.contains(KeyModifiers::CONTROL)=>{
+                        let opts=read.as_deref_mut().unwrap();
+                        if !opts.execute&&self.cfg.operatingdir.is_some(){
+                            self.error("Operating directory: external tools disabled");
+                        }else{
+                            opts.execute=!opts.execute;opts.pipe=false;
+                            history=if opts.execute{self.command_history.clone()}else{Vec::new()};
+                            history_index=None;draft=s.iter().collect();
+                        }
+                    },
                     (KeyCode::Char(c),m) if read.is_some()&&m.contains(KeyModifiers::ALT)=>{
                         let opts=read.as_deref_mut().unwrap();
-                        match c.to_ascii_lowercase(){'f'=>opts.new_buffer=!opts.new_buffer,'n'=>opts.convert=!opts.convert,_=>{}}
+                        match c.to_ascii_lowercase(){'f'=>opts.new_buffer=!opts.new_buffer,'n' if !opts.execute=>opts.convert=!opts.convert,'\\' if opts.execute=>opts.pipe=!opts.pipe,_=>{}}
                     },
                     (KeyCode::Char(c),m) if write.is_some() && m.contains(KeyModifiers::ALT)=>{
                         let opts=write.as_deref_mut().unwrap();
@@ -790,7 +817,7 @@ impl App {
                         else{history_index=None;s=draft.chars().collect();}
                         at=s.len();
                     }
-                    (KeyCode::Tab,_) if is_file && !self.restricted=>{
+                    (KeyCode::Tab,_) if file_prompt && !self.restricted=>{
                         let input:String=s.iter().collect();
                         if let Ok(choices)=file_choices(&input,self.cfg.operatingdir.as_deref()) {
                             if choices.len()==1 {
@@ -801,7 +828,7 @@ impl App {
                             }
                         }
                     }
-                    (KeyCode::Char('t'),m) if is_file && !self.restricted && m.contains(KeyModifiers::CONTROL)=>{
+                    (KeyCode::Char('t'),m) if file_prompt && !self.restricted && m.contains(KeyModifiers::CONTROL)=>{
                         let input:String=s.iter().collect();
                         if let Some(p)=self.browser(out,&input)?{s=p.chars().collect();at=s.len();}
                     }
@@ -951,6 +978,16 @@ impl App {
                 "n"|"no"=>{},_=>{self.message("Cancelled");return Ok(false)}
             }
         }
+        self.close_current()
+    }
+    fn discard(&mut self,out:&mut Stdout)->io::Result<bool>{
+        if self.b().dirty(){
+            let Some(answer)=self.prompt(out,"Discard unsaved changes? Y/N ","")?else{return Ok(false)};
+            if !answer.eq_ignore_ascii_case("y"){self.message("Discard cancelled");return Ok(false)}
+        }
+        self.close_current()
+    }
+    fn close_current(&mut self)->io::Result<bool>{
         if self.cfg.positionlog {if let Some(p)=self.b().path.as_deref(){if let Err(e)=state::save_position(p,self.b().location()){self.error(format!("Position log: {e}"));}}}
         self.color_cache=None;self.visual_cache=None;self.diagnostic_origin=None;
         self.buffers.remove(self.active);
@@ -959,10 +996,15 @@ impl App {
     }
     fn read_file(&mut self,out:&mut Stdout,new_buffer:bool)->io::Result<()> {
         if self.restricted {self.message("Restricted mode: opening files disabled");return Ok(())}
+        self.read_or_execute(out,new_buffer,false)
+    }
+    fn read_or_execute(&mut self,out:&mut Stdout,new_buffer:bool,execute:bool)->io::Result<()> {
         if !new_buffer && !self.writable(){return Ok(())}
-        let mut options=ReadPrompt{new_buffer,convert:!self.cfg.no_convert};
-        let Some(name)=self.prompt_options(out,if new_buffer{"Open file: "}else{"Insert file: "},"",None,Some(&mut options))? else{return Ok(())};
+        let mut options=ReadPrompt{new_buffer,convert:!self.cfg.no_convert,execute,pipe:false};
+        let label=if execute{"execute command: "}else if new_buffer{"Open file: "}else{"Insert file: "};
+        let Some(name)=self.prompt_options(out,label,"",None,Some(&mut options))? else{return Ok(())};
         if name.is_empty(){return Ok(())}
+        if options.execute{return self.execute_input(out,&name,&options)}
         let new_buffer=options.new_buffer;
         if !new_buffer&&!self.writable(){return Ok(())}
         let p=match storage::scoped_path(&storage::expand(&name),self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Open failed: {e}"));return Ok(())}};
@@ -973,6 +1015,29 @@ impl App {
                 Ok(s)=>{let (text,_,_)=storage::normalize_text(&s,options.convert,false);if self.insert_text(&text){self.message("Inserted file");}},Err(e)=>self.error(format!("Read failed: {e}"))
             }
         }
+        Ok(())
+    }
+    fn execute_input(&mut self,out:&mut Stdout,command:&str,options:&ReadPrompt)->io::Result<()>{
+        if self.restricted||self.cfg.operatingdir.is_some(){self.error("External tools disabled in this session");return Ok(())}
+        if !options.new_buffer&&!self.writable(){return Ok(())}
+        if options.pipe&&self.b().byte_mode{self.error("Pipe input requires UTF-8 mode");return Ok(())}
+        let range=self.b().selection().unwrap_or(0..self.b().text.len());
+        let input=if options.pipe{self.b().text[range.clone()].iter().collect::<String>()}else{String::new()};
+        state::remember(&mut self.command_history,command);
+        if self.cfg.historylog{let _=state::save_commands(&self.command_history);}
+        let result=match external::run(command,&input,None,false){Ok(r)=>r,Err(e)=>{self.error(format!("Tool failed: {e}"));return Ok(())}};
+        if options.new_buffer||!result.success{
+            let text=format!("{}{}",result.stdout,if result.stderr.is_empty(){String::new()}else{format!("\n[stderr]\n{}",result.stderr)});
+            if !text.is_empty(){self.buffers.push(Buffer::from_text(&text));self.active=self.buffers.len()-1;}
+            if result.success{self.message("Tool completed");}else{self.error("Tool returned nonzero status");}
+            return Ok(())
+        }
+        if options.pipe{
+            let Some(answer)=self.prompt(out,"Apply command output? Y/N ","")?else{return Ok(())};
+            if !answer.eq_ignore_ascii_case("y"){self.message("Command output discarded");return Ok(())}
+            self.bmut().replace(range,result.stdout.chars().collect());
+        }else if !self.insert_text(&result.stdout){return Ok(())}
+        if result.stderr.is_empty(){self.message("Tool completed");}else{self.message("Tool completed with stderr");}
         Ok(())
     }
     fn remember_search(&mut self,value:&str){
@@ -1319,6 +1384,7 @@ impl App {
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
+            if ctrl&&matches!(k.code,KeyCode::Char('d'|'D')){return self.discard(out)}
             if ctrl&&matches!(k.code,KeyCode::Left|KeyCode::Right){self.horizontal_scroll(k.code==KeyCode::Left);return Ok(false)}
             if ctrl&&matches!(k.code,KeyCode::Home|KeyCode::End){self.viewport(if k.code==KeyCode::Home{"top"}else{"bottom"});return Ok(false)}
             if matches!(k.code,KeyCode::Up|KeyCode::Down){self.viewport(if k.code==KeyCode::Up{"up"}else{"down"});return Ok(false)}
@@ -1399,7 +1465,7 @@ impl App {
                 'x'=>return self.close(out),'g'=>self.help(out)?,
                 't'=>self.tool(out,"execute")?,
                 'z'=>if self.cfg.suspend&&!self.restricted{self.suspend_terminal()?;}else{self.message("Suspend disabled");},
-                'o'=>{self.write(out,true)?;},'s'=>{self.write(out,false)?;},
+                'o'=>{self.write(out,true)?;if self.pending_discard{self.pending_discard=false;return self.discard(out)}},'s'=>{self.write(out,false)?;},
                 'f'|'w'=>self.find(out,false,true)?,'b'=>self.find(out,true,true)?,
                 'r'=>self.read_file(out,self.cfg.read_new_buffer)?,'\\'=>self.replace_all(out)?,
                 '_'=>self.goto(out)?,'k'=>self.cut_copy(true),
@@ -1455,7 +1521,7 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
     let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,search_replace:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_error:false,pending_discard:false,status_since:Instant::now(),status_keys:0,zero_toggle,syntax_hidden:false,cycle_aim:0,last_search,case,regex,search_history,replace_history,command_history,search_backwards,search_replace:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
     if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {

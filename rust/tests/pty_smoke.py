@@ -212,6 +212,27 @@ def main():
             (b"\x18", b"Buffer closed"), (b"\x06", b"Search: "),
             (b"\x1b[15~", b"Mano 9.3-rust"), (b"\x18", None),
         ], ignore_rc=False)
+        # Command mode switching and pipe filters do not modify text until
+        # a successful command's output is explicitly accepted.
+        rc = Path(folder) / "commands.manorc"
+        rc.write_text("bind F2 flipexecute insert\nbind F3 flippipe execute\nbind F4 discardbuffer writeout\n")
+        p.write_text("abc")
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x12", b"Insert file: "), (b"\x1bOQ", b"execute command: "),
+            (b"\x1bOR", b"[Pipe]"), (b"tr a-z A-Z\r", b"Apply command output?"),
+            (b"n\r", b"Command output discarded"),
+            (b"\x12", b"Insert file: "), (b"\x1bOQ", b"execute command: "),
+            (b"\x1bOR", b"[Pipe]"), (b"tr a-z A-Z\r", b"Apply command output?"),
+            (b"y\r", b"Tool completed"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_bytes() == b"ABC"
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"X", b"Modified"), (b"\x0f", b"File Name to Write: "),
+            (b"\x1bOS", b"Discard unsaved changes?"), (b"n\r", b"Discard cancelled"),
+            (b"\x0f", b"File Name to Write: "), (b"\x1bOS", b"Discard unsaved changes?"),
+            (b"y\r", None),
+        ], ignore_rc=False)
+        assert p.read_bytes() == b"ABC"
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")
