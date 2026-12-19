@@ -32,6 +32,12 @@ const HELP:&str="Mano 9.3-rust (experimental)\nUsage: mano [OPTIONS] [[+LINE[,CO
   -@, --colonparsing   Accept existing filename:line[:column]\n  -i, --autoindent     Auto-indent new lines\n\
   -E, --tabstospaces    Convert inserted tabs to spaces\n  -T, --tabsize N      Set tab width (1-32)\n\
   -B, --backup         Save original file to filename~ (never overwrite a backup)\n\
+  -C, --backupdir DIR  Store uniquely numbered backups in DIR with -B\n\
+  -n, --noread         Start with empty named buffers; confirm regular-file replacement\n\
+  -o, --operatingdir DIR  Limit editor file operations to DIR and its children\n\
+  -M, --trimblanks     Remove trailing blanks on wrapping and justification\n\
+  -O, --bookstyle      Start paragraphs at indented lines\n\
+  -Q, --quotestr REGEX  Match prefixes for wrapping and justification\n\
   -v, --view           Read-only mode\n  -R, --restricted     Edit only files named at startup\n\
   -S, --softwrap       Display long lines on multiple rows\n\
   -b, --breaklonglines  Hard-wrap long lines while typing\n\
@@ -86,17 +92,17 @@ fn normalize_args(raw:impl IntoIterator<Item=String>)->Vec<String>{
         if arg=="--"{options=false;result.push(arg);continue}
         if arg.starts_with("--"){
             if let Some((name,v))=arg.split_once('='){
-                if matches!(name,"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe"){
+                if matches!(name,"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe"|"--backupdir"|"--operatingdir"|"--quotestr"){
                     result.push(name.to_owned());result.push(v.to_owned());continue
                 }
             }
-            value=matches!(arg.as_str(),"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe");
+            value=matches!(arg.as_str(),"--rcfile"|"--tabsize"|"--syntax"|"--fill"|"--speller"|"--wordchars"|"--guidestripe"|"--backupdir"|"--operatingdir"|"--quotestr");
             result.push(arg);continue
         }
         if let Some(s)=arg.strip_prefix('-').filter(|s|!s.is_empty()){
             for (i,c) in s.char_indices(){
                 result.push(format!("-{c}"));
-                if matches!(c,'f'|'T'|'Y'|'r'|'s'|'X'|'J'){
+                if matches!(c,'f'|'T'|'Y'|'r'|'s'|'X'|'J'|'C'|'o'|'Q'){
                     let tail=&s[i+c.len_utf8()..];
                     if tail.is_empty(){value=true}else{result.push(tail.to_owned())}
                     break
@@ -120,7 +126,7 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         match args[i].as_str() {
             "-I"|"--ignorercfiles"=>ignore=true,
             "-f"|"--rcfile"=>{i+=1;rc=Some(args.get(i).ok_or("Missing configuration filename")?.clone());},
-            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"|"-s"|"--speller"|"-X"|"--wordchars"|"-J"|"--guidestripe"=>{i+=1;}
+            "-T"|"--tabsize"|"-Y"|"--syntax"|"-r"|"--fill"|"-s"|"--speller"|"-X"|"--wordchars"|"-J"|"--guidestripe"|"-C"|"--backupdir"|"-o"|"--operatingdir"|"-Q"|"--quotestr"=>{i+=1;}
             _=>{}
         }
         i+=1;
@@ -159,6 +165,12 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
                 "-i"|"--autoindent"=>cfg.autoindent=true,
                 "-E"|"--tabstospaces"=>cfg.tabs_to_spaces=true,
                 "-B"|"--backup"=>cfg.backup=true,
+                "-C"|"--backupdir"=>{i+=1;cfg.backupdir=Some(storage::expand(args.get(i).filter(|s|!s.is_empty()).ok_or("Missing backup directory")?));},
+                "-o"|"--operatingdir"=>{i+=1;cfg.operatingdir=Some(storage::expand(args.get(i).filter(|s|!s.is_empty()).ok_or("Missing operating directory")?));},
+                "-Q"|"--quotestr"=>{i+=1;cfg.quotestr=Some(posix::Pattern::new(args.get(i).ok_or("Missing quote regex")?,false).map_err(|e|format!("Invalid quotestr: {e}"))?);},
+                "-n"|"--noread"=>cfg.noread=true,
+                "-M"|"--trimblanks"=>cfg.trimblanks=true,
+                "-O"|"--bookstyle"=>cfg.bookstyle=true,
                 "-v"|"--view"=>cfg.view=true,
                 "-R"|"--restricted"=>restricted=true,
                 "--no-cat"=>cfg.cat=false,
@@ -199,7 +211,23 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
         i+=1;
     }
     if next_pos.is_some() {return Err("Position requires a filename".into())}
-    if restricted {cfg.backup=false;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;cfg.magic=false;}
+    if restricted {cfg.backup=false;cfg.backupdir=None;cfg.historylog=false;cfg.positionlog=false;cfg.locking=false;cfg.magic=false;cfg.suspend=false;}
+    if let Some(dir)=cfg.operatingdir.take(){
+        let dir=std::fs::canonicalize(dir)?;
+        if !dir.is_dir(){return Err("Operating directory is not a directory".into())}
+        env::set_current_dir(&dir)?;
+        cfg.operatingdir=Some(dir);
+        // State logs and external commands may otherwise access files outside the directory.
+        cfg.historylog=false;cfg.positionlog=false;cfg.magic=false;
+    }
+    if let Some(dir)=cfg.backupdir.take(){
+        let dir=storage::scoped_path(&dir,cfg.operatingdir.as_deref())?;
+        if !dir.is_dir(){return Err("Backup directory is not a directory".into())}
+        cfg.backupdir=Some(dir);
+    }
+    if cfg.quotestr.is_none(){
+        cfg.quotestr=Some(posix::Pattern::new("^([ \t]*([!#%:;>|}]|//))+",false)?);
+    }
     if !cfg.warnings.is_empty() {for warning in cfg.warnings.iter().take(20) {eprintln!("mano: {warning}");}}
     if let Some(name)=&cfg.syntax_name {if name!="none" && !cfg.syntaxes.iter().any(|s|&s.name==name){return Err(format!("Unknown syntax: {name}").into())}}
     let mut buffers=Vec::new();
@@ -207,16 +235,19 @@ fn run(force_restricted:bool)->Result<(),Box<dyn std::error::Error>> {
     for mut input in inputs {
         if cfg.colonparsing && input.pos.is_none(){if let Some((path,pos))=parse_colon_path(&input.path){input.path=path;input.pos=Some(pos);}}
         let mut b=if input.path==PathBuf::from("-") {
-            if restricted || stdin_used || io::stdin().is_terminal() {
+            if restricted || cfg.operatingdir.is_some() || cfg.noread || stdin_used || io::stdin().is_terminal() {
                 return Err("Standard input is unavailable or restricted".into());
             }
             stdin_used=true;
             let mut s=String::new();io::stdin().read_to_string(&mut s)?;
             let mut b=buffer::Buffer::default();b.insert(&s);b
-        } else {storage::open_with_conversion(&input.path,!cfg.no_convert)?};
+         } else {
+            let path=storage::scoped_path(&input.path,cfg.operatingdir.as_deref())?;
+            if cfg.noread{storage::open_unread(&path)?}else{storage::open_with_conversion(&path,!cfg.no_convert)?}
+        };
         if cfg.unix_output {b.crlf=false;b.cr=false;}
         if cfg.magic {detect_magic(&mut b);}
-        if cfg.locking && !cfg.view {if let Some(path)=&b.path {b.lock=Some(storage::lock(path)?);}}
+        if cfg.locking && !cfg.view && !b.is_fifo() {if let Some(path)=&b.path {b.lock=Some(storage::lock(path)?);}}
         let pos=input.pos.or_else(||if cfg.positionlog {b.path.as_deref().and_then(state::position)}else{None});
         if let Some((row,col))=pos {b.goto(row,col);}
         buffers.push(b);

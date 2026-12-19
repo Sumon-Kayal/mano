@@ -26,6 +26,7 @@ pub struct Buffer {
     pub mark: Option<usize>,
     pub path: Option<PathBuf>,
     pub disk: Option<Vec<u8>>,
+    pub unread: Option<std::fs::Metadata>,
     pub crlf: bool,
     pub cr: bool,
     pub byte_mode: bool,
@@ -48,6 +49,7 @@ impl Buffer {
         let text: Vec<char> = s.chars().collect();
         Self { clean: text.clone(), text, ..Self::default() }
     }
+    pub fn is_fifo(&self)->bool{self.unread.as_ref().is_some_and(crate::storage::is_fifo)}
     pub fn dirty(&self) -> bool {
         if let Some(dirty)=self.dirty_cache.get(){return dirty}
         let dirty=self.text!=self.clean;self.dirty_cache.set(Some(dirty));dirty

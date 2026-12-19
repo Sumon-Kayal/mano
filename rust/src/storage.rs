@@ -24,10 +24,13 @@ pub fn lock(path:&Path)->io::Result<FileLock> {
     Ok(FileLock{_file:file})
 }
 
-pub fn emergency(b:&Buffer)->io::Result<PathBuf> {
+#[cfg(test)]
+pub fn emergency(b:&Buffer)->io::Result<PathBuf> {emergency_scoped(b,None)}
+pub fn emergency_scoped(b:&Buffer,root:Option<&Path>)->io::Result<PathBuf> {
     let parent=b.path.as_deref().and_then(Path::parent).unwrap_or(Path::new("."));
+    let parent=scoped_path(parent,root)?;
     let mut tmp=tempfile::Builder::new().prefix("mano-recovery-").tempfile_in(parent)
-        .or_else(|_|tempfile::Builder::new().prefix("mano-recovery-").tempfile())?;
+        .or_else(|e|if root.is_none(){tempfile::Builder::new().prefix("mano-recovery-").tempfile()}else{Err(e)})?;
     let s=encoded(b)?;
     tmp.write_all(&s)?;tmp.as_file().sync_all()?;
     let (_,path)=tmp.keep().map_err(|e|e.error)?;
@@ -73,6 +76,41 @@ pub fn resolved(path:&Path) -> io::Result<PathBuf> {
         Err(e)=>Err(e),
     }
 }
+// Canonical paths enforce the editor's operating-directory policy, including
+// existing symlinks and the real parent directory of a new file. This is not
+// a process sandbox or an atomic defense against concurrent path replacement.
+pub fn scoped_path(path:&Path,root:Option<&Path>)->io::Result<PathBuf>{
+    let p=resolved(path)?;
+    if root.is_some_and(|r|!p.starts_with(r)){
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied,"Outside operating directory"));
+    }
+    Ok(p)
+}
+pub fn is_fifo(meta:&fs::Metadata)->bool{
+    #[cfg(any(target_os="linux",target_os="android"))]{
+        use std::os::unix::fs::FileTypeExt;
+        meta.file_type().is_fifo()
+    }
+    #[cfg(not(any(target_os="linux",target_os="android")))]{let _=meta;false}
+}
+fn same_identity(a:&fs::Metadata,b:&fs::Metadata)->bool{
+    #[cfg(unix)]{
+        use std::os::unix::fs::MetadataExt;
+        a.dev()==b.dev() && a.ino()==b.ino() && a.mode()==b.mode()
+    }
+    #[cfg(not(unix))]{a.file_type()==b.file_type() && a.created().ok()==b.created().ok()}
+}
+fn unchanged(a:&fs::Metadata,b:&fs::Metadata)->bool{
+    if !same_identity(a,b) || a.len()!=b.len() || a.modified().ok()!=b.modified().ok(){return false}
+    #[cfg(unix)]{use std::os::unix::fs::MetadataExt;a.ctime()==b.ctime() && a.ctime_nsec()==b.ctime_nsec()}
+    #[cfg(not(unix))]{true}
+}
+pub fn open_unread(path:&Path)->io::Result<Buffer>{
+    let p=resolved(path)?;
+    let metadata=match fs::metadata(&p){Ok(m)=>Some(m),Err(e) if e.kind()==io::ErrorKind::NotFound=>None,Err(e)=>return Err(e)};
+    if metadata.as_ref().is_some_and(|m|!m.is_file()&&!is_fifo(m)){return Err(invalid("Not a regular file or named pipe"))}
+    let mut b=Buffer::default();b.path=Some(p);b.unread=metadata;Ok(b)
+}
 pub fn read(path:&Path) -> io::Result<Vec<u8>> {
     if !fs::metadata(path)?.is_file() { return Err(invalid("Not a regular file")); }
     fs::read(path)
@@ -94,13 +132,24 @@ pub fn open_with_conversion(path:&Path,convert:bool) -> io::Result<Buffer> {
     let mut b=Buffer::from_text(&if crlf { s.replace("\r\n","\n") } else if cr{s.replace('\r',"\n")}else { s.to_owned() });
     b.path=Some(path); b.disk=disk; b.crlf=crlf; b.cr=cr; b.byte_mode=byte_mode; Ok(b)
 }
-pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
-    let path=resolved(path)?;
+#[cfg(test)]
+pub fn save(b:&mut Buffer,path:&Path,backup:bool)->io::Result<()>{save_with_options(b,path,backup,None,None)}
+pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&Path>,root:Option<&Path>)->io::Result<()> {
+    let path=scoped_path(path,root)?;
     let same=b.path.as_ref()==Some(&path);
+    let unread=if same{b.unread.clone()}else{None};
+    if let Some(meta)=unread.as_ref(){
+        let now=fs::metadata(&path)?;
+        if is_fifo(meta){
+            if !same_identity(meta,&now){return Err(invalid("Named pipe changed since opening"))}
+            return save_fifo(b,&path,meta);
+        }
+        if !unchanged(meta,&now){return Err(invalid("Unread file changed on disk"))}
+    }
     let current=match read(&path) {
         Ok(v)=>Some(v),Err(e) if e.kind()==io::ErrorKind::NotFound=>None,Err(e)=>return Err(e)
     };
-    if same && current!=b.disk { return Err(invalid("File changed on disk; use a different filename to save")); }
+    if same && unread.is_none() && current!=b.disk { return Err(invalid("File changed on disk; use a different filename to save")); }
     if !same && current.is_some() { return Err(invalid("Save-as would overwrite another file")); }
     let parent=path.parent().ok_or_else(||invalid("Invalid parent directory"))?.to_path_buf();
     let mut tmp=tempfile::NamedTempFile::new_in(&parent)?;
@@ -127,21 +176,67 @@ pub fn save(b:&mut Buffer, path:&Path, backup:bool) -> io::Result<()> {
     let latest=match read(&path) {
         Ok(v)=>Some(v),Err(e) if e.kind()==io::ErrorKind::NotFound=>None,Err(e)=>return Err(e)
     };
-    if latest!=current { return Err(invalid("File changed during save")); }
+    if latest!=current || unread.as_ref().is_some_and(|m|fs::metadata(&path).map_or(true,|now|!unchanged(m,&now))) { return Err(invalid("File changed during save")); }
     if backup {
         if let Some(ref original)=current {
-            let mut name=path.as_os_str().to_os_string(); name.push("~");
-            let mut old=tempfile::NamedTempFile::new_in(&parent)?;
-            old.write_all(original)?; old.as_file().sync_all()?;
-            old.persist_noclobber(PathBuf::from(name)).map_err(|e|e.error)?;
+            let dir=if let Some(dir)=backupdir{scoped_path(dir,root)?}else{parent.clone()};
+            let mut old=tempfile::NamedTempFile::new_in(&dir)?;
+            old.write_all(original)?;old.as_file().sync_all()?;
+            if backupdir.is_some(){
+                let basename=path.file_name().ok_or_else(||invalid("Invalid backup filename"))?;
+                // Atomic no-clobber publishing makes numbering safe even if
+                // two editors back up files with the same basename.
+                let mut saved=false;
+                for n in 1..=100_000{
+                    let mut name=basename.to_os_string();name.push(format!("~.{n}"));
+                    match old.persist_noclobber(dir.join(name)){
+                        Ok(_)=>{saved=true;break},
+                        Err(e) if e.error.kind()==io::ErrorKind::AlreadyExists=>{old=e.file;},
+                        Err(e)=>return Err(e.error)
+                    }
+                }
+                if !saved{return Err(invalid("No free backup number"))}
+                #[cfg(unix)] fs::File::open(&dir)?.sync_all()?;
+            }else{
+                let mut name=path.as_os_str().to_os_string();name.push("~");
+                old.persist_noclobber(PathBuf::from(name)).map_err(|e|e.error)?;
+            }
         }
     }
     if current.is_none() { tmp.persist_noclobber(&path).map_err(|e|e.error)?; }
     else { tmp.persist(&path).map_err(|e|e.error)?; }
-    b.path=Some(path); b.disk=Some(s); b.saved();
+    b.path=Some(path); b.disk=Some(s); b.unread=None; b.saved();
     #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
 }
+
+// Pipes are output streams, not regular files. Do not read, rename, back up,
+// or recover them to disk. Nonblocking open avoids hanging without a reader.
+#[cfg(any(target_os="linux",target_os="android"))]
+fn save_fifo(b:&mut Buffer,path:&Path,meta:&fs::Metadata)->io::Result<()>{
+    use std::{os::unix::{fs::OpenOptionsExt,io::AsRawFd},time::{Duration,Instant}};
+    let mut stream=fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK|libc::O_NOFOLLOW).open(path)?;
+    let actual=stream.metadata()?;
+    if !is_fifo(&actual)||!same_identity(meta,&actual){return Err(invalid("Named pipe changed during open"))}
+    let bytes=encoded(b)?;let start=Instant::now();let mut sent=0;
+    while sent<bytes.len(){
+        match stream.write(&bytes[sent..]){
+            Ok(0)=>return Err(io::Error::new(io::ErrorKind::WriteZero,format!("Pipe stopped after {sent} bytes"))),
+            Ok(n)=>sent+=n,
+            Err(e) if matches!(e.kind(),io::ErrorKind::WouldBlock|io::ErrorKind::Interrupted)=>{
+                if start.elapsed()>=Duration::from_secs(5){return Err(io::Error::new(io::ErrorKind::TimedOut,format!("Pipe timed out after {sent} bytes")))}
+                let mut fd=libc::pollfd{fd:stream.as_raw_fd(),events:libc::POLLOUT,revents:0};
+                // SAFETY: fd is live and the pointer refers to one pollfd.
+                let rc=unsafe{libc::poll(&mut fd,1,100)};
+                if rc<0&&io::Error::last_os_error().kind()!=io::ErrorKind::Interrupted{return Err(io::Error::last_os_error())}
+            }
+            Err(e)=>return Err(io::Error::new(e.kind(),format!("Pipe write failed after {sent} bytes: {e}")))
+        }
+    }
+    b.saved();Ok(())
+}
+#[cfg(not(any(target_os="linux",target_os="android")))]
+fn save_fifo(_: &mut Buffer,_:&Path,_:&fs::Metadata)->io::Result<()>{Err(invalid("Named pipes unsupported on this platform"))}
 
 #[cfg(test)]
 fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
@@ -149,6 +244,20 @@ fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn versioned_backups_and_unread_conflict(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("file");let backups=d.path().join("backups");fs::create_dir(&backups).unwrap();
+        fs::write(&p,"original").unwrap();let mut b=open_unread(&p).unwrap();assert!(b.text.is_empty() && b.disk.is_none() && b.unread.is_some());
+        b.insert("first");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path())).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.1")).unwrap(),"original");
+        b.insert(" second");save_with_options(&mut b,&p,true,Some(&backups),Some(d.path())).unwrap();assert_eq!(fs::read_to_string(backups.join("file~.2")).unwrap(),"first");
+        let mut unread=open_unread(&p).unwrap();unread.insert("overwrite");fs::write(&p,"outside change").unwrap();
+        assert!(save(&mut unread,&p,false).is_err());assert_eq!(fs::read_to_string(&p).unwrap(),"outside change");
+    }
+    #[test] fn operating_directory_rejects_escapes(){
+        let d=tempfile::tempdir().unwrap();let root=d.path().join("root");fs::create_dir(&root).unwrap();let outside=d.path().join("outside");fs::write(&outside,"protected").unwrap();
+        assert!(scoped_path(&outside,Some(&root)).is_err());assert!(scoped_path(&root.join("../outside"),Some(&root)).is_err());
+        assert!(scoped_path(&root.join("new"),Some(&root)).is_ok());
+        #[cfg(unix)]{std::os::unix::fs::symlink(&outside,root.join("link")).unwrap();assert!(scoped_path(&root.join("link"),Some(&root)).is_err());}
+    }
     #[test] fn crlf_roundtrip_and_conflict() {
         let d=tempfile::tempdir().unwrap(); let p=d.path().join("x");
         fs::write(&p,b"a\r\nb\r\n").unwrap();

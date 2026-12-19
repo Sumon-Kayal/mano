@@ -8,69 +8,80 @@ pub fn columns(text: &[char], tab: usize) -> usize {
         else if c.is_ascii_control() { 2 } else { c.width().unwrap_or(0) })
 }
 
-// Hard wrap the current line only, preferring a whitespace boundary. Do not
-// split an unbreakable word or modify leading indentation.
-pub fn wrap_line(b: &mut Buffer, limit: usize, tab: usize) {
-    let start = b.line_start(b.cursor);
-    let end = b.line_end(b.cursor);
-    let line = &b.text[start..end];
-    if columns(line, tab) <= limit { return; }
-    let indent: Vec<char> = line.iter().take_while(|c| c.is_whitespace()).copied().collect();
-    let mut split = None;
-    let mut col=columns(&indent,tab);
-    for i in indent.len()..line.len() {
-        if col > limit { break; }
-        if line[i].is_whitespace() && i > indent.len() && !line[i-1].is_whitespace() { split = Some(i); }
+fn blank(c:char)->bool{matches!(c,' '|'\t')}
+fn quote_len(line:&str,quote:Option<&crate::posix::Pattern>)->usize{
+    quote.and_then(|p|p.find_at(&crate::posix::Subject::new(line),0).ok().flatten())
+        .map(|m|m.range()).filter(|r|r.start==0).map_or(0,|r|r.end)
+}
+fn leading(line:&str,quote:Option<&crate::posix::Pattern>)->usize{
+    let q=quote_len(line,quote);q+line[q..].chars().take_while(|&c|blank(c)).map(char::len_utf8).sum::<usize>()
+}
+// Preserve the separator at the end of the first line unless trimblanks is enabled.
+pub fn wrap_line(b:&mut Buffer,limit:usize,tab:usize,trim:bool,quote:Option<&crate::posix::Pattern>){
+    let start=b.line_start(b.cursor);let end=b.line_end(b.cursor);
+    let line=&b.text[start..end];
+    if columns(line,tab)<=limit{return}
+    let text:String=line.iter().collect();
+    let indent:Vec<char>=text[..leading(&text,quote)].chars().collect();
+    let mut split=None;let mut col=columns(&indent,tab);
+    for i in indent.len()..line.len(){
+        if col>limit{break}
+        if blank(line[i])&&i>indent.len()&&!blank(line[i-1]){split=Some(i)}
         col+=if line[i]=='\t'{tab-col%tab}else if line[i].is_ascii_control(){2}else{line[i].width().unwrap_or(0)};
     }
-    let Some(i) = split else { return };
-    let mut j = i;
-    while j < line.len() && line[j].is_whitespace() { j += 1; }
-    if j == line.len() || start+j > b.cursor { return; }
-    let old = b.cursor;
-    let mut inserted = vec!['\n'];
-    inserted.extend(indent);
-    let n = inserted.len();
-    b.replace(start+i..start+j, inserted);
-    b.move_to(old - (j-i) + n);
+    let Some(i)=split else{return};
+    let mut j=i;while j<line.len()&&blank(line[j]){j+=1}
+    if j==line.len()||start+j>b.cursor{return}
+    let old=b.cursor;let cut=if trim{i}else{j};
+    let mut inserted=vec!['\n'];inserted.extend(indent);
+    let n=inserted.len();b.replace(start+cut..start+j,inserted);
+    b.move_to(old-(j-cut)+n);
 }
-
-fn paragraph(b: &Buffer) -> Range<usize> {
-    if let Some(r) = b.selection() { return r; }
-    let mut start = b.line_start(b.cursor);
-    let mut end = b.line_end(b.cursor);
-    while start > 0 {
-        let prev = b.line_start(start-1);
-        if b.text[prev..start-1].iter().all(|c| c.is_whitespace()) { break; }
-        start = prev;
+fn line_text(b:&Buffer,start:usize,end:usize)->String{b.text[start..end].iter().collect()}
+fn same_paragraph(a:&str,b:&str,book:bool,quote:Option<&crate::posix::Pattern>)->bool{
+    let qa=quote_len(a,quote);let qb=quote_len(b,quote);
+    !a[qa..].trim().is_empty() && !b[qb..].trim().is_empty()
+        && a[..qa]==b[..qb] && !(book&&b[qb..].starts_with([' ','\t']))
+}
+fn paragraph(b:&Buffer,book:bool,quote:Option<&crate::posix::Pattern>)->Range<usize>{
+    if let Some(r)=b.selection(){return r}
+    let mut start=b.line_start(b.cursor);let mut end=b.line_end(b.cursor);
+    while start>0{
+        let prev=b.line_start(start-1);
+        if !same_paragraph(&line_text(b,prev,start-1),&line_text(b,start,b.line_end(start)),book,quote){break}
+        start=prev;
     }
-    while end < b.text.len() {
-        let next = b.line_end(end+1);
-        if b.text[end+1..next].iter().all(|c| c.is_whitespace()) { break; }
-        end = next;
+    while end<b.text.len(){
+        let next=b.line_end(end+1);let prev=b.line_start(end);
+        if !same_paragraph(&line_text(b,prev,end),&line_text(b,end+1,next),book,quote){break}
+        end=next;
     }
     start..end
 }
-
-pub fn justify(b: &mut Buffer, limit: usize, tab: usize) {
-    let r = paragraph(b);
-    let text: String = b.text[r.clone()].iter().collect();
-    if text.trim().is_empty() { return; }
-    let indent: String = text.chars().take_while(|&c| c == ' ' || c == '\t').collect();
-    let mut line = indent.clone();
-    let mut out = String::new();
-    for word in text.split_whitespace() {
-        let extra = usize::from(line != indent);
-        let w = columns(&line.chars().collect::<Vec<_>>(), tab);
-        let ww = columns(&word.chars().collect::<Vec<_>>(), tab);
-        if extra != 0 && w + extra + ww > limit {
-            out.push_str(&line); out.push('\n'); line = indent.clone();
+fn reflow(lines:&[&str],limit:usize,tab:usize,trim:bool,quote:Option<&crate::posix::Pattern>)->String{
+    let first=lines[0];let prefix=&first[..leading(first,quote)];
+    if lines.iter().all(|s|s[quote_len(s,quote)..].trim().is_empty()){return lines.join("\n")}
+    let mut line=prefix.to_owned();let mut out=String::new();
+    for word in lines.iter().flat_map(|s|s[leading(s,quote)..].split_whitespace()){
+        let extra=usize::from(line!=prefix);
+        if extra!=0&&columns(&line.chars().collect::<Vec<_>>(),tab)+extra+columns(&word.chars().collect::<Vec<_>>(),tab)>limit{
+            out.push_str(&line);if !trim{out.push(' ')}out.push('\n');line=prefix.to_owned();
         }
-        if line != indent { line.push(' '); }
-        line.push_str(word);
+        if line!=prefix{line.push(' ')}line.push_str(word);
     }
-    out.push_str(&line);
-    b.replace(r, out.chars().collect());
+    out.push_str(&line);out
+}
+pub fn justify(b:&mut Buffer,limit:usize,tab:usize,trim:bool,book:bool,quote:Option<&crate::posix::Pattern>){
+    let r=paragraph(b,book,quote);let text=line_text(b,r.start,r.end);
+    if text.trim().is_empty(){return}
+    let lines=text.split('\n').collect::<Vec<_>>();let mut groups=Vec::new();let mut start=0;
+    for i in 1..lines.len(){
+        if !same_paragraph(lines[i-1],lines[i],book,quote){
+            groups.push(reflow(&lines[start..i],limit,tab,trim,quote));start=i;
+        }
+    }
+    groups.push(reflow(&lines[start..],limit,tab,trim,quote));
+    b.replace(r,groups.join("\n").chars().collect());
 }
 
 pub fn toggle_comment(b: &mut Buffer, marker: &str) {
@@ -142,11 +153,21 @@ mod tests {
         toggle_comment(&mut b, "//");
         assert_eq!(b.string(), "  one\n  two\nthree");
     }
+    #[test] fn quote_bookstyle_and_trim_options(){
+        let quote=crate::posix::Pattern::new("^>+",false).unwrap();
+        let mut b=Buffer::from_text("> one two three");
+        b.move_to(b.text.len());wrap_line(&mut b,10,8,false,Some(&quote));
+        assert_eq!(b.string(),"> one two \n> three");
+        b.move_to(0);justify(&mut b,10,8,true,false,Some(&quote));assert_eq!(b.string(),"> one two\n> three");
+        let mut b=Buffer::from_text("first line\n  next\ncontinued");
+        b.goto(1,0);justify(&mut b,40,8,true,true,None);
+        assert_eq!(b.string(),"first line\n  next continued");
+    }
     #[test] fn wraps_and_justifies() {
         let mut b = Buffer::from_text("one two three");
-        b.move_to(b.text.len()); wrap_line(&mut b, 8, 8);
+        b.move_to(b.text.len()); wrap_line(&mut b, 8, 8,true,None);
         assert_eq!(b.string(), "one two\nthree");
-        justify(&mut b, 20, 8); assert_eq!(b.string(), "one two three");
+        justify(&mut b, 20, 8,true,false,None); assert_eq!(b.string(), "one two three");
     }
     #[test] fn completion_uses_buffer_words() {
         let mut b = Buffer::from_text("alpha al");

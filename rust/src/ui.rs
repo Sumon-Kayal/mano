@@ -158,7 +158,7 @@ fn word_char(c:char,wordbounds:bool,wordchars:&str)->bool{
 fn screen_cursor(rows:&[VisualRow],line:usize,cursor:usize)->usize{
     rows.iter().rposition(|r|r.line==line && r.range.start<=cursor).unwrap_or(0)
 }
-fn file_choices(input:&str)->io::Result<Vec<(PathBuf,bool)>>{
+fn file_choices(input:&str,root:Option<&Path>)->io::Result<Vec<(PathBuf,bool)>>{
     let p=storage::expand(input);
     let (dir,prefix)=if input.ends_with('/') || input.is_empty() {
         (if input.is_empty(){PathBuf::from(".")}else{p},String::new())
@@ -166,12 +166,13 @@ fn file_choices(input:&str)->io::Result<Vec<(PathBuf,bool)>>{
         (p.parent().filter(|s|!s.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf(),
             p.file_name().and_then(|s|s.to_str()).unwrap_or("").to_owned())
     };
+    let dir=storage::scoped_path(&dir,root)?;
     let mut choices=Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let entry=entry?;
         if let Some(name)=entry.file_name().to_str() {
             if name.starts_with(&prefix) && (!name.starts_with('.') || prefix.starts_with('.')) {
-                choices.push((entry.path(),entry.path().is_dir()));
+                if let Ok(path)=storage::scoped_path(&entry.path(),root){choices.push((path.clone(),path.is_dir()));}
             }
         }
     }
@@ -277,6 +278,7 @@ impl App {
     }
     fn tool(&mut self,out:&mut Stdout,kind:&str)->io::Result<()>{
         if self.restricted{self.message("Restricted mode: external tools disabled");return Ok(())}
+        if self.cfg.operatingdir.is_some(){self.message("Operating directory: external tools disabled");return Ok(())}
         if matches!(kind,"format"|"spell") && !self.writable(){return Ok(())}
         if matches!(kind,"format"|"spell") && self.b().byte_mode{self.message("Text tools require UTF-8 mode");return Ok(())}
         let configured=match kind{
@@ -488,7 +490,7 @@ impl App {
                     }
                     (KeyCode::Tab,_) if is_file && !self.restricted=>{
                         let input:String=s.iter().collect();
-                        if let Ok(choices)=file_choices(&input) {
+                        if let Ok(choices)=file_choices(&input,self.cfg.operatingdir.as_deref()) {
                             if choices.len()==1 {
                                 let (p,dir)=&choices[0];let mut t=p.to_string_lossy().into_owned();if *dir{t.push('/')}
                                 s=t.chars().collect();at=s.len();
@@ -516,13 +518,14 @@ impl App {
     fn browser(&mut self,out:&mut Stdout,initial:&str)->io::Result<Option<String>>{
         let p=storage::expand(initial);
         let mut dir=if p.is_dir(){p}else{p.parent().filter(|s|!s.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf()};
-        dir=std::fs::canonicalize(&dir).unwrap_or(dir);
+        dir=match storage::scoped_path(&dir,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Browser: {e}"));return Ok(None)}};
         let mut selected=0usize;
         let mut top=0usize;
         loop {
             let mut input=dir.to_string_lossy().into_owned();input.push('/');
-            let mut choices=match file_choices(&input){Ok(c)=>c,Err(e)=>{self.message(format!("Browser: {e}"));return Ok(None)}};
-            if let Some(parent)=dir.parent(){choices.insert(0,(parent.to_path_buf(),true));}
+            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref()){Ok(c)=>c,Err(e)=>{self.message(format!("Browser: {e}"));return Ok(None)}};
+            let parent=dir.parent().filter(|p|self.cfg.operatingdir.as_ref().is_none_or(|r|p.starts_with(r)));
+            if let Some(parent)=parent{choices.insert(0,(parent.to_path_buf(),true));}
             let (w,h)=terminal::size()?;let body=h.saturating_sub(2).max(1) as usize;
             selected=selected.min(choices.len().saturating_sub(1));
             if selected<top{top=selected}else if selected>=top+body{top=selected+1-body}
@@ -530,7 +533,7 @@ impl App {
             safe_line(out,0,&format!(" Browser: {}",dir.display()),w as usize,true)?;
             for (i,(p,is_dir)) in choices.iter().enumerate().skip(top).take(body){
                 if i-top+1>=h as usize{break}
-                let name=if i==0 && dir.parent().is_some(){"..".into()}else{p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned()};
+                let name=if i==0 && parent.is_some(){"..".into()}else{p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned()};
                 safe_line(out,(i-top+1) as u16,&format!("{name}{}",if *is_dir{"/"}else{""}),w as usize,i==selected)?;
             }
             if h>1{safe_line(out,h-1,"Arrows: select  Enter: open  Esc: cancel",w as usize,true)?}
@@ -585,13 +588,18 @@ impl App {
         } else {old.clone().unwrap()};
         if self.restricted && old.as_deref()!=Some(p.as_path()) {self.message("Restricted mode: save-as disabled");return Ok(false)}
         let backup=self.cfg.backup;
-        let resolved=match storage::resolved(&p){Ok(p)=>p,Err(e)=>{self.message(format!("Write failed: {e}"));return Ok(false)}};
+        let resolved=match storage::scoped_path(&p,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Write failed: {e}"));return Ok(false)}};
+        if old.as_ref()==Some(&resolved) && self.b().unread.is_some() && !self.b().is_fifo(){
+            let Some(answer)=self.prompt(out,"Replace unread file? Y/N ","")?else{return Ok(false)};
+            if !answer.eq_ignore_ascii_case("y"){self.message("Write cancelled");return Ok(false)}
+        }
         let new_lock=if self.cfg.locking && !self.restricted && old.as_ref()!=Some(&resolved){
             match storage::lock(&resolved){
                 Ok(l)=>Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(false)}
             }
         }else{None};
-        match storage::save(self.bmut(),&resolved,backup) {
+        let backupdir=self.cfg.backupdir.clone();let root=self.cfg.operatingdir.clone();
+        match storage::save_with_options(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref()) {
             Ok(())=>{if let Some(l)=new_lock{self.bmut().lock=Some(l);}self.message(format!("Wrote {}",p.display()));Ok(true)}
             Err(e)=>{self.message(format!("Write failed: {e}"));Ok(false)}
         }
@@ -617,7 +625,7 @@ impl App {
         if !new_buffer && !self.writable(){return Ok(())}
         let Some(name)=self.prompt(out,if new_buffer{"Open file: "}else{"Insert file: "},"")? else{return Ok(())};
         if name.is_empty(){return Ok(())}
-        let p=storage::expand(&name);
+        let p=match storage::scoped_path(&storage::expand(&name),self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.message(format!("Open failed: {e}"));return Ok(())}};
         if new_buffer {
             match storage::open_with_conversion(&p,!self.cfg.no_convert) {Ok(mut b)=>{if self.cfg.unix_output{b.cr=false;b.crlf=false;}if self.cfg.magic{crate::detect_magic(&mut b);}if self.cfg.locking && !self.cfg.view {if let Some(path)=&b.path {match storage::lock(path){Ok(l)=>b.lock=Some(l),Err(e)=>{self.message(format!("Lock failed: {e}"));return Ok(())}}}} if self.cfg.positionlog {if let Some((r,c))=b.path.as_deref().and_then(state::position){b.goto(r,c);}} self.buffers.push(b);self.active=self.buffers.len()-1;self.message("Opened buffer");},Err(e)=>self.message(format!("Open failed: {e}"))}
         } else {
@@ -799,9 +807,9 @@ impl App {
         self.bmut().insert(s);true
     }
     fn insert_typed(&mut self,s:&str){
-        let hard=self.cfg.hardwrap;let fill=self.cfg.fill;let tab=self.cfg.tabsize;
+        let hard=self.cfg.hardwrap;let fill=self.cfg.fill;let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let quote=self.cfg.quotestr.clone();
         if !self.insert_text(s){return}
-        if hard{editing::wrap_line(self.bmut(),fill,tab);}
+        if hard{editing::wrap_line(self.bmut(),fill,tab,trim,quote.as_ref());}
     }
     fn complete(&mut self){
         if !self.writable(){return}
@@ -878,7 +886,7 @@ impl App {
                 '.'=>self.active=(self.active+1)%self.buffers.len(),
                 'n'=>self.cfg.numbers=!self.cfg.numbers,
                 's'=>{self.cfg.softwrap=!self.cfg.softwrap;self.bmut().top=0;},
-                'j'=>if self.writable(){let limit=self.cfg.fill;let tab=self.cfg.tabsize;editing::justify(self.bmut(),limit,tab);},
+                'j'=>if self.writable(){let limit=self.cfg.fill;let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;let quote=self.cfg.quotestr.clone();editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());},
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
                 '<'=>self.diagnostic_move(-1),
                 '>'=>self.diagnostic_move(1),
@@ -973,8 +981,8 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
         // Never overwrite the original file. Recovery is best effort and is
         // intentionally disabled for restricted sessions.
         if !restricted {
-            for b in app.buffers.iter().filter(|b|b.dirty()) {
-                match storage::emergency(b){
+            for b in app.buffers.iter().filter(|b|b.dirty()&&!b.is_fifo()) {
+                match storage::emergency_scoped(b,app.cfg.operatingdir.as_deref()){
                     Ok(p)=>eprintln!("Recovery saved: {}",p.display()),
                     Err(e)=>eprintln!("Recovery failed: {e}"),
                 }

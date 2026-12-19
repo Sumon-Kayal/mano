@@ -116,7 +116,7 @@ def main():
         ])
         assert p.read_text(encoding="utf-8") == "a b b"
         p.write_text("one two three", encoding="utf-8")
-        run_editor(mano, ["-b", "-r", "8", str(p)], [
+        run_editor(mano, ["-bM", "-r", "8", str(p)], [
             (b"\x05", b"Mano 9.3-rust"),
             (b"!", b"Modified"),
             (b"\x13", b"Wrote "),
@@ -311,6 +311,61 @@ def main():
             (b"\x18", b"Buffer closed"),
             (b"\x18", None),
         ], env=env)
+        # File options: repeated versioned backups and an unread buffer.
+        backups=Path(folder)/"backups";backups.mkdir()
+        p.write_text("unread original",encoding="utf-8")
+        output=run_editor(mano, ["-nB", "-C", str(backups), str(p)], [
+            (b"first", b"Modified"),
+            (b"\x13", b"Replace unread file?"),
+            (b"y\r", b"Wrote "),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert b"unread original" not in output
+        assert p.read_text()=="first!"
+        assert (backups/(p.name+"~.1")).read_text()=="unread original"
+        assert (backups/(p.name+"~.2")).read_text()=="first"
+        fifo=Path(folder)/"stream";os.mkfifo(fifo)
+        fd=os.open(fifo,os.O_RDONLY|os.O_NONBLOCK)
+        try:
+            run_editor(mano, ["-n", str(fifo)], [
+                (b"pipe payload", b"Modified"),
+                (b"\x13", b"Wrote "),
+                (b"\x18", None),
+            ])
+            assert os.read(fd,4096)==b"pipe payload"
+            assert fifo.is_fifo()
+        finally:
+            os.close(fd)
+        root=Path(folder)/"operating";root.mkdir()
+        local=root/"inside.txt";local.write_text("inside")
+        alias=root/"escape";alias.symlink_to(p)
+        run_editor(mano, ["--operatingdir="+str(root), "inside.txt"], [
+            (b"\x1bo", b"Open file: "),
+            (b"escape\r", b"Outside operating directory"),
+            (b"\x14", b"Operating directory: external tools disabled"),
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert local.read_text()=="inside!" and p.read_text()=="first!"
+        p.write_text("> one two three")
+        run_editor(mano, ["-b", "-Q^>+", "-r10", str(p)], [
+            (b"\x05",b"Mano 9.3-rust"),
+            (b"!",b"Modified"),
+            (b"\x13",b"Wrote "),
+            (b"\x18",None),
+        ])
+        assert p.read_text()=="> one two \n> three!"
+        p.write_text("first line\n  next\ncontinued")
+        run_editor(mano, ["-OM", "+2", str(p)], [
+            (b"\x1bj", b"Modified"),
+            (b"\x13",b"Wrote "),
+            (b"\x18",None),
+        ])
+        assert p.read_text()=="first line\n  next continued"
     print("Rust editor PTY smoke tests passed")
 
 if __name__ == "__main__":

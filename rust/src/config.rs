@@ -23,6 +23,12 @@ pub struct Config {
     pub tabsize: usize,
     pub tabs_to_spaces: bool,
     pub backup: bool,
+    pub backupdir: Option<PathBuf>,
+    pub operatingdir: Option<PathBuf>,
+    pub noread: bool,
+    pub trimblanks: bool,
+    pub bookstyle: bool,
+    pub quotestr: Option<crate::posix::Pattern>,
     pub cat: bool,
     pub view: bool,
     pub softwrap: bool,
@@ -51,7 +57,7 @@ pub struct Config {
 }
 impl Default for Config {
     fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
-        backup:false,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
+        backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
         bindings:HashMap::new(),warnings:Vec::new()};
@@ -151,6 +157,19 @@ impl Config {
                         "autoindent"=>self.autoindent=enabled,
                         "tabstospaces"=>self.tabs_to_spaces=enabled,
                         "backup"=>self.backup=enabled,
+                        "backupdir"|"operatingdir"=>{
+                            let p=if enabled{parts.get(2).filter(|p|!p.is_empty()).map(|p|crate::storage::expand(p))}else{None};
+                            if enabled && p.is_none(){warn=Some(format!("missing {arg} directory"));}
+                            if arg=="backupdir"{self.backupdir=p}else{self.operatingdir=p}
+                        }
+                        "noread"=>self.noread=enabled,
+                        "trimblanks"=>self.trimblanks=enabled,
+                        "bookstyle"=>self.bookstyle=enabled,
+                        "quotestr"=>{
+                            if !enabled{self.quotestr=None}
+                            else if let Some(p)=parts.get(2){match crate::posix::Pattern::new(p,false){Ok(p)=>self.quotestr=Some(p),Err(e)=>warn=Some(format!("invalid quotestr: {e}"))}}
+                            else{warn=Some("missing quotestr regex".into());}
+                        }
                         "view"=>self.view=enabled,
                         "softwrap"=>self.softwrap=enabled,
                         "breaklonglines"=>self.hardwrap=enabled,
