@@ -14,3 +14,5 @@ After configuring and building, `make -C po update-po` updates catalogs from loc
 Report translation issues at https://github.com/Sumon-Kayal/mano/issues.
 
 Branding migration: keep upstream translator credits and copyright notices. Use Mano/mano/manorc for references to this editor. Review fuzzy messages before clearing the fuzzy flag. Run `make -C po update-po` after bootstrapping and configuring to regenerate the template and merge local catalogues. The translation workflow validates format strings and checks the checked-in catalogues against the template.
+
+For Mano 9.4, LINGUAS contains 42 locales, including Afrikaans. CI checks 623 editor and 25 Gnulib message IDs per locale, rejecting missing and stale entries while allowing untranslated strings. A passing check does not certify translation completeness or native-language accuracy.
