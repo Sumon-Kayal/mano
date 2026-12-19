@@ -671,12 +671,12 @@ static int localized_response(int kbinput, bool withall, const char *yesstr,
 		wchar_t wide;
 		int extras = (kbinput < 0xE0) ? 1 : (kbinput < 0xF0) ? 2 : 3;
 
-		if (kbinput < 0xC2 || kbinput > 0xF4 ||
-								waiting_keycodes() < (size_t)extras)
+		if (kbinput < 0xC2 || kbinput > 0xF4)
 			return UNDECIDED;
 
 		for (int index = 1; index <= extras; index++) {
-			int next = get_input(NULL);
+			/* A terminal may deliver the continuation bytes in later reads. */
+			int next = get_input(footwin);
 
 			if (next < 0x80 || next > 0xBF) {
 				/* Do not swallow a separate key after an invalid sequence. */
@@ -725,6 +725,9 @@ int ask_user(bool withall, const char *question)
 
 	while (choice == UNDECIDED) {
 		int kbinput;
+#ifndef NANO_TINY
+		bool pasted = FALSE;
+#endif
 
 		if (!ISSET(NO_HELP)) {
 			char shortstr[MAXCHARLEN + 2];
@@ -773,16 +776,22 @@ int ask_user(bool withall, const char *question)
 		if (kbinput == THE_WINDOW_RESIZED)
 			continue;
 
-		/* Accept first character of an external paste and ignore the rest. */
+		/* Match the first character of a paste before discarding the rest. */
 		if (kbinput == START_OF_PASTE) {
+			pasted = TRUE;
 			kbinput = get_kbinput(footwin, BLIND);
-			while (get_kbinput(footwin, BLIND) != END_OF_PASTE)
-				;
+			if (kbinput == END_OF_PASTE)
+				continue;
 		}
 #endif
 
 #ifdef ENABLE_NLS
 		choice = localized_response(kbinput, withall, yesstr, nostr, allstr);
+#endif
+#ifndef NANO_TINY
+		if (pasted)
+			while (get_kbinput(footwin, BLIND) != END_OF_PASTE)
+				;
 #endif
 		if (choice == UNDECIDED) {
 			if (kbinput == 'Y' || kbinput == 'y')
