@@ -653,6 +653,61 @@ int do_prompt(int menu, const char *provided, linestruct **history_list,
 
 #define UNDECIDED  -2
 
+#ifdef ENABLE_NLS
+/* Match only a complete character against the translated response letters.
+ * An incomplete UTF-8 sequence must never match the start of another letter. */
+static int localized_response(int kbinput, bool withall, const char *yesstr,
+							  const char *nostr, const char *allstr)
+{
+	char letter[MAXCHARLEN + 1] = { 0 };
+
+	if (kbinput <= 0 || kbinput > 0xFF)
+		return UNDECIDED;
+
+	letter[0] = (char)kbinput;
+
+#ifdef ENABLE_UTF8
+	if (using_utf8 && kbinput >= 0x80) {
+		wchar_t wide;
+		int extras = (kbinput < 0xE0) ? 1 : (kbinput < 0xF0) ? 2 : 3;
+
+		if (kbinput < 0xC2 || kbinput > 0xF4 ||
+								waiting_keycodes() < (size_t)extras)
+			return UNDECIDED;
+
+		for (int index = 1; index <= extras; index++) {
+			int next = get_input(NULL);
+
+			if (next < 0x80 || next > 0xBF) {
+				/* Do not swallow a separate key after an invalid sequence. */
+				if (next != ERR)
+					put_back(next);
+				return UNDECIDED;
+			}
+
+			letter[index] = (char)next;
+		}
+
+		if (mbtowide(&wide, letter) != extras + 1)
+			return UNDECIDED;
+	} else
+#endif
+	/* In a multibyte locale without UTF-8 support, accept only ASCII.
+	 * Genuine single-byte locales can still use their native letters. */
+	if (kbinput >= 0x80 && MB_CUR_MAX > 1)
+		return UNDECIDED;
+
+	if (strstr(yesstr, letter))
+		return YES;
+	else if (strstr(nostr, letter))
+		return NO;
+	else if (withall && strstr(allstr, letter))
+		return ALL;
+
+	return UNDECIDED;
+}
+#endif
+
 /* Ask a simple Yes/No (and optionally All) question on the status bar
  * and return the choice -- either YES or NO or ALL or CANCEL. */
 int ask_user(bool withall, const char *question)
@@ -669,10 +724,6 @@ int ask_user(bool withall, const char *question)
 	functionptrtype function;
 
 	while (choice == UNDECIDED) {
-#ifdef ENABLE_NLS
-		char letter[MAXCHARLEN + 1];
-		int index = 0;
-#endif
 		int kbinput;
 
 		if (!ISSET(NO_HELP)) {
@@ -731,34 +782,16 @@ int ask_user(bool withall, const char *question)
 #endif
 
 #ifdef ENABLE_NLS
-		letter[index++] = (unsigned char)kbinput;
-#ifdef ENABLE_UTF8
-		/* If the received code is a UTF-8 starter byte, get also the
-		 * continuation bytes and assemble them into one letter. */
-		if (0xC0 <= kbinput && kbinput <= 0xF7 && using_utf8) {
-			int extras = (kbinput / 16) % 4 + ((kbinput <= 0xCF) ? 1 : 0);
-
-			while (extras <= waiting_keycodes() && extras-- > 0)
-				letter[index++] = (unsigned char)get_kbinput(footwin, !withall);
-		}
+		choice = localized_response(kbinput, withall, yesstr, nostr, allstr);
 #endif
-		letter[index] = '\0';
-
-		/* See if the typed letter is in the Yes, No, or All strings. */
-		if (strstr(yesstr, letter))
-			choice = YES;
-		else if (strstr(nostr, letter))
-			choice = NO;
-		else if (withall && strstr(allstr, letter))
-			choice = ALL;
-		else
-#endif /* ENABLE_NLS */
-		if (strchr("Yy", kbinput))
-			choice = YES;
-		else if (strchr("Nn", kbinput))
-			choice = NO;
-		else if (withall && strchr("Aa", kbinput))
-			choice = ALL;
+		if (choice == UNDECIDED) {
+			if (kbinput == 'Y' || kbinput == 'y')
+				choice = YES;
+			else if (kbinput == 'N' || kbinput == 'n')
+				choice = NO;
+			else if (withall && (kbinput == 'A' || kbinput == 'a'))
+				choice = ALL;
+		}
 
 		if (choice != UNDECIDED)
 			break;

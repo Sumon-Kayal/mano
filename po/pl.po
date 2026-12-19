@@ -2546,7 +2546,7 @@ msgstr "Nie znaleziono składni \"%s\" do rozszerzenia"
 #: src/rcfile.c:1566
 #, c-format
 msgid "Command '%s' not allowed in included file"
-msgstr "Poliecenie '%s' nie jest dozwolone w pliku dołączonym"
+msgstr "Polecenie '%s' nie jest dozwolone w pliku dołączonym"
 
 #: src/rcfile.c:1607
 msgid "Missing option"

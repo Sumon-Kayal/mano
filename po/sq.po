@@ -1038,11 +1038,11 @@ msgstr "Kopjoje"
 #. TRANSLATORS: Try to keep the next four strings at most 16 characters.
 #: src/global.c:973
 msgid "Case sensitive"
-msgstr "Siç është shkruar"
+msgstr "Siç shkruhet"
 
 #: src/global.c:975
 msgid "Reg.expression"
-msgstr "Shprehje e rregullt"
+msgstr "Shpr. rreg."
 
 #: src/global.c:977
 msgid "Backwards"
