@@ -185,6 +185,40 @@ def main():
             (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
         ], ignore_rc=False)
         assert p.read_text(encoding="utf-8") == "««nested»!»"
+        rc=Path(folder)/"whitespace.rc"
+        rc.write_text('set whitespace ">."\nset whitespacedisplay\n', encoding="utf-8")
+        p.write_text("\tA B", encoding="utf-8")
+        run_editor(mano, ["--rcfile", str(rc), "--syntax=none", str(p)], [
+            (b"\x1bp", b"A B"),
+            (b"\x1bp", b"A.B"),
+            (b"\x18", None),
+        ], ignore_rc=False, start_marker=b"A.B")
+        assert p.read_text(encoding="utf-8") == "\tA B"
+        p.write_text("  one", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1bi", b"Autoindent on"),
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"\rtwo", b"Modified"),
+            (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "  one\n  two"
+        p.write_text("one two three", encoding="utf-8")
+        run_editor(mano, ["-M", "-r8", str(p)], [
+            (b"\x1bh", b"Hard wrap on"), (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "one two\nthree!"
+        p.write_text("first\nsecond\nthird", encoding="utf-8")
+        run_editor(mano, ["-l", str(p)], [
+            (b'\x1b"', b"Anchor toggled"),
+            (b"\x0e", b"Mano 9.3-rust"),
+            (b"\x0e", b"Mano 9.3-rust"),
+            (b'\x1b"', b"Anchor toggled"),
+            (b"\x1b'", b"Mano 9.3-rust"),  # Next anchor wraps to first.
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "!first\nsecond\nthird"
         p.write_text("lower", encoding="utf-8")
         run_editor(mano, [str(p)], [
             (b"\x1bt", b"format command: "),

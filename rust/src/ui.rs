@@ -25,8 +25,9 @@ const HELP:&[&str]=&[
     "M-] Match bracket                  M-N Line numbers",
     "M-C Search case toggle             Alt-/ Regex toggle",
     "Search prompts: M-C case, M-R regex, M-B backward, M-W whole word, Up/Down history",
-    "M-S Soft wrap  M-J Justify  M-3 Toggle line comment",
-    "^] / M-W Cycle word completion  M-Z Toggle anchor  M-P/M-Q Next/previous anchor",
+    "M-S Soft wrap  M-H Hard wrap  M-I Autoindent  M-P Show whitespace",
+    "M-J Justify  M-3 Toggle line comment  ^] / M-W Cycle word completion",
+    "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
     "File prompts: Tab filename completion, ^T file browser",
     "^T Execute tool  M-L Lint  M-T Format  M-$ Spelling correction",
@@ -117,6 +118,14 @@ fn glyph(g:&str,col:usize,tab:usize)->(String,usize){
         for c in g.chars(){let (v,n)=cells(c,col+w,tab);out.push_str(&v);w+=n;}
         (out,w)
     }else{(g.to_owned(),UnicodeWidthStr::width(g))}
+}
+fn edit_glyph(g:&str,col:usize,tab:usize,show:bool,markers:[char;2])->(String,usize){
+    let (mut rendered,cw)=glyph(g,col,tab);
+    if show{
+        if g=="\t"{rendered=format!("{}{}",markers[0]," ".repeat(cw.saturating_sub(1)));}
+        else if g==" "{rendered=markers[1].to_string();}
+    }
+    (rendered,cw)
 }
 fn width(text:&[char],tab:usize)->usize {
     let s:String=text.iter().collect();
@@ -262,10 +271,13 @@ fn key_name(k:KeyEvent)->String {
     let prefix=if k.modifiers.contains(KeyModifiers::CONTROL){"^"}else if k.modifiers.contains(KeyModifiers::ALT){"m-"}else{""};
     let name=match k.code {KeyCode::Char(c)=>c.to_ascii_lowercase().to_string(),KeyCode::F(n)=>format!("f{n}"),
         KeyCode::Home=>"home".into(),KeyCode::End=>"end".into(),KeyCode::Up=>"up".into(),KeyCode::Down=>"down".into(),
-        KeyCode::Left=>"left".into(),KeyCode::Right=>"right".into(),_=>String::new()};
+        KeyCode::Left=>"left".into(),KeyCode::Right=>"right".into(),KeyCode::Insert=>"ins".into(),
+        KeyCode::PageUp=>"pgup".into(),KeyCode::PageDown=>"pgdn".into(),_=>String::new()};
     if name.is_empty(){String::new()}else{format!("{prefix}{name}")}
 }
 pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
+    let anchor_key=match name{"anchor"=>Some(KeyCode::Insert),"prevanchor"=>Some(KeyCode::PageUp),"nextanchor"=>Some(KeyCode::PageDown),_=>None};
+    if let Some(code)=anchor_key{return Some(KeyEvent::new(code,KeyModifiers::ALT))}
     let (ch,m)=match name {
         "exit"=>('x',KeyModifiers::CONTROL),"help"=>('g',KeyModifiers::CONTROL),
         "writeout"=>('o',KeyModifiers::CONTROL),"savefile"=>('s',KeyModifiers::CONTROL),
@@ -275,7 +287,9 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
         "paste"=>('u',KeyModifiers::CONTROL),"undo"=>('u',KeyModifiers::ALT),"redo"=>('e',KeyModifiers::ALT),
         "mark"=>('a',KeyModifiers::ALT),"comment"=>('3',KeyModifiers::ALT),
         "justify"=>('j',KeyModifiers::ALT),"wordcompletion"=>('w',KeyModifiers::ALT),
-        "softwrap"=>('s',KeyModifiers::ALT),"anchor"=>('z',KeyModifiers::ALT),
+        "softwrap"=>('s',KeyModifiers::ALT),"findbracket"=>(']',KeyModifiers::ALT),
+        "whitespacedisplay"=>('p',KeyModifiers::ALT),"autoindent"=>('i',KeyModifiers::ALT),
+        "breaklonglines"=>('h',KeyModifiers::ALT),"linenumbers"=>('n',KeyModifiers::ALT),"nohelp"=>('x',KeyModifiers::ALT),
         _=>return None
     };
     Some(KeyEvent::new(KeyCode::Char(ch),m))
@@ -434,6 +448,7 @@ impl App {
         let zero=self.cfg.zero;let solo=self.cfg.solosidescroll;let modern=self.cfg.modernbindings;let preserve=self.cfg.preserve;
         if body==0 {safe_line(out,0,"Terminal too small",w,false)?;out.flush()?;return Ok(())}
         let tab=self.cfg.tabsize;let nums=self.cfg.numbers;
+        let whitespace=self.cfg.whitespace;let show_whitespace=self.cfg.whitespacedisplay;
         let indicator=self.cfg.indicator;let jumpy=self.cfg.jumpy;
         let guide=self.cfg.guidestripe;let bold=self.cfg.boldtext;let stateflags=self.cfg.stateflags;
         let minibar=self.cfg.minibar;let recording=self.recording;
@@ -480,7 +495,7 @@ impl App {
             let mut index=line.start;
             for g in text.graphemes(true) {
                 let start=index;index+=g.chars().count();
-                let (s,cw)=glyph(g,col,tab);
+                let (s,cw)=edit_glyph(g,col,tab,show_whitespace,whitespace);
                 if col+cw<=left && cw>0 {col+=cw;continue}
                 if col<left {let n=(col+cw-left).min(avail);queue!(out,Print(" ".repeat(n)))?;output+=n;col+=cw;continue}
                 if output+cw>avail {break}
@@ -946,11 +961,12 @@ impl App {
         }
         if self.recording {
             let ctrl=k.modifiers.contains(KeyModifiers::CONTROL);let alt=k.modifiers.contains(KeyModifiers::ALT);
-            let movement=!alt && matches!(k.code,KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown);
+            let movement=!alt && matches!(k.code,KeyCode::Left|KeyCode::Right|KeyCode::Up|KeyCode::Down|KeyCode::Home|KeyCode::End|KeyCode::PageUp|KeyCode::PageDown)
+                || alt && !ctrl && matches!(k.code,KeyCode::Insert|KeyCode::PageUp|KeyCode::PageDown);
             let typing=!ctrl&&!alt && matches!(k.code,KeyCode::Char(_)|KeyCode::Enter|KeyCode::Tab|KeyCode::Backspace|KeyCode::Delete|KeyCode::Esc);
             let editing=match k.code{
                 KeyCode::Char(c) if ctrl&&!alt=>matches!(c.to_ascii_lowercase(),'a'|'e'|'p'|'n'|'y'|'v'|'d'|'h'|'k'|'u'|'6'|']'),
-                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'3'|'w'|'z'|'p'|'q'|']'|'u'|'e'),
+                KeyCode::Char(c) if alt&&!ctrl=>matches!(c.to_ascii_lowercase(),'a'|'6'|'^'|'j'|'3'|'w'|'z'|'q'|'"'|'\''|']'|'u'|'e'),
                 _=>false
             };
             if (movement||typing||editing) && self.macro_keys.len()<10000{self.macro_keys.push(MacroAction::Key(k));}
@@ -965,6 +981,13 @@ impl App {
         let alt=k.modifiers.contains(KeyModifiers::ALT);
         if !(alt && matches!(k.code,KeyCode::Char('w'|'W')) || ctrl && k.code==KeyCode::Char(']')){self.completion=None;}
         if alt {
+            if k.code==KeyCode::Insert{
+                self.bmut().toggle_anchor();self.message("Anchor toggled");return Ok(false)
+            }
+            if matches!(k.code,KeyCode::PageUp|KeyCode::PageDown){
+                if let Some(at)=self.b().next_anchor(k.code==KeyCode::PageUp){self.bmut().move_to(at)}else{self.message("No anchors")}
+                return Ok(false)
+            }
             if matches!(k.code,KeyCode::Left|KeyCode::Right) {
                 let len=self.buffers.len();self.active=(self.active+if k.code==KeyCode::Left{len-1}else{1})%len;return Ok(false)
             }
@@ -981,6 +1004,9 @@ impl App {
                 '.'=>self.active=(self.active+1)%self.buffers.len(),
                 'n'=>self.cfg.numbers=!self.cfg.numbers,
                 's'=>{self.cfg.softwrap=!self.cfg.softwrap;self.bmut().top=0;},
+                'p'=>{self.cfg.whitespacedisplay=!self.cfg.whitespacedisplay;self.message(if self.cfg.whitespacedisplay{"Whitespace display on"}else{"Whitespace display off"});},
+                'i'=>{self.cfg.autoindent=!self.cfg.autoindent;self.message(if self.cfg.autoindent{"Autoindent on"}else{"Autoindent off"});},
+                'h'=>{self.cfg.hardwrap=!self.cfg.hardwrap;self.message(if self.cfg.hardwrap{"Hard wrap on"}else{"Hard wrap off"});},
                 'j'=>if self.writable(){let limit=self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize));let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;let quote=self.cfg.quotestr.clone();editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());},
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
                 '<'=>self.diagnostic_move(-1),
@@ -991,8 +1017,8 @@ impl App {
                 'w'=>self.complete(),
                 'x'=>{self.cfg.nohelp=!self.cfg.nohelp;},
                 'z' if self.zero_toggle=>{self.cfg.zero=!self.cfg.zero;},
-                'z'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
-                'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
+                'z'|'"'=>{self.bmut().toggle_anchor();self.message("Anchor toggled");},
+                '\''|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
                 'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
                 '/'=>{self.regex=!self.regex;self.message(if self.regex{"Regex search"}else{"Literal search"});},
                 ']'=>{if let Some(i)=self.b().matching_bracket(&self.cfg.matchbrackets){self.bmut().move_to(i)}else{self.message("No matching bracket")}},
@@ -1099,6 +1125,14 @@ mod tests {
         goto_position(&mut b,-2,-1,4);assert_eq!(b.location(),(1,4));
         goto_position(&mut b,-1,-2,4);assert_eq!(b.location(),(2,2));
         goto_position(&mut b,-999,-999,4);assert_eq!(b.location(),(0,0));
+    }
+    #[test] fn visible_whitespace_preserves_display_width(){
+        assert_eq!(edit_glyph("\t",2,8,true,['>','.']),(">     ".into(),6));
+        assert_eq!(edit_glyph(" ",0,8,true,['>','.']),(".".into(),1));
+        assert_eq!(edit_glyph("\t",2,8,false,['>','.']),("      ".into(),6));
+        assert_eq!(edit_glyph("猫",0,8,true,['>','.']),("猫".into(),2));
+        assert_eq!(binding_target("anchor").unwrap().code,KeyCode::Insert);
+        assert_eq!(binding_target("nextanchor").unwrap().code,KeyCode::PageDown);
     }
     #[test] fn control_characters_are_visible_not_executed() {assert_eq!(clip("\x1b[2J",20),"^[[2J");}
     #[test] fn soft_wrap_rows_and_cursor() {

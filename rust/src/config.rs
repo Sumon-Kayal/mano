@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use crate::syntax::{self, Syntax};
 use std::{collections::{HashMap,HashSet},env,fs,io,path::{Path,PathBuf}};
+use unicode_width::UnicodeWidthChar;
 
 #[derive(Clone,Debug)]
 pub struct Config {
@@ -25,6 +26,8 @@ pub struct Config {
     pub wordbounds: bool,
     pub wordchars: String,
     pub matchbrackets: String,
+    pub whitespacedisplay: bool,
+    pub whitespace: [char;2],
     pub afterends: bool,
     pub colonparsing: bool,
     pub autoindent: bool,
@@ -64,7 +67,7 @@ pub struct Config {
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),matchbrackets:"(<[{)>]}".into(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),matchbrackets:"(<[{)>]}".into(),whitespacedisplay:false,whitespace:['»','·'],afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
         softwrap:false,hardwrap:false,fill:-8,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
@@ -172,6 +175,13 @@ impl Config {
                         "colonparsing"=>self.colonparsing=enabled,
                         "wordchars" if enabled=>self.wordchars=parts.get(2).cloned().unwrap_or_default(),
                         "wordchars"=>self.wordchars.clear(),
+                        "whitespacedisplay"=>self.whitespacedisplay=enabled,
+                        "whitespace" if enabled=>{
+                            let chars:Vec<char>=parts.get(2).map(|s|s.chars().collect()).unwrap_or_default();
+                            if chars.len()==2 && chars.iter().all(|&c|!c.is_control()&&c.width()==Some(1)){
+                                self.whitespace=[chars[0],chars[1]];
+                            }else{warn=Some("whitespace requires two single-column characters".into());}
+                        }
                         "matchbrackets" if enabled=>{
                             if let Some(value)=parts.get(2).filter(|value|{
                                 let chars:Vec<_>=value.chars().collect();
@@ -335,6 +345,13 @@ mod tests {
         let mut c=Config::default();c.read(&p).unwrap();
         assert_eq!(c.matchbrackets,"«⌈»⌉");
         assert!(c.warnings.iter().any(|w|w.contains("invalid matchbrackets")));
+    }
+    #[test] fn validates_whitespace_markers(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
+        fs::write(&p,"set whitespacedisplay\nset whitespace \">.\"\nset whitespace \"猫.\"\n").unwrap();
+        let mut c=Config::default();c.read(&p).unwrap();
+        assert!(c.whitespacedisplay);assert_eq!(c.whitespace,['>','.']);
+        assert!(c.warnings.iter().any(|w|w.contains("whitespace requires")));
     }
     #[test] fn bundled_syntaxes_and_extension(){
         let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
