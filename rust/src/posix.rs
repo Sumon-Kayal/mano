@@ -148,6 +148,13 @@ impl Pattern{
         Ok(self.0.captures_at(s.text,start).map(|c|Match{groups:std::array::from_fn(|i|c.get(i).map(|m|m.range()))}))
     }
 }
+
+// Both startup and interactive searches use the same literal and ERE semantics.
+pub fn search_matches(term:&str,text:&str,case:bool,regex:bool)->Result<Vec<Match>,String>{
+    if regex{return Pattern::new(term,!case)?.matches(text)}
+    let re=regex::RegexBuilder::new(&regex::escape(term)).case_insensitive(!case).build().map_err(|e|e.to_string())?;
+    Ok(re.find_iter(text).map(|m|Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect())
+}
 impl Pattern{
     pub fn is_match(&self,text:&str)->bool{self.find_at(&Subject::new(text),0).ok().flatten().is_some()}
     pub fn matches(&self,text:&str)->Result<Vec<Match>,String>{

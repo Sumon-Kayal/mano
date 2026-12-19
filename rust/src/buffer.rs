@@ -217,10 +217,13 @@ impl Buffer {
         }
         i
     }
-    pub fn matching_bracket(&self) -> Option<usize> {
+    pub fn matching_bracket(&self, pairs:&str) -> Option<usize> {
         let ch=*self.text.get(self.cursor)?;
-        let (other,forward)=match ch { '('=>(')',true), '['=>(']',true), '{'=>('}',true),
-            ')'=>('(',false), ']'=>('[',false), '}'=>('{',false), _=>return None };
+        let pairs:Vec<char>=pairs.chars().collect();
+        if pairs.len()%2!=0{return None}
+        let half=pairs.len()/2;
+        let i=pairs.iter().position(|&c|c==ch)?;
+        let (other,forward)=if i<half{(pairs[i+half],true)}else{(pairs[i-half],false)};
         let mut depth=0;
         let iter: Box<dyn Iterator<Item=usize>>=if forward {
             Box::new(self.cursor..self.text.len())
@@ -276,6 +279,12 @@ mod tests {
     #[test] fn empty_and_brackets() {
         let mut b=Buffer::default(); b.delete(); b.backspace();
         assert_eq!(&*b.lines(),&vec![0..0]);
-        b.insert("([x])"); b.move_to(0); assert_eq!(b.matching_bracket(),Some(4));
+        b.insert("([x])"); b.move_to(0); assert_eq!(b.matching_bracket("(<[{)>]}"),Some(4));
+        let mut b=Buffer::from_text("««x»»");
+        assert_eq!(b.matching_bracket("«»"),Some(4));
+        b.move_to(4);assert_eq!(b.matching_bracket("«»"),Some(0));
+        assert_eq!(b.matching_bracket("()"),None);
+        let b=Buffer::from_text("<x>");
+        assert_eq!(b.matching_bracket("(<[{)>]}"),Some(2));
     }
 }

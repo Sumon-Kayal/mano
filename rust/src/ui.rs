@@ -7,7 +7,6 @@ use crossterm::{
     style::{Attribute,Print,SetAttribute,SetForegroundColor,SetBackgroundColor},
     terminal::{self,Clear,ClearType,EnterAlternateScreen,LeaveAlternateScreen},
 };
-use regex::RegexBuilder;
 use std::{io::{self,Stdout,Write},ops::Range,path::{Path,PathBuf},rc::Rc,sync::{Arc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
 use unicode_width::{UnicodeWidthChar,UnicodeWidthStr};
 use unicode_segmentation::UnicodeSegmentation;
@@ -122,6 +121,27 @@ fn glyph(g:&str,col:usize,tab:usize)->(String,usize){
 fn width(text:&[char],tab:usize)->usize {
     let s:String=text.iter().collect();
     s.graphemes(true).fold(0,|n,g|n+glyph(g,n,tab).1)
+}
+// Map signed, one-based startup coordinates to a grapheme boundary using
+// the same display columns as the renderer, including tabs and wide glyphs.
+pub(crate) fn goto_position(b:&mut Buffer,line:isize,column:isize,tab:usize){
+    let lines=b.lines();
+    let (current_row,_)=b.location();
+    let row=if line<0{lines.len().saturating_sub(line.unsigned_abs())}
+        else if line==0{current_row}else{(line as usize-1).min(lines.len()-1)};
+    let range=&lines[row];
+    let current_column=width(&b.text[lines[current_row].start..b.cursor],tab);
+    let target=if column<0{
+        width(&b.text[range.clone()],tab).saturating_sub(column.unsigned_abs()-1)
+    }else if column==0{current_column}else{column as usize-1};
+    let text:String=b.text[range.clone()].iter().collect();
+    let mut index=range.start;let mut visual=0;
+    for g in text.graphemes(true){
+        let cw=glyph(g,visual,tab).1;
+        if visual+cw>target{break}
+        index+=g.chars().count();visual+=cw;
+    }
+    b.move_to(index);
 }
 fn clip(s:&str,limit:usize)->String {
     let mut out=String::new();let mut n=0;
@@ -715,11 +735,7 @@ impl App {
         if self.cfg.historylog{if let Err(e)=state::save_history(false,&self.search_history){self.message(format!("Search history: {e}"));}}
     }
     fn matches(&self,term:&str,text:&str)->Result<Vec<posix::Match>,String>{
-        let mut matches=if self.regex{posix::Pattern::new(term,!self.case)?.matches(text)?}
-        else{
-            let re=RegexBuilder::new(&regex::escape(term)).case_insensitive(!self.case).build().map_err(|e|e.to_string())?;
-            re.find_iter(text).map(|m|posix::Match{groups:std::array::from_fn(|i|if i==0{Some(m.range())}else{None})}).collect()
-        };
+        let mut matches=posix::search_matches(term,text,self.case,self.regex)?;
         if self.whole_word{matches.retain(|m|{
             let r=m.range();!r.is_empty() && !text[..r.start].chars().next_back().is_some_and(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars)) && !text[r.end..].chars().next().is_some_and(|c|word_char(c,self.cfg.wordbounds,&self.cfg.wordchars))
         });}
@@ -785,9 +801,10 @@ impl App {
     }
     fn goto(&mut self,out:&mut Stdout)->io::Result<()> {
         let Some(s)=self.prompt(out,"Enter line,column: ","")? else{return Ok(())};
-        let (a,b)=s.split_once(',').unwrap_or((&s,"1"));
-        if let (Ok(row),Ok(col))=(a.trim().parse::<usize>(),b.trim().parse::<usize>()) {
-            if row>0 && col>0 {self.bmut().goto(row-1,col-1);return Ok(())}
+        let s=s.trim();let relative=s.starts_with("++")||s.starts_with("--");
+        if let Some((mut row,col))=crate::parse_coordinates(if relative{&s[1..]}else{s}){
+            if relative{row=((self.b().location().0+1) as isize).saturating_add(row).max(1);}
+            let tab=self.cfg.tabsize;goto_position(self.bmut(),row,col,tab);return Ok(())
         }
         self.message("Invalid line or column");Ok(())
     }
@@ -882,7 +899,9 @@ impl App {
         self.bmut().insert(s);true
     }
     fn insert_typed(&mut self,s:&str){
-        let hard=self.cfg.hardwrap;let fill=self.cfg.fill;let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let quote=self.cfg.quotestr.clone();
+        let hard=self.cfg.hardwrap;
+        let fill=if hard{self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize))}else{0};
+        let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let quote=self.cfg.quotestr.clone();
         if !self.insert_text(s){return}
         if hard{editing::wrap_line(self.bmut(),fill,tab,trim,quote.as_ref());}
     }
@@ -962,7 +981,7 @@ impl App {
                 '.'=>self.active=(self.active+1)%self.buffers.len(),
                 'n'=>self.cfg.numbers=!self.cfg.numbers,
                 's'=>{self.cfg.softwrap=!self.cfg.softwrap;self.bmut().top=0;},
-                'j'=>if self.writable(){let limit=self.cfg.fill;let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;let quote=self.cfg.quotestr.clone();editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());},
+                'j'=>if self.writable(){let limit=self.cfg.fill_width(terminal::size().map_or(80,|(w,_)|w as usize));let tab=self.cfg.tabsize;let trim=self.cfg.trimblanks;let book=self.cfg.bookstyle&&!self.cfg.autoindent;let quote=self.cfg.quotestr.clone();editing::justify(self.bmut(),limit,tab,trim,book,quote.as_ref());},
                 '3'=>if self.writable(){let marker=self.syntax().map(|s|s.comment.clone()).unwrap_or_else(||"#".into());editing::toggle_comment(self.bmut(),&marker);},
                 '<'=>self.diagnostic_move(-1),
                 '>'=>self.diagnostic_move(1),
@@ -976,7 +995,7 @@ impl App {
                 'p'|'q'=>if let Some(at)=self.b().next_anchor(c=='q'){self.bmut().move_to(at)}else{self.message("No anchors")},
                 'c'=>{self.case=!self.case;self.message(if self.case{"Case sensitive"}else{"Case insensitive"});},
                 '/'=>{self.regex=!self.regex;self.message(if self.regex{"Regex search"}else{"Literal search"});},
-                ']'=>{if let Some(i)=self.b().matching_bracket(){self.bmut().move_to(i)}else{self.message("No matching bracket")}},
+                ']'=>{if let Some(i)=self.b().matching_bracket(&self.cfg.matchbrackets){self.bmut().move_to(i)}else{self.message("No matching bracket")}},
                 'd'=>{let b=self.b();self.message(format!("{} lines, {} words, {} characters",b.lines().len(),b.string().split_whitespace().count(),b.text.len()));},
                 '\\'=>self.bmut().move_to(0),
                 _=>self.message("Shortcut not implemented"),
@@ -1026,7 +1045,7 @@ impl App {
         Ok(false)
     }
 }
-pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
+pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool,initial_search:Option<(String,bool)>,startup_notice:Option<String>)->io::Result<()> {
     let stop=Arc::new(AtomicBool::new(false));
     let suspend=Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
@@ -1040,9 +1059,10 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
     let search_history=if cfg.historylog{state::history(false)}else{Vec::new()};
     let replace_history=if cfg.historylog{state::history(true)}else{Vec::new()};
     let command_history=if cfg.historylog{state::commands()}else{Vec::new()};
-    let last_search=search_history.first().cloned().unwrap_or_default();
+    let (last_search,search_backwards)=initial_search.unwrap_or_else(||(search_history.first().cloned().unwrap_or_default(),false));
     let case=cfg.case;let regex=cfg.regex;let zero_toggle=cfg.zero;
-    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards:false,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    let mut app=App{buffers,active:0,cfg,restricted,clipboard:String::new(),status:String::new(),status_since:Instant::now(),status_keys:0,zero_toggle,last_search,case,regex,search_history,replace_history,command_history,search_backwards,whole_word:false,spotlight:None,diagnostics:Vec::new(),diagnostic_origin:None,diagnostic_index:0,stop,suspend,recording:false,macro_keys:Vec::new(),macro_bytes:0,completion:None,visual_cache:None,color_cache:None};
+    if let Some(notice)=startup_notice{app.message(notice);}
     let result=(||->io::Result<()>{
         loop {
             app.render(&mut out)?;
@@ -1072,6 +1092,14 @@ pub fn run(buffers:Vec<Buffer>,cfg:Config,restricted:bool)->io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn signed_startup_coordinates_use_display_columns(){
+        let mut b=Buffer::from_text("top\n\t猫e\u{301}\nend");
+        goto_position(&mut b,2,5,4);assert_eq!(b.location(),(1,1));
+        goto_position(&mut b,2,6,4);assert_eq!(b.location(),(1,1));
+        goto_position(&mut b,-2,-1,4);assert_eq!(b.location(),(1,4));
+        goto_position(&mut b,-1,-2,4);assert_eq!(b.location(),(2,2));
+        goto_position(&mut b,-999,-999,4);assert_eq!(b.location(),(0,0));
+    }
     #[test] fn control_characters_are_visible_not_executed() {assert_eq!(clip("\x1b[2J",20),"^[[2J");}
     #[test] fn soft_wrap_rows_and_cursor() {
         let b=Buffer::from_text("abcdef\nxy");

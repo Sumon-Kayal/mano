@@ -52,6 +52,9 @@ def run_editor(binary, args, actions, env=None, exit_code=0, ignore_rc=True, sta
             start = len(data)
             if isinstance(keys, int):
                 os.kill(pid, keys)
+            elif isinstance(keys, tuple):
+                rows, cols = keys
+                fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
             elif keys is not None:
                 os.write(fd, keys)
             if expected is not None:
@@ -125,6 +128,63 @@ def main():
             (b"\x18", None),
         ])
         assert p.read_text(encoding="utf-8") == "one two\nthree!"
+        # Negative fill offsets are recalculated after a terminal resize.
+        p.write_text("one two three", encoding="utf-8")
+        run_editor(mano, ["-bM", "--fill=-72", str(p)], [
+            ((30, 80), b"Mano 9.3-rust"),
+            (b"\x05", b"Mano 9.3-rust"),
+            (b"!", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "one two\nthree!"
+        p.write_text("one two three", encoding="utf-8")
+        run_editor(mano, ["-M", "-r-92", str(p)], [
+            (b"\x1bj", b"Modified"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "one two\nthree"
+        # Positions and searches must move the actual editing cursor, not just
+        # update the displayed coordinates.
+        p.write_text("top\n猫 Cat cat\nlast", encoding="utf-8")
+        run_editor(mano, ["+-1,-1", str(p)], [
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "top\n猫 Cat cat\nlast!"
+        p.write_text("猫 Cat cat", encoding="utf-8")
+        run_editor(mano, ["+/cat", str(p)], [
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "猫 !Cat cat"
+        p.write_text("猫 Cat cat", encoding="utf-8")
+        run_editor(mano, ["+cr?c.t", str(p)], [
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "猫 Cat !cat"
+        p.write_text("cat Cat", encoding="utf-8")
+        run_editor(mano, ["--casesensitive", "--regexp", "+CR/Cat", str(p)], [
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "!cat Cat"
+        run_editor(mano, ["+/missing", str(p)], [
+            (b"\x18", None),
+        ], start_marker=b"Startup search: not found")
+        p.write_text("first\nsecond\nthird", encoding="utf-8")
+        run_editor(mano, [str(p)], [
+            (b"\x1bg", b"Enter line,column: "),
+            (b"++2,-1\r", b"Mano 9.3-rust"),
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ])
+        assert p.read_text(encoding="utf-8") == "first\nsecond\nthird!"
+        rc=Path(folder)/"brackets.rc"
+        rc.write_text('set matchbrackets "«»"\n', encoding="utf-8")
+        p.write_text("««nested»»", encoding="utf-8")
+        run_editor(mano, ["--rcfile", str(rc), str(p)], [
+            (b"\x1b]", b"Mano 9.3-rust"),
+            (b"!", b"Modified"), (b"\x13", b"Wrote "), (b"\x18", None),
+        ], ignore_rc=False)
+        assert p.read_text(encoding="utf-8") == "««nested»!»"
         p.write_text("lower", encoding="utf-8")
         run_editor(mano, [str(p)], [
             (b"\x1bt", b"format command: "),

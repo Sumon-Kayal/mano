@@ -24,6 +24,7 @@ pub struct Config {
     pub guidestripe: Option<usize>,
     pub wordbounds: bool,
     pub wordchars: String,
+    pub matchbrackets: String,
     pub afterends: bool,
     pub colonparsing: bool,
     pub autoindent: bool,
@@ -40,7 +41,7 @@ pub struct Config {
     pub view: bool,
     pub softwrap: bool,
     pub hardwrap: bool,
-    pub fill: usize,
+    pub fill: i32,
     pub mouse: bool,
     pub positionlog: bool,
     pub historylog: bool,
@@ -63,9 +64,9 @@ pub struct Config {
     pub warnings: Vec<String>,
 }
 impl Default for Config {
-    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
+    fn default()->Self { let mut cfg=Self {numbers:false,nohelp:false,rawsequences:false,quickblank:false,rebinddelete:false,preserve:false,zero:false,solosidescroll:false,modernbindings:false,emptyline:false,minibar:false,indicator:false,jumpy:false,atblanks:false,stateflags:false,boldtext:false,showcursor:false,guidestripe:None,wordbounds:false,wordchars:String::new(),matchbrackets:"(<[{)>]}".into(),afterends:false,colonparsing:false,autoindent:false,tabsize:8,tabs_to_spaces:false,
         backup:false,backupdir:None,operatingdir:None,noread:false,trimblanks:false,bookstyle:false,quotestr:None,cat:env::var_os("MANO_NO_CAT_BACKGROUND").is_none(),view:false,
-        softwrap:false,hardwrap:false,fill:72,mouse:false,positionlog:false,historylog:false,
+        softwrap:false,hardwrap:false,fill:-8,mouse:false,positionlog:false,historylog:false,
         locking:false,suspend:false,smart_home:false,read_new_buffer:false,cut_from_cursor:false,constant_show:false,save_on_exit:false,no_convert:false,unix_output:false,speller:None,case:false,regex:false,syntax_name:None,magic:false,syntaxes:syntax::builtins(),
         bindings:HashMap::new(),warnings:Vec::new()};
         for (name,text) in syntax::bundled(){
@@ -105,6 +106,14 @@ fn command(parts:&[String])->String{
     }else{s.clone()}).collect::<Vec<_>>().join(" ")
 }
 impl Config {
+    pub fn parse_fill(value:&str)->Option<i32>{
+        value.parse::<i32>().ok().filter(|n|(-4096..=4096).contains(n))
+    }
+    // Nonpositive values are offsets from the current terminal width.
+    pub fn fill_width(&self,terminal_width:usize)->usize{
+        if self.fill>0{self.fill as usize}
+        else{terminal_width.saturating_sub(self.fill.unsigned_abs() as usize)}
+    }
     pub fn read(&mut self,path:&Path)->io::Result<()> {
         self.read_inner(path,&mut HashSet::new(),0)
     }
@@ -163,6 +172,15 @@ impl Config {
                         "colonparsing"=>self.colonparsing=enabled,
                         "wordchars" if enabled=>self.wordchars=parts.get(2).cloned().unwrap_or_default(),
                         "wordchars"=>self.wordchars.clear(),
+                        "matchbrackets" if enabled=>{
+                            if let Some(value)=parts.get(2).filter(|value|{
+                                let chars:Vec<_>=value.chars().collect();
+                                !chars.is_empty()&&chars.len()%2==0
+                                    &&chars.iter().all(|c|!c.is_whitespace()&&!c.is_control())
+                                    &&chars.iter().collect::<HashSet<_>>().len()==chars.len()
+                            }){self.matchbrackets=value.clone();}
+                            else{warn=Some("invalid matchbrackets".into())}
+                        }
                         "guidestripe" if enabled=>{
                             if let Some(n)=parts.get(2).and_then(|x|x.parse::<usize>().ok()).filter(|n|(1..=4096).contains(n)){self.guidestripe=Some(n);}
                             else{warn=Some("invalid guidestripe".into());}
@@ -206,11 +224,13 @@ impl Config {
                         "speller"=>self.speller=None,
                         "casesensitive"=>self.case=enabled,
                         "regexp"=>self.regex=enabled,
-                        "tabsize"|"fill" if enabled=>{
-                            let max=if arg=="tabsize"{32}else{4096};
-                            let n=parts.get(2).and_then(|x|x.parse::<usize>().ok()).filter(|n|(1..=max).contains(n));
-                            if let Some(n)=n {if arg=="tabsize"{self.tabsize=n}else{self.fill=n}}
-                            else {warn=Some(format!("invalid {arg}"))}
+                        "tabsize" if enabled=>{
+                            let n=parts.get(2).and_then(|x|x.parse::<usize>().ok()).filter(|n|(1..=32).contains(n));
+                            if let Some(n)=n {self.tabsize=n}else{warn=Some("invalid tabsize".into())}
+                        }
+                        "fill" if enabled=>{
+                            if let Some(n)=parts.get(2).and_then(|x|Self::parse_fill(x)){self.fill=n}
+                            else{warn=Some("invalid fill".into())}
                         }
                         _=>warn=Some(format!("unsupported setting {arg}")),
                     }
@@ -295,6 +315,27 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn signed_fill_tracks_terminal_width(){
+        let mut c=Config::default();
+        assert_eq!(c.fill_width(100),92);
+        assert_eq!(c.fill_width(40),32);
+        assert_eq!(c.fill_width(4),0);
+        c.fill=0;assert_eq!(c.fill_width(40),40);
+        c.fill=60;assert_eq!(c.fill_width(40),60);
+        assert_eq!(Config::parse_fill("-4096"),Some(-4096));
+        assert_eq!(Config::parse_fill("4097"),None);
+        assert_eq!(Config::parse_fill("-4097"),None);
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
+        fs::write(&p,"set fill -12\n").unwrap();
+        c.read(&p).unwrap();assert_eq!(c.fill_width(40),28);
+    }
+    #[test] fn validates_custom_brackets(){
+        let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
+        fs::write(&p,"set matchbrackets \"«⌈»⌉\"\nset matchbrackets \"abc\"\n").unwrap();
+        let mut c=Config::default();c.read(&p).unwrap();
+        assert_eq!(c.matchbrackets,"«⌈»⌉");
+        assert!(c.warnings.iter().any(|w|w.contains("invalid matchbrackets")));
+    }
     #[test] fn bundled_syntaxes_and_extension(){
         let d=tempfile::tempdir().unwrap();let p=d.path().join("rc");
         fs::write(&p,"extendsyntax rust color bold,#0a4,red \"CUSTOM\"\nextendsyntax rust tabgives \"  \"\n").unwrap();
