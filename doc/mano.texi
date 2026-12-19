@@ -13,8 +13,8 @@ The complete manual for the Mano text editor.
 
 @smallbook
 @set EDITION 0.9
-@set VERSION 9.3-mano
-@set UPDATED October 2026
+@set VERSION 9.4-mano
+@set UPDATED December 2026
 
 @dircategory Editors
 @direntry
@@ -29,7 +29,7 @@ The complete manual for the Mano text editor.
 
 @title @command{mano}
 @subtitle a small and friendly text editor
-@subtitle version 9.3-mano
+@subtitle version @value{VERSION}
 
 @author Chris Allegretta
 
@@ -77,7 +77,7 @@ For suggesting improvements: @url{https://github.com/Sumon-Kayal/mano/issues}
 @node Top
 @top
 
-This manual documents @command{mano}, version 9.3-mano.
+This manual documents @command{mano}, version @value{VERSION}.
 
 @menu
 * Introduction::

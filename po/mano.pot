@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR Free Software Foundation, Inc.
-# This file is distributed under the same license as the GNU nano package.
+# This file is distributed under the same license as the mano package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Mano 9.3-mano\n"
+"Project-Id-Version: Mano 9.4-mano\n"
 "Report-Msgid-Bugs-To: https://github.com/Sumon-Kayal/mano/issues\n"
-"POT-Creation-Date: 2026-10-21 08:38+0200\n"
+"POT-Creation-Date: 2026-12-19 15:57+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -52,7 +52,10 @@ msgstr ""
 msgid " [Backwards]"
 msgstr ""
 
-#: src/browser.c:322 src/browser.c:563 src/files.c:1098 src/files.c:1191 src/files.c:2092 src/mano.c:321 src/search.c:113 src/search.c:292 src/search.c:726 src/search.c:793 src/text.c:2641 src/text.c:2838 src/winio.c:98
+#: src/browser.c:322 src/browser.c:563 src/files.c:1104 src/files.c:1197
+#: src/files.c:2098 src/mano.c:321 src/search.c:113 src/search.c:292
+#: src/search.c:726 src/search.c:793 src/text.c:2641 src/text.c:2838
+#: src/winio.c:98
 msgid "Cancelled"
 msgstr ""
 
@@ -85,7 +88,9 @@ msgstr ""
 msgid "Can't move up a directory"
 msgstr ""
 
-#: src/browser.c:616 src/files.c:857 src/files.c:863 src/files.c:1759 src/files.c:1771 src/history.c:264 src/history.c:292 src/history.c:399 src/history.c:453 src/rcfile.c:970 src/rcfile.c:1751
+#: src/browser.c:616 src/files.c:863 src/files.c:869 src/files.c:1765
+#: src/files.c:1777 src/history.c:265 src/history.c:293 src/history.c:400
+#: src/history.c:454 src/rcfile.c:970 src/rcfile.c:1751
 #, c-format
 msgid "Error reading %s: %s"
 msgstr ""
@@ -94,7 +99,7 @@ msgstr ""
 msgid "Paste is ignored"
 msgstr ""
 
-#: src/browser.c:691 src/files.c:359
+#: src/browser.c:691 src/files.c:365
 msgid "The working directory has disappeared"
 msgstr ""
 
@@ -111,6 +116,10 @@ msgstr ""
 #: src/color.c:195
 #, c-format
 msgid "magic_file(%s) failed: %s"
+msgstr ""
+
+#: src/cut.c:155 src/help.c:574
+msgid "^F = Ctrl+F    M-F = Alt+F"
 msgstr ""
 
 #: src/cut.c:178 src/cut.c:242 src/cut.c:572
@@ -131,381 +140,385 @@ msgid "Error deleting lock file %s: %s"
 msgstr ""
 
 #. TRANSLATORS: Keep the next seven messages at most 76 characters.
-#: src/files.c:163
+#: src/files.c:166
 msgid "Couldn't determine my identity for lock file"
 msgstr ""
 
-#: src/files.c:168
+#: src/files.c:171
 #, c-format
 msgid "Couldn't determine hostname: %s"
 msgstr ""
 
-#: src/files.c:184 src/files.c:226
+#: src/files.c:187 src/files.c:231
 #, c-format
 msgid "Error writing lock file %s: %s"
 msgstr ""
 
-#: src/files.c:252
+#: src/files.c:257
 msgid "Someone else is also editing this file"
 msgstr ""
 
-#: src/files.c:261
+#: src/files.c:267
 #, c-format
 msgid "Error opening lock file %s: %s"
 msgstr ""
 
-#: src/files.c:275
+#: src/files.c:281
 #, c-format
 msgid "Bad lock file is ignored: %s"
 msgstr ""
 
 #. TRANSLATORS: The second %s is the name of the user, the third that of the editor.
-#: src/files.c:296
+#: src/files.c:302
 #, c-format
 msgid "File %s is being edited by %s (with %s, PID %s); open anyway?"
 msgstr ""
 
 #. TRANSLATORS: Keep the next ten messages at most 76 characters.
-#: src/files.c:363
+#: src/files.c:369
 #, c-format
 msgid "Directory '%s' does not exist"
 msgstr ""
 
-#: src/files.c:365
+#: src/files.c:371
 #, c-format
 msgid "Path '%s': %s"
 msgstr ""
 
-#: src/files.c:367
+#: src/files.c:373
 #, c-format
 msgid "Path '%s' is not a directory"
 msgstr ""
 
-#: src/files.c:369
+#: src/files.c:375
 #, c-format
 msgid "Path '%s' is not accessible"
 msgstr ""
 
-#: src/files.c:372
+#: src/files.c:378
 #, c-format
 msgid "Directory '%s' is not writable"
 msgstr ""
 
-#: src/files.c:397
+#: src/files.c:403
 #, c-format
 msgid "Can't read file from outside of %s"
 msgstr ""
 
-#: src/files.c:405 src/rcfile.c:946
+#: src/files.c:411 src/rcfile.c:946
 #, c-format
 msgid "'%s' is a directory"
 msgstr ""
 
-#: src/files.c:409 src/rcfile.c:947
+#: src/files.c:415 src/rcfile.c:947
 #, c-format
 msgid "'%s' is a device file"
 msgstr ""
 
-#: src/files.c:414
+#: src/files.c:420
 #, c-format
 msgid "'%s' is a FIFO"
 msgstr ""
 
-#: src/files.c:419
+#: src/files.c:425
 #, c-format
 msgid "'%s' is meant to be read-only"
 msgstr ""
 
-#: src/files.c:422
+#: src/files.c:428
 #, c-format
 msgid "'%s' is an invalid filename"
 msgstr ""
 
 #. TRANSLATORS: First %s is file name, second %s is file format.
-#: src/files.c:528
+#: src/files.c:534
 #, c-format
 msgid "%s -- %zu line (%s)"
 msgid_plural "%s -- %zu lines (%s)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files.c:530 src/files.c:535 src/global.c:1238 src/winio.c:2055
+#: src/files.c:536 src/files.c:541 src/global.c:1238 src/winio.c:2055
 msgid "New Buffer"
 msgstr ""
 
-#: src/files.c:530 src/winio.c:2202
+#: src/files.c:536 src/winio.c:2202
 msgid "DOS"
 msgstr ""
 
-#: src/files.c:533
+#: src/files.c:539
 #, c-format
 msgid "%s -- %zu line"
 msgid_plural "%s -- %zu lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files.c:543
+#: src/files.c:549
 msgid "No more open file buffers"
 msgstr ""
 
-#: src/files.c:758 src/files.c:855 src/files.c:1809
+#: src/files.c:764 src/files.c:861 src/files.c:1815
 msgid "Interrupted"
 msgstr ""
 
-#: src/files.c:783
+#: src/files.c:789
 #, c-format
 msgid "File '%s' is unwritable"
 msgstr ""
 
 #. TRANSLATORS: Keep the next two messages at most 78 characters.
-#: src/files.c:789
+#: src/files.c:795
 #, c-format
 msgid "Read %zu line (converted from DOS format)"
 msgid_plural "Read %zu lines (converted from DOS format)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files.c:793
+#: src/files.c:799
 #, c-format
 msgid "Read %zu line"
 msgid_plural "Read %zu lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files.c:829
+#: src/files.c:835
 msgid "New File"
 msgstr ""
 
-#: src/files.c:832
+#: src/files.c:838
 #, c-format
 msgid "File '%s' not found"
 msgstr ""
 
-#: src/files.c:839
+#: src/files.c:845
 msgid "Reading from FIFO..."
 msgstr ""
 
-#: src/files.c:867
+#: src/files.c:873
 msgid "Reading..."
 msgstr ""
 
-#: src/files.c:972 src/text.c:2365 src/text.c:2649
+#: src/files.c:978 src/text.c:2365 src/text.c:2649
 #, c-format
 msgid "Could not create pipe: %s"
 msgstr ""
 
-#: src/files.c:1013 src/files.c:1057 src/text.c:2179 src/text.c:2445 src/text.c:2684
+#: src/files.c:1019 src/files.c:1063 src/text.c:2179 src/text.c:2445
+#: src/text.c:2684
 #, c-format
 msgid "Could not fork: %s"
 msgstr ""
 
-#: src/files.c:1018
+#: src/files.c:1024
 msgid "Executing..."
 msgstr ""
 
 #. TRANSLATORS: This one goes with Undid/Redid messages.
-#: src/files.c:1038 src/files.c:1088
+#: src/files.c:1044 src/files.c:1094
 msgid "filtering"
 msgstr ""
 
-#: src/files.c:1081
+#: src/files.c:1087
 #, c-format
 msgid "Failed to open pipe: %s"
 msgstr ""
 
-#: src/files.c:1099
+#: src/files.c:1105
 #, c-format
 msgid "Error: %s"
 msgstr ""
 
-#: src/files.c:1104
+#: src/files.c:1110
 msgid "Piping failed"
 msgstr ""
 
 #. TRANSLATORS: The next six messages are prompts.
-#: src/files.c:1153
+#: src/files.c:1159
 msgid "Command to execute in new buffer"
 msgstr ""
 
-#: src/files.c:1156
+#: src/files.c:1162
 msgid "Command to execute"
 msgstr ""
 
-#: src/files.c:1164
+#: src/files.c:1170
 #, c-format
 msgid "File to read unconverted into new buffer [from %s]"
 msgstr ""
 
-#: src/files.c:1167
+#: src/files.c:1173
 #, c-format
 msgid "File to read into new buffer [from %s]"
 msgstr ""
 
-#: src/files.c:1172
+#: src/files.c:1178
 #, c-format
 msgid "File to insert unconverted [from %s]"
 msgstr ""
 
-#: src/files.c:1175
+#: src/files.c:1181
 #, c-format
 msgid "File to insert [from %s]"
 msgstr ""
 
-#: src/files.c:1463
+#: src/files.c:1469
 #, c-format
 msgid "Invalid operating directory: %s\n"
 msgstr ""
 
-#: src/files.c:1506
+#: src/files.c:1512
 #, c-format
 msgid "Invalid backup directory: %s\n"
 msgstr ""
 
-#: src/files.c:1557
+#: src/files.c:1563
 msgid "Making backup..."
 msgstr ""
 
-#: src/files.c:1589
+#: src/files.c:1595
 msgid "Too many existing backup files"
 msgstr ""
 
-#: src/files.c:1637
+#: src/files.c:1643
 msgid "Cannot read original file"
 msgstr ""
 
-#: src/files.c:1671
+#: src/files.c:1677
 msgid "Cannot make regular backup"
 msgstr ""
 
-#: src/files.c:1672
+#: src/files.c:1678
 msgid "Trying again in your home directory"
 msgstr ""
 
-#: src/files.c:1684
+#: src/files.c:1690
 msgid "Cannot make backup"
 msgstr ""
 
 #. TRANSLATORS: Try to keep this message at most 76 characters.
-#: src/files.c:1695
+#: src/files.c:1701
 msgid "Cannot make backup; continue and save actual file? "
 msgstr ""
 
 #. TRANSLATORS: The %s is the reason of failure.
-#: src/files.c:1700
+#: src/files.c:1706
 #, c-format
 msgid "Cannot make backup: %s"
 msgstr ""
 
-#: src/files.c:1733
+#: src/files.c:1739
 #, c-format
 msgid "Can't write outside of %s"
 msgstr ""
 
-#: src/files.c:1752 src/files.c:1811 src/files.c:1822 src/files.c:1843 src/files.c:1863 src/files.c:1886 src/files.c:1897 src/files.c:1904 src/history.c:331 src/history.c:342 src/history.c:345 src/history.c:470 src/history.c:484 src/history.c:498 src/history.c:504
+#: src/files.c:1758 src/files.c:1817 src/files.c:1828 src/files.c:1849
+#: src/files.c:1869 src/files.c:1892 src/files.c:1903 src/files.c:1910
+#: src/history.c:332 src/history.c:343 src/history.c:346 src/history.c:471
+#: src/history.c:485 src/history.c:499 src/history.c:505
 #, c-format
 msgid "Error writing %s: %s"
 msgstr ""
 
-#: src/files.c:1775 src/text.c:2570 src/text.c:2984
+#: src/files.c:1781 src/text.c:2570 src/text.c:2984
 #, c-format
 msgid "Error writing temp file: %s"
 msgstr ""
 
-#: src/files.c:1782
+#: src/files.c:1788
 msgid "Writing to FIFO..."
 msgstr ""
 
-#: src/files.c:1829
+#: src/files.c:1835
 msgid "Writing..."
 msgstr ""
 
-#: src/files.c:1882
+#: src/files.c:1888
 #, c-format
 msgid "Error reading temp file: %s"
 msgstr ""
 
 #. TRANSLATORS: This warns for data loss when the disk is full.
-#: src/files.c:1911
+#: src/files.c:1917
 msgid "File on disk has been truncated!"
 msgstr ""
 
 #. TRANSLATORS: This is a suggestion to the user,
 #. * where "resume" means resuming from suspension.
 #. * Try to keep this at most 76 characters.
-#: src/files.c:1916
+#: src/files.c:1922
 msgid "Maybe ^T^Z, make room on disk, resume, then ^S^X"
 msgstr ""
 
-#: src/files.c:1976
+#: src/files.c:1982
 #, c-format
 msgid "Wrote %zu line"
 msgid_plural "Wrote %zu lines"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/files.c:2057
+#: src/files.c:2063
 msgid " [DOS Format]"
 msgstr ""
 
-#: src/files.c:2058
+#: src/files.c:2064
 msgid " [Backup]"
 msgstr ""
 
 #. TRANSLATORS: The next six strings are prompts.
-#: src/files.c:2065
+#: src/files.c:2071
 msgid "Prepend Selection to File"
 msgstr ""
 
-#: src/files.c:2066
+#: src/files.c:2072
 msgid "Append Selection to File"
 msgstr ""
 
-#: src/files.c:2067
+#: src/files.c:2073
 msgid "Write Selection to File"
 msgstr ""
 
 #. TRANSLATORS: Next three prompts are analogous to the above three.
-#: src/files.c:2070
+#: src/files.c:2076
 msgid "Prepend to File"
 msgstr ""
 
-#: src/files.c:2070
+#: src/files.c:2076
 msgid "Append to File"
 msgstr ""
 
-#: src/files.c:2073
+#: src/files.c:2079
 msgid "Write to File"
 msgstr ""
 
 #. TRANSLATORS: Concisely say the screen is too small.
-#: src/files.c:2150 src/mano.c:1087 src/mano.c:1096
+#: src/files.c:2156 src/mano.c:1087 src/mano.c:1096
 msgid "Too tiny"
 msgstr ""
 
 #. TRANSLATORS: Restricted mode forbids overwriting.
-#: src/files.c:2179
+#: src/files.c:2185
 msgid "File exists -- cannot overwrite"
 msgstr ""
 
-#: src/files.c:2188
+#: src/files.c:2194
 msgid "Save file under DIFFERENT NAME? "
 msgstr ""
 
-#: src/files.c:2195
+#: src/files.c:2201
 #, c-format
 msgid "File '%s' exists; OVERWRITE? "
 msgstr ""
 
-#: src/files.c:2217
+#: src/files.c:2223
 msgid "File on disk has changed"
 msgstr ""
 
 #. TRANSLATORS: Try to keep this at most 76 characters.
-#: src/files.c:2220
+#: src/files.c:2226
 msgid "File was modified since you opened it; continue saving? "
 msgstr ""
 
-#: src/files.c:2599
+#: src/files.c:2604
 msgid "(more)"
 msgstr ""
 
@@ -1439,7 +1452,16 @@ msgid ""
 msgstr ""
 
 #: src/help.c:84
-msgid "Insert File Help Text\n\n Type in the name of a file to be inserted into the current file buffer at the current cursor location.\n\n If you have compiled mano with multiple file buffer support, and enable multiple file buffers with the -F or --multibuffer command line flags, the M-F toggle, or a manorc file, inserting a file will cause it to be loaded into a separate buffer (use M-, and M-. to switch between file buffers).  "
+msgid ""
+"Insert File Help Text\n"
+"\n"
+" Type in the name of a file to be inserted into the current file buffer at "
+"the current cursor location.\n"
+"\n"
+" If you have compiled mano with multiple file buffer support, and enable "
+"multiple file buffers with the -F or --multibuffer command line flags, the M-"
+"F toggle, or a manorc file, inserting a file will cause it to be loaded into "
+"a separate buffer (use M-, and M-. to switch between file buffers).  "
 msgstr ""
 
 #: src/help.c:93
@@ -1508,17 +1530,6 @@ msgid ""
 "\n"
 msgstr ""
 
-#: src/help.c:164
-msgid ""
-"=== Spelling correction ===\n"
-"\n"
-" The spell checker has examined the spelling of all text in the current "
-"buffer or marked region.  An unknown word has been encountered -- it is "
-"highlighted and a replacement can now be edited.  After this you will be "
-"asked whether to replace each instance of that unknown word.\n"
-"\n"
-msgstr ""
-
 #: src/help.c:150
 msgid ""
 "Execute Command Help Text\n"
@@ -1535,6 +1546,17 @@ msgid ""
 "\n"
 " You can also pick one of four tools, or cut a large piece of the buffer, or "
 "put the editor to sleep.\n"
+"\n"
+msgstr ""
+
+#: src/help.c:164
+msgid ""
+"=== Spelling correction ===\n"
+"\n"
+" The spell checker has examined the spelling of all text in the current "
+"buffer or marked region.  An unknown word has been encountered -- it is "
+"highlighted and a replacement can now be edited.  After this you will be "
+"asked whether to replace each instance of that unknown word.\n"
 "\n"
 msgstr ""
 
@@ -1589,25 +1611,21 @@ msgstr ""
 msgid "enable/disable"
 msgstr ""
 
-#: src/cut.c:155 src/help.c:574
-msgid "^F = Ctrl+F    M-F = Alt+F"
-msgstr ""
-
-#: src/history.c:238
+#: src/history.c:239
 #, c-format
 msgid ""
 "Unable to create directory %s: %s\n"
 "It is required for saving/loading search history or cursor positions.\n"
 msgstr ""
 
-#: src/history.c:245
+#: src/history.c:246
 #, c-format
 msgid ""
 "Path %s is not a directory and needs to be.\n"
 "Mano will be unable to load or save search history or cursor positions.\n"
 msgstr ""
 
-#: src/history.c:338 src/history.c:476
+#: src/history.c:339 src/history.c:477
 #, c-format
 msgid "Cannot limit permissions on %s: %s"
 msgstr ""
@@ -1917,7 +1935,7 @@ msgid "--operatingdir=<dir>"
 msgstr ""
 
 #: src/mano.c:607
-msgid "Stay within this working directory"
+msgid "Stay within this directory"
 msgstr ""
 
 #: src/mano.c:609
@@ -2141,36 +2159,36 @@ msgstr ""
 msgid "Bad quoting regex \"%s\": %s\n"
 msgstr ""
 
-#: src/mano.c:2526
+#: src/mano.c:2527
 #, c-format
 msgid "Invalid search modifier '%c'"
 msgstr ""
 
-#: src/mano.c:2537
+#: src/mano.c:2538
 msgid "Empty search string"
 msgstr ""
 
-#: src/mano.c:2546 src/search.c:804
+#: src/mano.c:2547 src/search.c:804
 msgid "Invalid line or column number"
 msgstr ""
 
-#: src/mano.c:2583
+#: src/mano.c:2584
 msgid "Invalid number\n"
 msgstr ""
 
-#: src/mano.c:2632
+#: src/mano.c:2633
 msgid "Standard input is not a terminal\n"
 msgstr ""
 
-#: src/mano.c:2651
+#: src/mano.c:2652
 msgid "Can open just one file\n"
 msgstr ""
 
-#: src/mano.c:2669
+#: src/mano.c:2670
 msgid "Welcome to mano.  For basic help, type Ctrl+G."
 msgstr ""
 
-#: src/mano.c:2717
+#: src/mano.c:2718
 msgid "Byte Order Mark"
 msgstr ""
 
@@ -2375,6 +2393,11 @@ msgstr ""
 #: src/rcfile.c:1617
 #, c-format
 msgid "Unknown option: %s"
+msgstr ""
+
+#: src/rcfile.c:1625
+#, c-format
+msgid "Put '%s %s' before first 'bind' command"
 msgstr ""
 
 #: src/rcfile.c:1643
@@ -2603,7 +2626,8 @@ msgstr ""
 msgid "Invoking formatter..."
 msgstr ""
 
-#: src/text.c:2183 src/text.c:2534 src/text.c:2536 src/text.c:2538 src/text.c:2787
+#: src/text.c:2183 src/text.c:2534 src/text.c:2536 src/text.c:2538
+#: src/text.c:2787
 #, c-format
 msgid "Error invoking '%s'"
 msgstr ""
@@ -2866,27 +2890,27 @@ msgstr ""
 msgid "Thank you for using mano!"
 msgstr ""
 
-#: lib/getopt.c:283
+#: lib/getopt.c:282
 #, c-format
 msgid "%s: option '%s%s' is ambiguous\n"
 msgstr ""
 
-#: lib/getopt.c:289
+#: lib/getopt.c:288
 #, c-format
 msgid "%s: option '%s%s' is ambiguous; possibilities:"
 msgstr ""
 
-#: lib/getopt.c:323
+#: lib/getopt.c:322
 #, c-format
 msgid "%s: unrecognized option '%s%s'\n"
 msgstr ""
 
-#: lib/getopt.c:349
+#: lib/getopt.c:348
 #, c-format
 msgid "%s: option '%s%s' doesn't allow an argument\n"
 msgstr ""
 
-#: lib/getopt.c:364
+#: lib/getopt.c:363
 #, c-format
 msgid "%s: option '%s%s' requires an argument\n"
 msgstr ""
@@ -2901,79 +2925,74 @@ msgstr ""
 msgid "%s: option requires an argument -- '%c'\n"
 msgstr ""
 
-#: lib/regcomp.c:128
+#: lib/regcomp.c:122
 msgid "Success"
 msgstr ""
 
-#: lib/regcomp.c:131
+#: lib/regcomp.c:125
 msgid "No match"
 msgstr ""
 
-#: lib/regcomp.c:134
+#: lib/regcomp.c:128
 msgid "Invalid regular expression"
 msgstr ""
 
-#: lib/regcomp.c:137
+#: lib/regcomp.c:131
 msgid "Invalid collation character"
 msgstr ""
 
-#: lib/regcomp.c:140
+#: lib/regcomp.c:134
 msgid "Invalid character class name"
 msgstr ""
 
-#: lib/regcomp.c:143
+#: lib/regcomp.c:137
 msgid "Trailing backslash"
 msgstr ""
 
-#: lib/regcomp.c:146
+#: lib/regcomp.c:140
 msgid "Invalid back reference"
 msgstr ""
 
-#: lib/regcomp.c:149
+#: lib/regcomp.c:143
 msgid "Unmatched [, [^, [:, [., or [="
 msgstr ""
 
-#: lib/regcomp.c:152
+#: lib/regcomp.c:146
 msgid "Unmatched ( or \\("
 msgstr ""
 
-#: lib/regcomp.c:155
+#: lib/regcomp.c:149
 msgid "Unmatched \\{"
 msgstr ""
 
-#: lib/regcomp.c:158
+#: lib/regcomp.c:152
 msgid "Invalid content of \\{\\}"
 msgstr ""
 
-#: lib/regcomp.c:161
+#: lib/regcomp.c:155
 msgid "Invalid range end"
 msgstr ""
 
-#: lib/regcomp.c:164
+#: lib/regcomp.c:158
 msgid "Memory exhausted"
 msgstr ""
 
-#: lib/regcomp.c:167
+#: lib/regcomp.c:161
 msgid "Invalid preceding regular expression"
 msgstr ""
 
-#: lib/regcomp.c:170
+#: lib/regcomp.c:164
 msgid "Premature end of regular expression"
 msgstr ""
 
-#: lib/regcomp.c:173
+#: lib/regcomp.c:167
 msgid "Regular expression too big"
 msgstr ""
 
-#: lib/regcomp.c:176
+#: lib/regcomp.c:170
 msgid "Unmatched ) or \\)"
 msgstr ""
 
-#: lib/regcomp.c:669
+#: lib/regcomp.c:650
 msgid "No previous regular expression"
-msgstr ""
-
-#: src/rcfile.c:1625
-#, c-format
-msgid "Put '%s %s' before first 'bind' command"
 msgstr ""

@@ -1,7 +1,7 @@
 # Manual translations
 
 Translations are maintained in this repository using MTL and manual review.
-No Translation Project downloads or upstream synchronization are used.
+The build does not download translations or synchronize them with upstream.
 
 - Use the local mano.pot template and edit the corresponding locale's .po file.
 - Preserve existing translator credits and copyright notices.

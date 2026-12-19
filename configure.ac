@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see https://www.gnu.org/licenses/.
 
-AC_INIT([Mano], [9.3-mano], [https://github.com/Sumon-Kayal/mano/issues], [mano], [https://github.com/Sumon-Kayal/mano])
+AC_INIT([Mano], [9.4-mano], [https://github.com/Sumon-Kayal/mano/issues], [mano], [https://github.com/Sumon-Kayal/mano])
 AC_CONFIG_SRCDIR([src/mano.c])
 AC_CANONICAL_HOST
 AM_INIT_AUTOMAKE([1.14])

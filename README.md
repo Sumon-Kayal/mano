@@ -1,6 +1,6 @@
 # Mano — A Nano Fork
 
-Mano is an independently maintained fork of [GNU nano](https://github.com/madnight/nano) 9.3, a lightweight terminal-based text editor.
+Mano is an independently maintained fork of [GNU nano](https://github.com/madnight/nano) 9.4, a lightweight terminal-based text editor.
 
 Mano retains the familiar Pico-inspired interface and editing features while using its own executable names, configuration, history, translations and release infrastructure. It can coexist with GNU nano without replacing the system's nano installation.
 
@@ -22,7 +22,7 @@ The following is an illustrative view of the editor in its default full-screen l
 
 ```text
 +--------------------------------------------------------------------+
-| Mano 9.3-mano                  filename                   Modified |
+| Mano 9.4-mano                  filename                   Modified |
 +--------------------------------------------------------------------+
 | This is the text window, displaying the contents of a buffer.       |
 |                                                                    |
@@ -51,13 +51,13 @@ To disable it for a session, run `MANO_NO_CAT_BACKGROUND=1 mano`. Set the enviro
 
 GNU nano was started in 1999 by Chris Allegretta as a freely distributable alternative to Pico, whose distribution terms and missing features posed limitations at the time. Nano retained Pico's approachable interface while adding capabilities such as undo and redo, regular-expression search and replace, syntax highlighting and multiple buffers.
 
-Mano builds on GNU nano 9.3 as an independent fork, retaining that editing philosophy while maintaining its own development, configuration and release infrastructure.
+Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philosophy while maintaining its own development, configuration and release infrastructure.
 
 ## Releases
 
-Current source version: **9.3-mano**.
+Current source version: **9.4-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tags beginning with `v` (for example, `v9.3-mano`) publish the Ubuntu artifacts automatically.
+Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tags beginning with `v` (for example, `v9.4-mano`) publish the Ubuntu artifacts automatically.
 
 ### Manual platform builds
 
@@ -111,8 +111,8 @@ The bootstrap uses locally installed Gnulib or previously imported sources; it d
 Download the generated source tarball from the Releases page (not GitHub's automatically generated source ZIP or tarball), install the build dependencies above, and run:
 
 ```sh
-tar -xzf mano-9.3-mano.tar.gz
-cd mano-9.3-mano
+tar -xzf mano-9.4-mano.tar.gz
+cd mano-9.4-mano
 ./configure --prefix=/usr/local --sysconfdir=/etc
 make -j"$(nproc)"
 make check
@@ -154,11 +154,13 @@ cp -n doc/sample.manorc ~/.manorc
 
 Edit the file and uncomment the syntax include line if desired.
 
+To use modern keyboard shortcuts, put `set modernbindings` before the first `bind` command in your `.manorc`. For example, Ctrl+Q quits and Ctrl+S saves. Use `set arrowcolor black,sky` to customize the `<` and `>` markers that indicate text beyond the edge of the screen.
+
 ## Development and translations
 
 Mano is maintained independently. There is no automatic upstream source synchronization, release publishing to GNU infrastructure, or Translation Project download.
 
-Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
+Afrikaans joins the 41 existing translation catalogs in Mano 9.4. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
 
 ## Project and bug reports
 
