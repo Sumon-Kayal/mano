@@ -144,6 +144,31 @@ def main():
         assert b"\x1b[38;2;18;52;86m" in output
         assert b"\x1b[38;2;101;67;33m" in output
         assert b"\x1b[38;2;171;205;239m" in output
+        # Selection exports leave the source's path and bytes unchanged.
+        target = Path(folder) / "export.txt"
+        p.write_text("abc\ndef")
+        run_editor(mano, [str(p)], [
+            (b"\x1ba", None), (b"\x05", None), (b"\x0f", b"[Selection]"),
+            (str(target).encode()+b"\r", b"Exported "), (b"\x18", None),
+        ])
+        assert target.read_bytes() == b"abc" and p.read_bytes() == b"abc\ndef"
+        run_editor(mano, ["+2", str(p)], [
+            (b"\x1ba", None), (b"\x05", None), (b"\x0f", b"[Selection]"),
+            (b"\x1ba", b"Append"), (str(target).encode()+b"\r", b"Append/prepend to existing file?"),
+            (b"y\r", b"Exported "), (b"\x18", None),
+        ])
+        assert target.read_bytes() == b"abcdef"
+        run_editor(mano, [str(p)], [
+            (b"\x1ba", None), (b"\x05", None), (b"\x0f", b"[Selection]"),
+            (b"\x1bp", b"Prepend"), (str(target).encode()+b"\r", b"Append/prepend to existing file?"),
+            (b"y\r", b"Exported "), (b"\x18", None),
+        ])
+        assert target.read_bytes() == b"abcabcdef"
+        run_editor(mano, [str(p)], [
+            (b"\x0f", b"File Name to Write:"), (b"\x1bd", b"[DOS]"),
+            (b"\r", b"Wrote "), (b"\x18", None),
+        ], nano_defaults=True)
+        assert p.read_bytes() == b"abc\r\ndef\r\n"
         # New editor commands exercise the actual key dispatch and file output.
         p = Path(folder) / "sample.rs"
         p.write_text("let x = 1;\n", encoding="utf-8")

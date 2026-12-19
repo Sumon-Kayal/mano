@@ -31,6 +31,7 @@ const HELP:&[&str]=&[
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
     "File prompts: Tab filename completion, ^T file browser",
+    "Write prompt: M-A append, M-P prepend, M-D DOS, M-M Mac, M-B backup, M-O selection",
     "^T Execute tool  M-L Lint  M-T Format  M-$ Spelling correction",
     "M-< / M-> Previous / next linter diagnostic",
     "^Z Suspend (when enabled)",
@@ -358,6 +359,7 @@ pub(crate) fn binding_target(name:&str)->Option<KeyEvent>{
 }
 #[derive(Clone)]
 enum MacroAction{Key(KeyEvent),Paste(String)}
+struct WritePrompt{mode:storage::WriteMode,format:storage::FileFormat,backup:bool,selection:bool}
 struct Completion{buffer:usize,revision:u64,start:usize,end:usize,choices:Vec<String>,index:usize}
 #[derive(PartialEq,Eq)]
 struct VisualKey{buffer:usize,revision:u64,avail:usize,tab:usize,soft:bool,atblanks:bool}
@@ -635,6 +637,9 @@ impl App {
         out.flush()
     }
     fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
+        self.prompt_options(out,label,initial,None)
+    }
+    fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
         let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
         let is_replace=label=="Replace with: ";let is_command=label.ends_with(" command: ");
@@ -646,7 +651,11 @@ impl App {
             self.render_for(out,true)?;
             let (w,h)=terminal::size()?;if h<5 || w<12 {match self.next_event()?{Event::Key(k) if k.code==KeyCode::Esc=>return Ok(None),_=>continue}}
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
-            let label=if modes.is_empty(){label.to_owned()}else{format!("{label}[{modes}] ")};
+            let label=if let Some(opts)=write.as_deref(){
+                let action=match opts.mode{storage::WriteMode::Overwrite=>"File Name to Write: ",storage::WriteMode::Append=>"File Name to Append to: ",storage::WriteMode::Prepend=>"File Name to Prepend to: "};
+                let format=match opts.format{storage::FileFormat::Unix=>"",storage::FileFormat::Dos=>"[DOS] ",storage::FileFormat::Mac=>"[Mac] "};
+                format!("{action}{format}{}{}",if opts.selection{"[Selection] "}else{""},if opts.backup{"[Backup] "}else{""})
+            }else if modes.is_empty(){label.to_owned()}else{format!("{label}[{modes}] ")};
             let prefix=clip(&label,(w as usize/2).max(1));
             let prefix_w=width(&prefix.chars().collect::<Vec<_>>(),8);
             let space=(w as usize).saturating_sub(prefix_w).max(1);
@@ -654,6 +663,10 @@ impl App {
             let visible=clip(&s[start..].iter().collect::<String>(),space);
             let status=layout_for(&self.cfg,h as usize,true).status as u16;
             painted_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext,self.cfg.interface_colors.get("promptcolor").copied())?;
+            if write.is_some()&&layout_for(&self.cfg,h as usize,true).help{
+                safe_line(out,h-2,"M-A Append  M-P Prepend  M-D DOS  M-M Mac  M-B Backup",w as usize,false)?;
+                safe_line(out,h-1,"Enter Write  ^C Cancel  ^T Browse  M-O Whole buffer/selection",w as usize,false)?;
+            }
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
@@ -662,6 +675,19 @@ impl App {
                     (KeyCode::Esc,_)|(KeyCode::Char('c'),KeyModifiers::CONTROL)=>return Ok(None),
                     (KeyCode::Char('q'),KeyModifiers::CONTROL) if self.cfg.modernbindings=>return Ok(None),
                     (KeyCode::Enter,_)=>return Ok(Some(s.iter().collect())),
+                    (KeyCode::Char(c),m) if write.is_some() && m.contains(KeyModifiers::ALT)=>{
+                        let opts=write.as_deref_mut().unwrap();
+                        use storage::{WriteMode,FileFormat};
+                        match c.to_ascii_lowercase(){
+                            'a'=>opts.mode=if opts.mode==WriteMode::Append{WriteMode::Overwrite}else{WriteMode::Append},
+                            'p'=>opts.mode=if opts.mode==WriteMode::Prepend{WriteMode::Overwrite}else{WriteMode::Prepend},
+                            'd'=>opts.format=if opts.format==FileFormat::Dos{FileFormat::Unix}else{FileFormat::Dos},
+                            'm'=>opts.format=if opts.format==FileFormat::Mac{FileFormat::Unix}else{FileFormat::Mac},
+                            'b'=>opts.backup=!opts.backup,
+                            'o' if self.b().selection().is_some()=>opts.selection=!opts.selection,
+                            _=>{}
+                        }
+                    },
                     (KeyCode::Char(c),m) if is_search && m.contains(KeyModifiers::ALT) && matches!(c.to_ascii_lowercase(),'c'|'r'|'b'|'w')=>{
                         match c.to_ascii_lowercase(){'c'=>self.case=!self.case,'r'=>self.regex=!self.regex,'b'=>self.search_backwards=!self.search_backwards,'w'=>self.whole_word=!self.whole_word,_=>{}}
                     }
@@ -765,19 +791,35 @@ impl App {
     fn write(&mut self,out:&mut Stdout,ask:bool)->io::Result<bool> {
         if !self.writable(){return Ok(false)}
         let old=self.b().path.clone();
+        let mut options=WritePrompt{mode:storage::WriteMode::Overwrite,format:storage::FileFormat::of(self.b()),backup:self.cfg.backup,selection:ask&&!self.restricted&&self.b().selection().is_some()};
         let p=if ask || old.is_none() {
             if self.restricted {
                 match old.clone(){Some(p)=>p,None=>{self.message("Restricted mode: no filename");return Ok(false)}}
             } else {
-                let initial=old.as_ref().map(|p|p.to_string_lossy().into_owned()).unwrap_or_default();
-                let Some(name)=self.prompt(out,"File Name to Write: ",&initial)? else {self.message("Cancelled");return Ok(false)};
+                let initial=if options.selection{String::new()}else{old.as_ref().map(|p|p.to_string_lossy().into_owned()).unwrap_or_default()};
+                let Some(name)=self.prompt_options(out,"File Name to Write: ",&initial,if ask{Some(&mut options)}else{None})? else {self.message("Cancelled");return Ok(false)};
                 if name.is_empty(){self.error("Filename required");return Ok(false)}
                 storage::expand(&name)
             }
         } else {old.clone().unwrap()};
         if self.restricted && old.as_deref()!=Some(p.as_path()) {self.message("Restricted mode: save-as disabled");return Ok(false)}
-        let backup=self.cfg.backup;
+        let backup=options.backup;
         let resolved=match storage::scoped_path(&p,self.cfg.operatingdir.as_deref()){Ok(p)=>p,Err(e)=>{self.error(format!("Write failed: {e}"));return Ok(false)}};
+        if options.selection||options.mode!=storage::WriteMode::Overwrite{
+            if self.buffers.iter().any(|b|b.path.as_ref()==Some(&resolved)){self.error("Cannot export into an open buffer's file");return Ok(false)}
+            let mut allow_existing=false;
+            if resolved.exists()&&options.mode!=storage::WriteMode::Overwrite{
+                let Some(answer)=self.prompt(out,"Append/prepend to existing file? Y/N ","")?else{return Ok(false)};
+                if !answer.eq_ignore_ascii_case("y"){self.message("Write cancelled");return Ok(false)}
+                allow_existing=true;
+            }
+            let _lock=if self.cfg.locking{match storage::lock(&resolved){Ok(l)=>Some(l),Err(e)=>{self.error(format!("Lock failed: {e}"));return Ok(false)}}}else{None};
+            let range=if options.selection{self.b().selection().unwrap_or(0..self.b().text.len())}else{0..self.b().text.len()};
+            return match storage::export(self.b(),&resolved,range,options.mode,options.format,backup,self.cfg.backupdir.as_deref(),self.cfg.operatingdir.as_deref(),!self.cfg.nonewlines&&!options.selection,allow_existing){
+                Ok(())=>{self.message(format!("Exported {}",p.display()));Ok(true)},
+                Err(e)=>{self.error(format!("Write failed: {e}"));Ok(false)}
+            }
+        }
         if old.as_ref()==Some(&resolved) && self.b().unread.is_some() && !self.b().is_fifo(){
             let Some(answer)=self.prompt(out,"Replace unread file? Y/N ","")?else{return Ok(false)};
             if !answer.eq_ignore_ascii_case("y"){self.message("Write cancelled");return Ok(false)}
@@ -788,7 +830,7 @@ impl App {
             }
         }else{None};
         let backupdir=self.cfg.backupdir.clone();let root=self.cfg.operatingdir.clone();let ensure_newline=!self.cfg.nonewlines;
-        match storage::save_with_options(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref(),ensure_newline) {
+        match storage::save_with_format(self.bmut(),&resolved,backup,backupdir.as_deref(),root.as_deref(),ensure_newline,options.format) {
             Ok(())=>{if let Some(l)=new_lock{self.bmut().lock=Some(l);}self.message(format!("Wrote {}",p.display()));Ok(true)}
             Err(e)=>{self.error(format!("Write failed: {e}"));Ok(false)}
         }

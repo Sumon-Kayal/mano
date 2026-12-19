@@ -47,9 +47,18 @@ fn copy_xattrs(from:&fs::File,to:&fs::File)->io::Result<()> {
     }
     Ok(())
 }
-fn encoded(b:&Buffer)->io::Result<Vec<u8>>{
-    let s=b.string();
-    let s=if b.crlf{s.replace('\n',"\r\n")}else if b.cr{s.replace('\n',"\r")}else{s};
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum FileFormat{Unix,Dos,Mac}
+impl FileFormat{
+    pub fn of(b:&Buffer)->Self{if b.crlf{Self::Dos}else if b.cr{Self::Mac}else{Self::Unix}}
+    fn ending(self)->&'static [u8]{match self{Self::Unix=>b"\n",Self::Dos=>b"\r\n",Self::Mac=>b"\r"}}
+}
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum WriteMode{Overwrite,Append,Prepend}
+fn encoded(b:&Buffer)->io::Result<Vec<u8>>{encoded_range(b,0..b.text.len(),FileFormat::of(b))}
+fn encoded_range(b:&Buffer,range:std::ops::Range<usize>,format:FileFormat)->io::Result<Vec<u8>>{
+    let s:String=b.text.get(range).ok_or_else(||invalid("Invalid export range"))?.iter().collect();
+    let s=match format{FileFormat::Dos=>s.replace('\n',"\r\n"),FileFormat::Mac=>s.replace('\n',"\r"),FileFormat::Unix=>s};
     if b.byte_mode{
         s.chars().map(|c|u8::try_from(c as u32).map_err(|_|invalid("Byte-mode file contains a character outside U+0000..U+00FF; save cancelled"))).collect()
     }else{Ok(s.into_bytes())}
@@ -135,6 +144,10 @@ pub fn open_with_conversion(path:&Path,convert:bool) -> io::Result<Buffer> {
 #[cfg(test)]
 pub fn save(b:&mut Buffer,path:&Path,backup:bool)->io::Result<()>{save_with_options(b,path,backup,None,None,false)}
 pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&Path>,root:Option<&Path>,ensure_newline:bool)->io::Result<()> {
+    let format=FileFormat::of(b);
+    save_with_format(b,path,backup,backupdir,root,ensure_newline,format)
+}
+pub fn save_with_format(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&Path>,root:Option<&Path>,ensure_newline:bool,format:FileFormat)->io::Result<()> {
     let path=scoped_path(path,root)?;
     let same=b.path.as_ref()==Some(&path);
     let unread=if same{b.unread.clone()}else{None};
@@ -142,6 +155,7 @@ pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&
         let now=fs::metadata(&path)?;
         if is_fifo(meta){
             if !same_identity(meta,&now){return Err(invalid("Named pipe changed since opening"))}
+            if format!=FileFormat::of(b){return Err(invalid("Cannot change named pipe format"))}
             return save_fifo(b,&path,meta);
         }
         if !unchanged(meta,&now){return Err(invalid("Unread file changed on disk"))}
@@ -170,11 +184,8 @@ pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&
     // Byte-mode and FIFO data must remain lossless. Text-mode files use
     // Nano's final-newline policy unless --nonewlines has been requested.
     let add_newline=ensure_newline&&!b.byte_mode&&!b.text.is_empty()&&b.text.last()!=Some(&'\n');
-    let mut s=encoded(b)?;
-    if add_newline{
-        let ending:&[u8]=if b.crlf{b"\r\n"}else if b.cr{b"\r"}else{b"\n"};
-        s.extend_from_slice(ending);
-    }
+    let mut s=encoded_range(b,0..b.text.len(),format)?;
+    if add_newline{s.extend_from_slice(format.ending());}
     tmp.write_all(&s)?;
     #[cfg(target_os="linux")]
     if current.is_some(){copy_xattrs(&fs::File::open(&path)?,tmp.as_file())?;}
@@ -216,9 +227,28 @@ pub fn save_with_options(b:&mut Buffer,path:&Path,backup:bool,backupdir:Option<&
         let cursor=b.cursor;let mark=b.mark;let end=b.text.len();
         b.replace(end..end,vec!['\n']);b.edit_positions(cursor,mark);
     }
+    b.crlf=format==FileFormat::Dos;b.cr=format==FileFormat::Mac;
     b.path=Some(path); b.disk=Some(s); b.unread=None; b.saved();
     #[cfg(unix)] fs::File::open(&parent)?.sync_all()?;
     Ok(())
+}
+
+// Export without changing the source buffer, cursor, modification state or
+// path. Append/prepend preserve the existing destination's bytes exactly;
+// the same atomic writer enforces metadata, backup and conflict safeguards.
+pub fn export(b:&Buffer,path:&Path,range:std::ops::Range<usize>,mode:WriteMode,format:FileFormat,backup:bool,backupdir:Option<&Path>,root:Option<&Path>,ensure_newline:bool,allow_existing:bool)->io::Result<()>{
+    let path=scoped_path(path,root)?;
+    if b.path.as_ref()==Some(&path){return Err(invalid("Cannot export into the source file"))}
+    let complete=range.start==0&&range.end==b.text.len();
+    let mut payload=encoded_range(b,range,format)?;
+    if ensure_newline&&complete&&!b.byte_mode&&!b.text.is_empty()&&b.text.last()!=Some(&'\n'){payload.extend_from_slice(format.ending());}
+    let mut target=open_with_conversion(&path,false)?;
+    if target.disk.is_some()&&(mode==WriteMode::Overwrite||!allow_existing){return Err(invalid("Existing export file was not confirmed"))}
+    let original=target.disk.as_deref().unwrap_or(&[]);
+    let bytes=match mode{WriteMode::Overwrite=>payload,WriteMode::Append=>[original,payload.as_slice()].concat(),WriteMode::Prepend=>[payload.as_slice(),original].concat()};
+    target.text=bytes.iter().copied().map(char::from).collect();
+    target.byte_mode=true;target.crlf=false;target.cr=false;
+    save_with_options(&mut target,&path,backup,backupdir,root,false)
 }
 
 // Pipes are output streams, not regular files. Do not read, rename, back up,
@@ -255,6 +285,22 @@ fn open(path:&Path)->io::Result<Buffer>{open_with_conversion(path,true)}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn export_and_format_keep_source_and_target_safe(){
+        let d=tempfile::tempdir().unwrap();let source=d.path().join("source");let output=d.path().join("output");
+        fs::write(&source,b"abc\ndef").unwrap();let b=open(&source).unwrap();
+        fs::write(&output,[0xff,0x0a]).unwrap();
+        export(&b,&output,0..3,WriteMode::Append,FileFormat::Unix,false,None,None,false,true).unwrap();
+        assert_eq!(fs::read(&output).unwrap(),b"\xff\nabc");
+        export(&b,&output,4..7,WriteMode::Prepend,FileFormat::Mac,false,None,None,false,true).unwrap();
+        assert_eq!(fs::read(&output).unwrap(),b"def\xff\nabc");
+        assert!(export(&b,&output,0..3,WriteMode::Append,FileFormat::Unix,false,None,None,false,false).is_err());
+        assert!(export(&b,&source,0..3,WriteMode::Append,FileFormat::Unix,false,None,None,false,true).is_err());
+        assert!(export(&b,&output,0..3,WriteMode::Overwrite,FileFormat::Unix,false,None,None,false,true).is_err());
+        assert_eq!(b.string(),"abc\ndef");assert!(!b.dirty());
+        let mut b=b;save_with_format(&mut b,&source,false,None,None,true,FileFormat::Dos).unwrap();
+        assert_eq!(fs::read(&source).unwrap(),b"abc\r\ndef\r\n");
+        assert!(b.crlf&&!b.cr);
+    }
     #[test] fn final_newline_policy_preserves_encoding_and_failed_buffers(){
         let d=tempfile::tempdir().unwrap();let p=d.path().join("file");
         fs::write(&p,b"a\r\nb").unwrap();let mut b=open(&p).unwrap();
