@@ -34,7 +34,7 @@ const HELP:&[&str]=&[
     "M-Ins / M-\" Toggle anchor  M-PgUp / M-PgDn Previous / next anchor",
     "M-: Record macro  M-; Replay macro (editing and movement)",
     "Prompts: ^A/^E Home/End, ^B/^F Left/Right, ^K Clear to end, ^U Paste",
-    "File prompts: Tab filename completion, ^T file browser",
+    "File prompts: Tab common-prefix completion and matching names, ^T file browser",
     "Insert prompt: M-F toggle new buffer, M-N toggle conversion; search: ^R switch replace",
     "Browser: Home/End first/last, ^F/^B search names, M-F/M-B repeat, Ctrl-_ go to directory",
     "Horizontal scrolling: Ctrl-Alt-Left/Right (without softwrap or solo)",
@@ -277,26 +277,65 @@ fn word_char(c:char,wordbounds:bool,wordchars:&str)->bool{
 fn screen_cursor(rows:&[VisualRow],line:usize,cursor:usize)->usize{
     rows.iter().rposition(|r|r.line==line && r.range.start<=cursor).unwrap_or(0)
 }
-fn file_choices(input:&str,root:Option<&Path>,show_hidden:bool)->io::Result<Vec<(PathBuf,bool)>>{
-    let p=storage::expand(input);
-    let (dir,prefix)=if input.ends_with('/') || input.is_empty() {
-        (if input.is_empty(){PathBuf::from(".")}else{p},String::new())
-    }else{
-        (p.parent().filter(|s|!s.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf(),
-            p.file_name().and_then(|s|s.to_str()).unwrap_or("").to_owned())
-    };
+fn file_choices(input:&str,root:Option<&Path>,relative_to:Option<&Path>)->io::Result<Vec<(PathBuf,bool)>>{
+    let (dir,prefix)=input.rsplit_once('/').map_or_else(
+        ||(PathBuf::from("."),input),
+        |(dir,prefix)|(storage::expand(&format!("{dir}/")),prefix)
+    );
+    let dir=if !dir.is_absolute(){relative_to.map_or(dir.clone(),|base|base.join(&dir))}else{dir};
     let dir=storage::scoped_path(&dir,root)?;
     let mut choices=Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let entry=entry?;
         if let Some(name)=entry.file_name().to_str() {
-            if name.starts_with(&prefix) && (show_hidden || !name.starts_with('.') || prefix.starts_with('.')) {
-                if let Ok(path)=storage::scoped_path(&entry.path(),root){choices.push((path.clone(),path.is_dir()));}
+            if name.starts_with(prefix) {
+                let path=entry.path();
+                // Keep the directory entry's spelling (including a symlink
+                // name), but validate its resolved target against the scope.
+                if let Ok(target)=storage::scoped_path(&path,root){choices.push((path,target.is_dir()));}
             }
         }
     }
-    choices.sort_by(|a,b| b.1.cmp(&a.1).then_with(||a.0.cmp(&b.0)));
+    choices.sort_by(|a,b| b.1.cmp(&a.1)
+        .then_with(||browser_name(&a.0,false).to_lowercase().cmp(&browser_name(&b.0,false).to_lowercase()))
+        .then_with(||a.0.cmp(&b.0)));
     Ok(choices)
+}
+// Complete only the final component, leaving a relative or tilde prefix as
+// typed. Unicode scalars are never split; listing ambiguous matches does
+// not leave the current filename prompt.
+fn filename_completion(input:&str,choices:&[(PathBuf,bool)])->Option<(String,Vec<String>)>{
+    let names:Vec<_>=choices.iter().map(|(p,_)|browser_name(p,false)).collect();
+    let mut common=names.first()?.clone();
+    for name in names.iter().skip(1){
+        let bytes=common.chars().zip(name.chars()).take_while(|(a,b)|a==b).map(|(c,_)|c.len_utf8()).sum();
+        common.truncate(bytes);
+    }
+    let prefix=input.rfind('/').map_or("",|i|&input[..=i]);
+    let mut completed=format!("{prefix}{common}");
+    if choices.len()==1&&choices[0].1{completed.push('/');}
+    Some((completed,if names.len()>1{names}else{Vec::new()}))
+}
+fn completion_preview(out:&mut Stdout,names:&[String],layout:Layout,w:usize)->io::Result<()>{
+    if names.is_empty()||layout.body==0{return Ok(())}
+    let longest=names.iter().map(|s|width(&s.chars().collect::<Vec<_>>(),8)).max().unwrap_or(1).max(1).min(w.max(1));
+    let cols=((w+1)/(longest+2)).max(1);
+    let rows=names.len().div_ceil(cols).min(layout.body);
+    let capacity=rows*cols;
+    for row in 0..layout.body{
+        let mut line=String::new();
+        if row>=layout.body-rows{
+            let start=(row-(layout.body-rows))*cols;
+            for i in start..(start+cols).min(names.len()).min(capacity){
+                let name=if i+1==capacity&&names.len()>capacity{"(more)"}else{names[i].as_str()};
+                let clipped=clip(name,longest);let cells=width(&clipped.chars().collect::<Vec<_>>(),8);
+                line.push_str(&clipped);
+                if i+1<start+cols{line.push_str(&" ".repeat(longest.saturating_sub(cells)+2));}
+            }
+        }
+        safe_line(out,(layout.top+row) as u16,&line,w,false)?;
+    }
+    Ok(())
 }
 fn browser_name(path:&Path,parent:bool)->String{
     if parent{"..".into()}else{path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()}
@@ -443,7 +482,7 @@ pub(crate) fn menu_binding_target(name:&str,menu:&str)->Option<KeyEvent>{
         "cut" if !browser&&menu!="help"=>(KeyCode::Char('k'),KeyModifiers::CONTROL),
         "copy" if !browser&&menu!="help"=>(KeyCode::Char('6'),KeyModifiers::ALT),
         "paste" if !browser&&menu!="help"=>(KeyCode::Char('u'),KeyModifiers::CONTROL),
-        "tab" if file||history=>(KeyCode::Tab,KeyModifiers::NONE),
+        "tab" if file||history||menu=="gotodir"=>(KeyCode::Tab,KeyModifiers::NONE),
         "enter" if menu!="help"=>(KeyCode::Enter,KeyModifiers::NONE),
         "delete" if !browser&&menu!="help"=>(KeyCode::Delete,KeyModifiers::NONE),
         "backspace" if !browser&&menu!="help"=>(KeyCode::Backspace,KeyModifiers::NONE),
@@ -770,10 +809,11 @@ impl App {
         }
     }
     fn prompt(&mut self,out:&mut Stdout,label:&str,initial:&str)->io::Result<Option<String>> {
-        self.prompt_options(out,label,initial,None,None)
+        self.prompt_options(out,label,initial,None,None,None)
     }
-    fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>,mut read:Option<&mut ReadPrompt>)->io::Result<Option<String>> {
+    fn prompt_options(&mut self,out:&mut Stdout,label:&str,initial:&str,mut write:Option<&mut WritePrompt>,mut read:Option<&mut ReadPrompt>,directory_base:Option<&Path>)->io::Result<Option<String>> {
         let is_file=matches!(label,"Open file: "|"Insert file: "|"File Name to Write: ");
+        let is_directory=label=="Directory: ";
         let is_search=matches!(label,"Search: "|"Search backward: "|"Search to replace: ");
         let is_browser_search=matches!(label,"Search filenames: "|"Search filenames backward: ");
         let is_replace=label=="Replace with: ";let is_command=label.ends_with(" command: ");
@@ -785,6 +825,7 @@ impl App {
         let mut history=if is_search||is_browser_search{self.search_history.clone()}else if is_replace{self.replace_history.clone()}else if is_command{self.command_history.clone()}else{Vec::new()};
         let mut history_index=None;
         let mut history_completion:Option<(String,usize)>=None;
+        let mut filename_matches=Vec::new();
         let mut draft=initial.to_owned();
         let mut s:Vec<char>=initial.chars().collect();let mut at=s.len();
         loop {
@@ -795,7 +836,7 @@ impl App {
             let modes=if is_search{format!("{}{}{}{}",if self.case{"C"}else{""},if self.regex{"R"}else{""},if self.search_backwards{"B"}else{""},if self.whole_word{"W"}else{""})}else{String::new()};
             let menu=if let Some(opts)=read.as_deref(){if opts.execute{"execute"}else{"insert"}}
                 else if is_search{if self.search_replace{"replace"}else{"search"}}else{initial_menu};
-            let file_prompt=read.as_deref().map_or(is_file,|opts|!opts.execute);
+            let file_prompt=read.as_deref().map_or(is_file||is_directory,|opts|!opts.execute);
             let label=if let Some(opts)=write.as_deref(){
                 let action=match opts.mode{storage::WriteMode::Overwrite=>"File Name to Write: ",storage::WriteMode::Append=>"File Name to Append to: ",storage::WriteMode::Prepend=>"File Name to Prepend to: "};
                 let format=match opts.format{storage::FileFormat::Unix=>"",storage::FileFormat::Dos=>"[DOS] ",storage::FileFormat::Mac=>"[Mac] "};
@@ -812,7 +853,9 @@ impl App {
             let space=(w as usize).saturating_sub(prefix_w).max(1);
             let mut start=0;for &boundary in &boundaries{start=boundary;if start>=at||width(&s[start..at],8)<space{break;}}
             let visible=clip(&s[start..].iter().collect::<String>(),space);
-            let status=layout_for(&self.cfg,h as usize,true).status as u16;
+            let prompt_layout=layout_for(&self.cfg,h as usize,true);
+            completion_preview(out,&filename_matches,prompt_layout,w as usize)?;
+            let status=prompt_layout.status as u16;
             painted_line(out,status,&format!("{prefix}{visible}"),w as usize,true,self.cfg.boldtext,self.cfg.interface_colors.get("promptcolor").copied())?;
             if write.is_some()&&layout_for(&self.cfg,h as usize,true).help{
                 safe_line(out,h-2,"M-A Append  M-P Prepend  M-D DOS  M-M Mac  M-B Backup",w as usize,false)?;
@@ -824,10 +867,10 @@ impl App {
             let x=(prefix_w+width(&s[start..at],8)).min(w as usize-1);
             queue!(out,MoveTo(x as u16,status),Show)?;out.flush()?;
             match self.next_event()? {
-                Event::Paste(t)=>{history_completion=None;let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
+                Event::Paste(t)=>{history_completion=None;filename_matches.clear();let v:Vec<_>=t.chars().filter(|c|!c.is_control()).collect();let n=v.len();s.splice(at..at,v);at+=n;}
                 Event::Key(k) if k.kind!=KeyEventKind::Release=>{
                     let Some(k)=self.menu_key(menu,k)else{continue};
-                    if k.code!=KeyCode::Tab{history_completion=None;}
+                    if k.code!=KeyCode::Tab{history_completion=None;filename_matches.clear();}
                     let k=if k.modifiers==KeyModifiers::CONTROL{
                         let code=match k.code{
                             KeyCode::Char('a')=>KeyCode::Home,KeyCode::Char('e')=>KeyCode::End,
@@ -898,17 +941,18 @@ impl App {
                         }
                     }
                     (KeyCode::Tab,_) if file_prompt && !self.restricted=>{
-                        let input:String=s.iter().collect();
-                        if let Ok(choices)=file_choices(&input,self.cfg.operatingdir.as_deref(),false) {
-                            if choices.len()==1 {
-                                let (p,dir)=&choices[0];let mut t=p.to_string_lossy().into_owned();if *dir{t.push('/')}
-                                s=t.chars().collect();at=s.len();
-                            }else if !choices.is_empty(){
-                                if let Some(p)=self.browser(out,&input)?{s=p.chars().collect();at=s.len();}
+                        if at==s.len(){
+                            filename_matches.clear();
+                            let input:String=s.iter().collect();
+                            if let Ok(mut choices)=file_choices(&input,self.cfg.operatingdir.as_deref(),directory_base) {
+                                if is_directory{choices.retain(|(_,is_dir)|*is_dir);}
+                                if let Some((completed,names))=filename_completion(&input,&choices){
+                                    s=completed.chars().collect();at=s.len();filename_matches=names;
+                                }
                             }
                         }
                     }
-                    (KeyCode::Char('t'),m) if file_prompt && !self.restricted && m.contains(KeyModifiers::CONTROL)=>{
+                    (KeyCode::Char('t'),m) if file_prompt && !is_directory && !self.restricted && m.contains(KeyModifiers::CONTROL)=>{
                         let input:String=s.iter().collect();
                         if let Some(p)=self.browser(out,&input)?{
                             if read.is_some(){return Ok(Some(p))}
@@ -952,7 +996,7 @@ impl App {
         let mut browser_status=String::new();
         loop {
             let mut input=dir.to_string_lossy().into_owned();input.push('/');
-            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref(),true){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
+            let mut choices=match file_choices(&input,self.cfg.operatingdir.as_deref(),None){Ok(c)=>c,Err(e)=>{self.error(format!("Browser: {e}"));return Ok(None)}};
             let parent=dir.parent().filter(|p|self.cfg.operatingdir.as_ref().is_none_or(|r|p.starts_with(r)));
             if let Some(parent)=parent{choices.insert(0,(parent.to_path_buf(),true));}
             let (w,h)=terminal::size()?;let body=h.saturating_sub(2).max(1) as usize;
@@ -1015,7 +1059,7 @@ impl App {
                     KeyCode::Home=>selected=0,
                     KeyCode::End=>selected=choices.len().saturating_sub(1),
                     KeyCode::Char('_') if ctrl||alt=>{
-                        if let Some(name)=self.prompt(out,"Directory: ",&input)?{
+                        if let Some(name)=self.prompt_options(out,"Directory: ","",None,None,Some(&dir))?{
                             let candidate=storage::expand(&name);
                             let candidate=if candidate.is_absolute(){candidate}else{dir.join(candidate)};
                             match storage::scoped_path(&candidate,self.cfg.operatingdir.as_deref()){
@@ -1029,7 +1073,14 @@ impl App {
                     KeyCode::PageUp=>selected=selected.saturating_sub(body),
                     KeyCode::PageDown=>selected=(selected+body).min(choices.len().saturating_sub(1)),
                     KeyCode::Enter=>if let Some((p,is_dir))=choices.get(selected){
-                        if *is_dir{dir=p.clone();selected=0;top=0;}else{return Ok(Some(p.to_string_lossy().into_owned()))}
+                        if *is_dir{
+                            // Resolve again when entering a symlink, so parent
+                            // navigation stays within the validated directory.
+                            match storage::scoped_path(p,self.cfg.operatingdir.as_deref()){
+                                Ok(next) if next.is_dir()=>{dir=next;selected=0;top=0;},
+                                _=>browser_status="Browser: invalid directory".into(),
+                            }
+                        }else{return Ok(Some(p.to_string_lossy().into_owned()))}
                     },
                     _=>{}
                 }
@@ -1066,7 +1117,7 @@ impl App {
                 match old.clone(){Some(p)=>p,None=>{self.message("Restricted mode: no filename");return Ok(false)}}
             } else {
                 let initial=if options.selection{String::new()}else{old.as_ref().map(|p|p.to_string_lossy().into_owned()).unwrap_or_default()};
-                let Some(name)=self.prompt_options(out,"File Name to Write: ",&initial,if ask{Some(&mut options)}else{None},None)? else {self.message("Cancelled");return Ok(false)};
+                let Some(name)=self.prompt_options(out,"File Name to Write: ",&initial,if ask{Some(&mut options)}else{None},None,None)? else {self.message("Cancelled");return Ok(false)};
                 if name.is_empty(){self.error("Filename required");return Ok(false)}
                 storage::expand(&name)
             }
@@ -1138,7 +1189,7 @@ impl App {
         if !new_buffer && !self.writable(){return Ok(())}
         let mut options=ReadPrompt{new_buffer,convert:!self.cfg.no_convert,execute,pipe:false};
         let label=if execute{"execute command: "}else if new_buffer{"Open file: "}else{"Insert file: "};
-        let Some(name)=self.prompt_options(out,label,"",None,Some(&mut options))? else{return Ok(())};
+        let Some(name)=self.prompt_options(out,label,"",None,Some(&mut options),None)? else{return Ok(())};
         if name.is_empty(){return Ok(())}
         if options.execute{return self.execute_input(out,&name,&options)}
         let new_buffer=options.new_buffer;
@@ -1788,13 +1839,34 @@ mod tests {
         assert_eq!(browser_match(&choices,2,true,"..",false),Some(0));
         assert_eq!(browser_match(&[],0,false,"one",false),None);
     }
-    #[test] fn browser_includes_dotfiles_but_empty_completion_does_not(){
+    #[test] fn filename_completion_common_prefix_and_directory(){
+        let choices=vec![(PathBuf::from("/tmp/猫-alpha"),false),(PathBuf::from("/tmp/猫-beta"),false)];
+        assert_eq!(filename_completion("~/猫",&choices),Some(("~/猫-".into(),vec!["猫-alpha".into(),"猫-beta".into()])));
+        assert_eq!(filename_completion("./di",&[(PathBuf::from("/tmp/dir"),true)]),Some(("./dir/".into(),vec![])));
+        assert_eq!(filename_completion("x",&[]),None);
+    }
+    #[test] fn file_list_includes_dotfiles_and_sorts_case_insensitively(){
         let dir=tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join(".hidden"),"").unwrap();
-        std::fs::write(dir.path().join("visible"),"").unwrap();
+        std::fs::write(dir.path().join("Z"),"").unwrap();
+        std::fs::write(dir.path().join("a"),"").unwrap();
+        std::fs::create_dir(dir.path().join("dir")).unwrap();
         let input=format!("{}/",dir.path().display());
-        assert_eq!(file_choices(&input,None,false).unwrap().len(),1);
-        assert_eq!(file_choices(&input,None,true).unwrap().len(),2);
+        let names:Vec<_>=file_choices(&input,None,None).unwrap().iter().map(|(p,_)|browser_name(p,false)).collect();
+        assert_eq!(names,vec!["dir",".hidden","a","Z"]);
+        assert_eq!(file_choices("d",None,Some(dir.path())).unwrap().len(),1);
+    }
+    #[cfg(unix)]
+    #[test] fn filename_completion_keeps_link_name_and_checks_scope(){
+        let dir=tempfile::tempdir().unwrap();let outside=tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("real"),"").unwrap();
+        std::fs::write(outside.path().join("real"),"").unwrap();
+        std::os::unix::fs::symlink(dir.path().join("real"),dir.path().join("alias")).unwrap();
+        std::os::unix::fs::symlink(outside.path().join("real"),dir.path().join("escape")).unwrap();
+        let root=std::fs::canonicalize(dir.path()).unwrap();
+        let choices=file_choices("a",Some(&root),Some(&root)).unwrap();
+        assert_eq!(filename_completion("a",&choices).unwrap().0,"alias");
+        assert!(file_choices("e",Some(&root),Some(&root)).unwrap().is_empty());
     }
     #[test] fn grapheme_display_width(){
         let chars="👨‍👩‍👧‍👦e\u{301}".chars().collect::<Vec<_>>();

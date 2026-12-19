@@ -35,8 +35,7 @@ def exercise(binary, rust):
         ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
         assert target.read_bytes() == b"INSERTED_CONTENT\nINITIAL_CONTENT\n", binary
 
-        # The browser must expose a dotfile (but ordinary empty-prefix
-        # completion still hides it) and support the C browser's exit key.
+        # The browser must expose a dotfile and support the C browser's exit key.
         subdir = root / "browser"
         subdir.mkdir()
         hidden = subdir / ".hidden"
@@ -83,6 +82,51 @@ def exercise(binary, rust):
             (b"\x18", None),
         ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
         assert target.read_bytes() == b"SECOND_CONTENT\nINITIAL_CONTENT\n", binary
+
+        # Ambiguous filenames extend the common prefix and display choices
+        # without leaving the prompt. A suffix then selects the desired file.
+        complete = root / "completion"
+        complete.mkdir()
+        (complete / "prefix-alpha.txt").write_bytes(b"ALPHA_CONTENT\n")
+        (complete / "prefix-beta.txt").write_bytes(b"BETA_CONTENT\n")
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            (b"~/completion/pre\t", b"prefix-beta.txt"),
+            (b"beta.txt\r", b"BETA_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"BETA_CONTENT\nINITIAL_CONTENT\n", binary
+
+        # Single completion preserves the alias spelling, not the target.
+        (complete / "alias.txt").symlink_to(complete / "prefix-alpha.txt")
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            (b"~/completion/alia\t", b"alias.txt"),
+            (b"\r", b"ALPHA_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"ALPHA_CONTENT\nINITIAL_CONTENT\n", binary
+
+        # The Go To Directory prompt completes relative directories, not files.
+        branch = subdir / "directory-only"
+        branch.mkdir()
+        (branch / "payload").write_bytes(b"DIRECTORY_CONTENT\n")
+        (subdir / "directory-file").write_text("not a directory")
+        target.write_bytes(b"INITIAL_CONTENT\n")
+        run_editor(binary, ["-L", str(target)], [
+            (b"\x12", prompt),
+            (os.fsencode(subdir) + b"/\x14", b"directory-file"),
+            (b"\x1bg", b"Directory"),
+            (b"direc\t\r", b"payload"),
+            (b"\x1b/\r", b"DIRECTORY_CONTENT"),
+            (b"\x13", b"Wrote "),
+            (b"\x18", None),
+        ], env=env, start_marker=b"INITIAL_CONTENT", nano_defaults=True)
+        assert target.read_bytes() == b"DIRECTORY_CONTENT\nINITIAL_CONTENT\n", binary
     print(f"Prompt and browser parity fixtures passed: {binary}")
 
 
