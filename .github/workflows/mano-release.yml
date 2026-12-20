@@ -23,10 +23,13 @@ on:
           - arm
           - x86_64
           - i686
+      full_regression:
+        description: 'Also test all 256 configure combinations on Ubuntu (16 jobs)'
+        type: boolean
+        default: false
   pull_request:
     branches: [master]
   push:
-    branches: [updatec]
     tags:
       - 'v*'
 
@@ -137,7 +140,7 @@ jobs:
 
   regression:
     name: Configure combinations (${{ matrix.shard }}/16)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/updatec'
+    if: github.event_name == 'workflow_dispatch' && inputs.full_regression
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -216,10 +219,8 @@ jobs:
           retention-days: 7
 
   termux:
-    name: Build Termux package (${{ inputs.termux_arch || 'aarch64' }})
-    if: >-
-      (github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/updatec')
+    name: Build Termux package (${{ inputs.termux_arch }})
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -267,7 +268,7 @@ jobs:
 
       - name: Cross-compile Android package
         env:
-          TARGET_ARCH: ${{ inputs.termux_arch || 'aarch64' }}
+          TARGET_ARCH: ${{ inputs.termux_arch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -280,7 +281,7 @@ jobs:
 
       - name: Verify and collect Termux artifacts
         env:
-          TARGET_ARCH: ${{ inputs.termux_arch || 'aarch64' }}
+          TARGET_ARCH: ${{ inputs.termux_arch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -299,7 +300,7 @@ jobs:
       - name: Upload Termux artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mano-termux-${{ inputs.termux_arch || 'aarch64' }}
+          name: mano-termux-${{ inputs.termux_arch }}
           path: release/
           if-no-files-found: error
           retention-days: 7

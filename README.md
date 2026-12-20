@@ -68,7 +68,9 @@ Download published builds from the [Releases page](https://github.com/Sumon-Kaya
 
 ### Manual platform builds
 
-In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Use the branch selector to choose your source and the platform input to choose `Ubuntu` (default), `Debian`, `Termux` or `All`. The Termux architecture selector is used only for `Termux` and `All`.
+GitHub enables manual runs when `.github/workflows/mano-release.yml` is on the repository's default branch. In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Choose the source branch and select `Ubuntu` (default), `Debian`, `Termux` or `All`. The Termux architecture selector applies to `Termux` and `All`.
+
+The optional **full_regression** input runs all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs. It is off by default. The Ubuntu 24.04 job also tests split UTF-8 input and bracketed pastes at the Russian save prompt.
 
 | Platform | Manual build artifact |
 | --- | --- |
@@ -98,10 +100,10 @@ sudo apt install build-essential autoconf automake autopoint gettext pkg-config 
   gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils git
 ```
 
-Clone and build:
+Clone the C development branch and build Mano with these commands.
 
 ```sh
-git clone https://github.com/Sumon-Kayal/mano.git
+git clone --branch master https://github.com/Sumon-Kayal/mano.git
 cd mano
 sh ./autogen.sh
 ./configure --prefix=/usr/local --sysconfdir=/etc
