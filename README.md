@@ -64,7 +64,7 @@ Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philo
 
 Current source version: **9.4-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tags beginning with `v` (for example, `v9.4-mano`) publish the Ubuntu artifacts automatically.
+Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). Maintainers publish releases manually. Pushing a tag does not start the Mano Release workflow.
 
 ### Manual platform builds
 
@@ -72,13 +72,17 @@ GitHub enables manual runs when `.github/workflows/mano-release.yml` is on the r
 
 The optional **full_regression** input runs all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs. It is off by default. The Ubuntu 24.04 job also tests split UTF-8 input and bracketed pastes at the Russian save prompt.
 
+Leave **publish_release** unchecked for downloadable Actions artifacts only. To publish, enter a tag such as `v9.4-mano` in **release_tag** and check **publish_release**. The tag does not need a `v` prefix. After the selected builds and tests pass, the workflow creates the release at the exact commit it built. An existing tag must point to that commit. Additional platforms can be uploaded to an existing release without overwriting assets.
+
+Each published platform has its own checksum file, such as `SHA256SUMS-mano-termux-aarch64`. The downloadable Actions artifacts retain the filename `SHA256SUMS`.
+
 | Platform | Manual build artifact |
 | --- | --- |
 | Ubuntu (latest runner, x86-64) | Installation and source tar.gz archives |
 | Debian 13 (x86-64) | Installation tar.gz archive |
 | Termux (Android) | Native .deb package for aarch64, arm, x86_64 or i686 |
 
-Ubuntu 24.04 remains a compatibility test for Linux Mint 22. Manual runs upload artifacts and checksums to Actions; they do not publish GitHub releases. The Termux job uses the official Termux package builder with Mano's own generated source archive, not GNU nano's source code. Select the architecture reported by `dpkg --print-architecture` in Termux.
+Ubuntu 24.04 tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder with Mano's own generated source archive. Select the architecture reported by `dpkg --print-architecture` in Termux.
 
 After a successful Termux build, download and extract its Actions artifact, then run the following inside Termux with the actual package filename:
 

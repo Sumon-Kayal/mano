@@ -27,18 +27,23 @@ on:
         description: 'Also test all 256 configure combinations on Ubuntu (16 jobs)'
         type: boolean
         default: false
+      release_tag:
+        description: 'Release tag (required for publishing, e.g. v9.4-mano)'
+        type: string
+        required: false
+      publish_release:
+        description: 'Publish the selected builds to GitHub Releases'
+        type: boolean
+        default: false
   pull_request:
     branches: [master]
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ inputs.publish_release && format('release-{0}', inputs.release_tag) || github.ref }}
+  cancel-in-progress: ${{ !inputs.publish_release }}
 
 jobs:
   build:
@@ -306,32 +311,92 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Publish tagged release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [build, compatibility]
+    name: Publish manual release
+    needs: [build, compatibility, regression, debian, termux]
+    # Unselected platforms are skipped. Every requested build and test must pass.
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish_release &&
+      !cancelled() && !failure() &&
+      (!inputs.full_regression || needs.regression.result == 'success') &&
+      ((inputs.platform != 'Ubuntu' && inputs.platform != 'All') ||
+       (needs.build.result == 'success' && needs.compatibility.result == 'success')) &&
+      ((inputs.platform != 'Debian' && inputs.platform != 'All') || needs.debian.result == 'success') &&
+      ((inputs.platform != 'Termux' && inputs.platform != 'All') || needs.termux.result == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      TAG: ${{ inputs.release_tag }}
     steps:
-      - name: Download verified build artifacts
+      - name: Validate release tag
+        shell: bash
+        run: |
+          if [[ -z "$TAG" || "$TAG" == -* || "$TAG" == refs/* ]] || ! git check-ref-format "refs/tags/$TAG"; then
+            echo "::error::Enter a valid release tag such as v9.4-mano when publishing."
+            exit 1
+          fi
+
+      - name: Download this run's platform artifacts
         uses: actions/download-artifact@v4
         with:
-          name: mano-ubuntu-x86_64
-          path: release
+          pattern: mano-*
+          path: artifacts
+          merge-multiple: false
 
-      - name: Verify checksums
-        run: cd release && sha256sum --check SHA256SUMS
+      - name: Verify and collect selected packages
+        shell: bash
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          TARGET_ARCH: ${{ inputs.termux_arch }}
+        run: |
+          set -euo pipefail
+          mkdir release
+          stage() (
+            cd "artifacts/$1"
+            shopt -s nullglob
+            files=(mano-*.tar.gz mano_*.deb)
+            if [[ "${#files[@]}" != "$2" ]]; then
+              echo "::error::Unexpected number of packages in $1"
+              exit 1
+            fi
+            # Compare the entire manifest so an unlisted file cannot be published.
+            sha256sum -- "${files[@]}" | cmp - SHA256SUMS
+            cp -- "${files[@]}" "$GITHUB_WORKSPACE/release/"
+            cp SHA256SUMS "$GITHUB_WORKSPACE/release/SHA256SUMS-$1"
+          )
+          case "$PLATFORM" in
+            Ubuntu) stage mano-ubuntu-x86_64 2 ;;
+            Debian) stage mano-debian-13-x86_64 1 ;;
+            Termux) stage "mano-termux-$TARGET_ARCH" 1 ;;
+            All)
+              stage mano-ubuntu-x86_64 2
+              stage mano-debian-13-x86_64 1
+              stage "mano-termux-$TARGET_ARCH" 1
+              ;;
+            *) exit 1 ;;
+          esac
 
       - name: Publish assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
+          # Resolve both lightweight and annotated tags against the commit we built.
+          ref="refs/tags/$TAG"
+          refs=$(git -c credential.helper='!gh auth git-credential' ls-remote --tags \
+            "$GITHUB_SERVER_URL/$GH_REPO.git" "$ref" "$ref^{}")
+          commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
+            END {print (peeled ? peeled : tag)}' <<< "$refs")
+          if [[ -n "$commit" && "$commit" != "$GITHUB_SHA" ]]; then
+            echo "::error::The release tag points to a different commit. Choose a new tag."
+            exit 1
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
+            test "$commit" = "$GITHUB_SHA"
             gh release upload "$TAG" release/*
           else
-            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes release/*
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes release/*
           fi
