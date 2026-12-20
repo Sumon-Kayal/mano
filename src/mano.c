@@ -321,7 +321,7 @@ void do_exit(void)
 		statusbar(_("Cancelled"));
 }
 
-/* Save the current buffer under the given name (or "nano.<pid>" when nameless)
+/* Save the current buffer under the given name (or "mano.<pid>" when nameless)
  * with suffix ".save".  If needed, the name is further suffixed to be unique. */
 void emergency_save(const char *filename)
 {

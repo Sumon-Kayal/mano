@@ -26,6 +26,7 @@ on:
   pull_request:
     branches: [master]
   push:
+    branches: [updatec]
     tags:
       - 'v*'
 
@@ -115,17 +116,54 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte locales
 
       - name: Bootstrap, compile and test
         run: |
           set -e
           sh ./autogen.sh
-          ./configure --prefix=/usr/local --sysconfdir=/etc
+          ./configure --prefix=/usr/local --sysconfdir=/etc --localedir="$RUNNER_TEMP/locale"
           make -j"$(nproc)"
           make check
           ./src/mano --version
           python3 .github/scripts/test-cat-background.py ./src/mano
+
+      - name: Test fragmented UTF-8 confirmation input
+        run: |
+          mkdir -p "$RUNNER_TEMP/locales" "$RUNNER_TEMP/locale/ru/LC_MESSAGES"
+          localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
+          msgfmt --check -o "$RUNNER_TEMP/locale/ru/LC_MESSAGES/mano.mo" po/ru.po
+          LOCPATH="$RUNNER_TEMP/locales" python3 .github/scripts/test-confirmation.py ./src/mano
+
+  regression:
+    name: Configure combinations (${{ matrix.shard }}/16)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/updatec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config gnulib \
+            libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils ccache
+      - name: Build 16 configurations
+        env:
+          CFLAGS: -O0
+          CC: ccache gcc
+        run: |
+          sh ./autogen.sh
+          export MAKEFLAGS="-j$(nproc)"
+          echo 'cache_file=config.cache' > "$RUNNER_TEMP/config.site"
+          export CONFIG_SITE="$RUNNER_TEMP/config.site"
+          ./nano-regress --shard=${{ matrix.shard }}/16
 
   debian:
     name: Build on Debian 13 (x86-64)
@@ -178,8 +216,10 @@ jobs:
           retention-days: 7
 
   termux:
-    name: Build Termux package (${{ inputs.termux_arch }})
-    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')
+    name: Build Termux package (${{ inputs.termux_arch || 'aarch64' }})
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/updatec')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -227,7 +267,7 @@ jobs:
 
       - name: Cross-compile Android package
         env:
-          TARGET_ARCH: ${{ inputs.termux_arch }}
+          TARGET_ARCH: ${{ inputs.termux_arch || 'aarch64' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -240,7 +280,7 @@ jobs:
 
       - name: Verify and collect Termux artifacts
         env:
-          TARGET_ARCH: ${{ inputs.termux_arch }}
+          TARGET_ARCH: ${{ inputs.termux_arch || 'aarch64' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -259,7 +299,7 @@ jobs:
       - name: Upload Termux artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: mano-termux-${{ inputs.termux_arch }}
+          name: mano-termux-${{ inputs.termux_arch || 'aarch64' }}
           path: release/
           if-no-files-found: error
           retention-days: 7

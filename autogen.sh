@@ -23,7 +23,7 @@ modules="
 	strcase
 	strcasestr-simple
 	strnlen
-	sys_wait
+	sys_wait-h
 	vsnprintf-posix
 	wchar-h
 	wctype-h
@@ -55,6 +55,7 @@ if [ ! -f lib/Makefile.am ] || [ ! -f m4/gnulib-comp.m4 ]; then
 		fi
 		case "$module" in
 			stdarg-h) legacy=stdarg ;;
+			sys_wait-h) legacy=sys_wait ;;
 			wchar-h) legacy=wchar ;;
 			*) legacy= ;;
 		esac
