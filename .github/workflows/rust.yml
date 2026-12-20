@@ -1,0 +1,91 @@
+name: Rust rewrite CI
+
+on:
+  pull_request:
+    branches: [rusty-mano]
+  push:
+    branches: [rust-rewrite, rusty-mano]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust editor (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select stable Rust
+        run: rustup update stable && rustup default stable
+      - name: Verify locked dependencies
+        run: cargo metadata --locked --format-version 1 --no-deps >/dev/null
+      - name: Test all targets
+        run: cargo test --locked --all-targets
+      - name: Build release binaries
+        run: cargo build --locked --release --bins
+      - name: Verify CLI
+        run: |
+          target/release/mano --version
+          target/release/mano --help
+          target/release/rmano --version
+          target/release/mano -I --listsyntaxes | grep -qx rust
+      - name: Exercise actual terminal editing
+        run: |
+          python3 rust/tests/pty_smoke.py target/release/mano target/release/rmano
+          python3 rust/tests/prompt_parity.py target/release/mano
+      - name: Create Linux packages
+        run: bash rust/package-linux.sh
+      - name: Upload native Rust binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: mano-rust-${{ matrix.os }}
+          path: |
+            target/release/mano
+            target/release/rmano
+            target/packages/*
+            Cargo.lock
+          if-no-files-found: error
+
+
+  differential:
+    name: Compare with target C editor (Ubuntu 24.04)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: c-reference
+          persist-credentials: false
+      - name: Install native C build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils
+      - name: Build the C editor from the exact PR target
+        working-directory: c-reference
+        run: |
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          ./src/mano --version
+      - name: Build the Rust editor
+        run: cargo +stable build --locked --release --bins
+      - name: Compare actual PTY behavior
+        run: python3 rust/tests/prompt_parity.py target/release/mano c-reference/src/mano

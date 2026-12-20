@@ -1,0 +1,43 @@
+name: Experimental Rust Termux build
+
+on:
+  pull_request:
+    branches: [rusty-mano]
+    paths: [Cargo.toml, Cargo.lock, 'rust/**', '.github/workflows/rust-termux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Rust Android target
+        run: rustup target add aarch64-linux-android
+      - name: Set up Android NDK compiler
+        run: |
+          # Download a pinned NDK directly: minimal runners may lack sdkmanager.
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/ndk.zip" https://dl.google.com/android/repository/android-ndk-r30-linux.zip
+          echo "5107f898313790e449e87eee2183d9a20602dee9  $RUNNER_TEMP/ndk.zip" | sha1sum --check
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          toolchain="$RUNNER_TEMP/android-ndk-r30/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$toolchain/aarch64-linux-android24-clang"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$toolchain/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CC_aarch64_linux_android=$toolchain/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+      - name: Cross-build arm64 Android executables
+        run: cargo build --locked --release --bins --target aarch64-linux-android
+      - name: Package for manual Termux testing
+        run: |
+          mkdir -p target/termux
+          install -m755 target/aarch64-linux-android/release/{mano,rmano} target/termux/
+          file target/termux/{mano,rmano}
+          tar -C target/termux -czf target/mano-rust-termux-arm64.tar.gz mano rmano
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mano-rust-termux-arm64
+          path: target/mano-rust-termux-arm64.tar.gz
+          if-no-files-found: error

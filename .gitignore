@@ -79,3 +79,6 @@ core
 /m4/.gitignore
 /m4/gnulib-cache.m4
 /snippet/
+
+# Native Rust build outputs
+/target/
