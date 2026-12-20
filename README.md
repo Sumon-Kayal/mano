@@ -66,23 +66,25 @@ Current source version: **9.4-mano**.
 
 Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). Maintainers publish releases manually. Pushing a tag does not start the Mano Release workflow.
 
-### Manual platform builds
+### Manual builds and releases
 
-GitHub enables manual runs when `.github/workflows/mano-release.yml` is on the repository's default branch. In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Choose the source branch and select `Ubuntu` (default), `Debian`, `Termux` or `All`. The Termux architecture selector applies to `Termux` and `All`.
+Open [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. GitHub shows the manual form when `.github/workflows/mano-release.yml` is on the repository's default branch.
 
-The optional **full_regression** input runs all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs. It is off by default. The Ubuntu 24.04 job also tests split UTF-8 input and bracketed pastes at the Russian save prompt.
+- **Architecture** is required and defaults to **All**. Choose one of the four 64-bit targets below to build it alone.
+- **Source branch** defaults to **Repository default**, which follows the default branch in GitHub settings. Choose `master` or `updatec` for Mano 9.4, or **Workflow branch** to build the branch selected under **Use workflow from**. The summary shows the source version and commit.
+- **Release tag** is optional. Leave it blank for download links in the run summary. Sign in to GitHub to use the links within 72 hours of upload. Enter a tag such as `v9.4-mano` to publish the selected builds after all requested checks pass.
+- **Full regression** optionally tests all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs.
 
-Leave **publish_release** unchecked for downloadable Actions artifacts only. To publish, enter a tag such as `v9.4-mano` in **release_tag** and check **publish_release**. The tag does not need a `v` prefix. After the selected builds and tests pass, the workflow creates the release at the exact commit it built. An existing tag must point to that commit. Additional platforms can be uploaded to an existing release without overwriting assets.
-
-Each published platform has its own checksum file, such as `SHA256SUMS-mano-termux-aarch64`. The downloadable Actions artifacts retain the filename `SHA256SUMS`.
-
-| Platform | Manual build artifact |
+| 64-bit target | Download |
 | --- | --- |
-| Ubuntu (latest runner, x86-64) | Installation and source tar.gz archives |
-| Debian 13 (x86-64) | Installation tar.gz archive |
-| Termux (Android) | Native .deb package for aarch64, arm, x86_64 or i686 |
+| Ubuntu 24.04 LTS (x86_64) | Installation archive |
+| Ubuntu latest (x86_64) | Installation archive and source archive |
+| Debian latest (x86_64) | Installation archive |
+| Termux (aarch64) | Android ARM64 `.deb` package |
 
-Ubuntu 24.04 tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder with Mano's own generated source archive. Select the architecture reported by `dpkg --print-architecture` in Termux.
+The workflow pins every job and any new tag to the same source commit. An existing tag must point to that commit. You can add more platforms to an existing release without replacing assets. Each release has separate checksum files for its targets. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
+
+Ubuntu 24.04 also tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder and Mano's own generated source archive. Check that `dpkg --print-architecture` reports `aarch64` in Termux.
 
 After a successful Termux build, download and extract its Actions artifact, then run the following inside Termux with the actual package filename:
 

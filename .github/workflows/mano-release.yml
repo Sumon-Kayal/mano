@@ -3,36 +3,34 @@ name: Mano Release
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: 'Select build target: Ubuntu, Debian, Termux or all platforms'
+      architecture:
+        description: '64-bit build target'
         type: choice
         required: true
-        default: Ubuntu
+        default: All
         options:
-          - Ubuntu
-          - Debian
-          - Termux
           - All
-      termux_arch:
-        description: 'Android architecture (used only for Termux or All)'
+          - Ubuntu 24.04 LTS (x86_64)
+          - Ubuntu latest (x86_64)
+          - Debian latest (x86_64)
+          - Termux (aarch64)
+      branch:
+        description: 'Source branch (Repository default follows GitHub settings)'
         type: choice
         required: true
-        default: aarch64
+        default: Repository default
         options:
-          - aarch64
-          - arm
-          - x86_64
-          - i686
-      full_regression:
-        description: 'Also test all 256 configure combinations on Ubuntu (16 jobs)'
-        type: boolean
-        default: false
+          - Repository default
+          - master
+          - updatec
+          - Workflow branch
       release_tag:
-        description: 'Release tag (required for publishing, e.g. v9.4-mano)'
+        description: 'Tag to publish on GitHub Releases. Leave blank for 72-hour downloads only.'
         type: string
         required: false
-      publish_release:
-        description: 'Publish the selected builds to GitHub Releases'
+        default: ''
+      full_regression:
+        description: 'Also test all 256 configure combinations on Ubuntu (16 jobs)'
         type: boolean
         default: false
   pull_request:
@@ -42,51 +40,125 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.publish_release && format('release-{0}', inputs.release_tag) || github.ref }}
-  cancel-in-progress: ${{ !inputs.publish_release }}
+  group: ${{ github.workflow }}-${{ inputs.release_tag && format('release-{0}', inputs.release_tag) || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    name: Build mano for Ubuntu (x86-64)
-    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
+  plan:
+    name: Select source and targets
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    env:
+      BRANCH: ${{ inputs.branch == 'Repository default' && github.event.repository.default_branch || inputs.branch == 'Workflow branch' && github.ref_name || inputs.branch }}
+    outputs:
+      sha: ${{ steps.source.outputs.commit }}
+      linux: ${{ steps.targets.outputs.linux }}
+      termux: ${{ steps.targets.outputs.termux }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
-
-      - name: Test Gnulib module selection
-        run: sh .github/scripts/test-bootstrap.sh
-
-      - name: Bootstrap without upstream Git synchronization
+      - name: Validate inputs and select builds
+        id: targets
+        env:
+          TARGET: ${{ inputs.architecture }}
+          TAG: ${{ inputs.release_tag }}
         shell: bash
         run: |
           set -euo pipefail
-          sh ./autogen.sh
+          termux=false
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Test the proposed merge on both Ubuntu runners.
+            ref="$GITHUB_SHA"
+            linux=(ubuntu-24.04 ubuntu-latest)
+          else
+            ref="refs/heads/$BRANCH"
+            git check-ref-format "$ref"
+            if [[ "$ref" == "$GITHUB_REF" ]]; then ref="$GITHUB_SHA"; fi
+            if [[ -n "$TAG" ]] && { [[ "$TAG" == -* || "$TAG" == refs/* ]] || ! git check-ref-format "refs/tags/$TAG"; }; then
+              echo "::error::Enter a valid release tag or leave it blank."
+              exit 1
+            fi
+            case "$TARGET" in
+              All) linux=(ubuntu-24.04 ubuntu-latest debian-latest); termux=true ;;
+              'Ubuntu 24.04 LTS (x86_64)') linux=(ubuntu-24.04) ;;
+              'Ubuntu latest (x86_64)') linux=(ubuntu-latest) ;;
+              'Debian latest (x86_64)') linux=(debian-latest) ;;
+              'Termux (aarch64)') linux=(); termux=true ;;
+              *) echo "::error::Select a 64-bit build target."; exit 1 ;;
+            esac
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "linux=$(jq -cn '$ARGS.positional' --args "${linux[@]}")" >> "$GITHUB_OUTPUT"
+          echo "termux=$termux" >> "$GITHUB_OUTPUT"
 
-      - name: Configure and compile release
+      - name: Resolve the source commit once for every job
+        uses: actions/checkout@v6
+        id: source
+        with:
+          ref: ${{ steps.targets.outputs.ref }}
+          persist-credentials: false
+
+      - name: Show source and version
+        env:
+          SHA: ${{ steps.source.outputs.commit }}
         run: |
+          version=$(sed -n 's/^AC_INIT(\[Mano\], \[\([^]]*\)\].*/\1/p' configure.ac)
+          printf 'Building Mano **%s** from `%s` at [`%.12s`](%s/%s/commit/%s).\n' \
+            "$version" "${BRANCH:-pull request}" "$SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    name: Build ${{ matrix.target }} (x86_64)
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.linux) }}
+    runs-on: ${{ matrix.target == 'debian-latest' && 'ubuntu-latest' || matrix.target }}
+    container: ${{ matrix.target == 'debian-latest' && 'debian:latest' || '' }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - name: Install build dependencies
+        run: |
+          as_root=()
+          if (( EUID != 0 )); then as_root=(sudo); fi
+          "${as_root[@]}" apt-get update
+          "${as_root[@]}" apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte locales
+
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Bootstrap, build and test
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          sh .github/scripts/test-bootstrap.sh
+          sh ./autogen.sh
           ./configure --prefix=/usr/local --sysconfdir=/etc
           make -j"$(nproc)"
-
-      - name: Run tests and version smoke test
-        run: |
           make check
           ./src/mano --version
           python3 .github/scripts/test-cat-background.py ./src/mano
 
-      - name: Package binaries and source
-        shell: bash
+      - name: Test fragmented UTF-8 confirmation input
+        if: matrix.target == 'ubuntu-24.04' && hashFiles('.github/scripts/test-confirmation.py') != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/locales"
+          localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
+          msgfmt --check -o "$RUNNER_TEMP/mano.mo" po/ru.po
+          sudo install -Dm644 "$RUNNER_TEMP/mano.mo" /usr/local/share/locale/ru/LC_MESSAGES/mano.mo
+          LOCPATH="$RUNNER_TEMP/locales" python3 .github/scripts/test-confirmation.py ./src/mano
+
+      - name: Package the installation and include source on Ubuntu latest
         run: |
           set -euo pipefail
           mkdir -p release
@@ -95,55 +167,30 @@ jobs:
           make DESTDIR="$stage" install
           test -x "$stage/usr/local/bin/mano"
           test "$(readlink "$stage/usr/local/bin/rmano")" = mano
-          tar -C "$stage" -czf release/mano-linux-x86_64.tar.gz .
-          make dist-gzip
-          cp mano-*.tar.gz release/
+          tar -C "$stage" -czf "release/mano-$TARGET-x86_64.tar.gz" .
+          if [[ "$TARGET" == ubuntu-latest ]]; then
+            make dist-gzip
+            cp mano-*.tar.gz release/
+          fi
           (cd release && sha256sum -- *.tar.gz > SHA256SUMS)
 
-      - name: Upload release artifacts
+      - name: Upload Linux artifacts
+        id: upload
         uses: actions/upload-artifact@v4
         with:
-          name: mano-ubuntu-x86_64
+          name: mano-${{ matrix.target }}-x86_64
           path: release/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
-  compatibility:
-    name: Build on Ubuntu 24.04 (Linux Mint 22 base)
-    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'All' || inputs.platform == 'Ubuntu'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Install distribution build dependencies
+      - name: Link the download in the run summary
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential autoconf automake autopoint gettext pkg-config \
-            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte locales
-
-      - name: Bootstrap, compile and test
-        run: |
-          set -e
-          sh ./autogen.sh
-          ./configure --prefix=/usr/local --sysconfdir=/etc --localedir="$RUNNER_TEMP/locale"
-          make -j"$(nproc)"
-          make check
-          ./src/mano --version
-          python3 .github/scripts/test-cat-background.py ./src/mano
-
-      - name: Test fragmented UTF-8 confirmation input
-        run: |
-          mkdir -p "$RUNNER_TEMP/locales" "$RUNNER_TEMP/locale/ru/LC_MESSAGES"
-          localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
-          msgfmt --check -o "$RUNNER_TEMP/locale/ru/LC_MESSAGES/mano.mo" po/ru.po
-          LOCPATH="$RUNNER_TEMP/locales" python3 .github/scripts/test-confirmation.py ./src/mano
+          printf '[Download %s (x86_64)](%s) · Available for 72 hours.\n' "$TARGET" "$URL" >> "$GITHUB_STEP_SUMMARY"
 
   regression:
+    needs: plan
     name: Configure combinations (${{ matrix.shard }}/16)
     if: github.event_name == 'workflow_dispatch' && inputs.full_regression
     runs-on: ubuntu-latest
@@ -153,8 +200,19 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
-      - uses: actions/checkout@v6
+      - name: Check out the selected source
+        uses: actions/checkout@v6
         with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Get the sharding script from the workflow revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: driver
+          sparse-checkout: nano-regress
+          sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Install build dependencies
         run: |
@@ -163,6 +221,7 @@ jobs:
             build-essential autoconf automake autopoint gettext pkg-config gnulib \
             libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils ccache
       - name: Build 16 configurations
+        working-directory: source
         env:
           CFLAGS: -O0
           CC: ccache gcc
@@ -171,67 +230,21 @@ jobs:
           export MAKEFLAGS="-j$(nproc)"
           echo 'cache_file=config.cache' > "$RUNNER_TEMP/config.site"
           export CONFIG_SITE="$RUNNER_TEMP/config.site"
-          ./nano-regress --shard=${{ matrix.shard }}/16
-
-  debian:
-    name: Build on Debian 13 (x86-64)
-    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Debian')
-    runs-on: ubuntu-latest
-    container: debian:13
-    timeout-minutes: 40
-    steps:
-      - name: Install build dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates git build-essential autoconf automake autopoint gettext \
-            pkg-config gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
-
-      - name: Check out source
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Bootstrap, build and test
-        run: |
-          sh .github/scripts/test-bootstrap.sh
-          sh ./autogen.sh
-          ./configure --prefix=/usr/local --sysconfdir=/etc
-          make -j"$(nproc)"
-          make check
-          ./src/mano --version
-          python3 .github/scripts/test-cat-background.py ./src/mano
-
-      - name: Package Debian installation archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release
-          stage="$(mktemp -d)"
-          trap 'rm -rf "$stage"' EXIT
-          make DESTDIR="$stage" install
-          test -x "$stage/usr/local/bin/mano"
-          test "$(readlink "$stage/usr/local/bin/rmano")" = mano
-          tar -C "$stage" -czf release/mano-debian-13-x86_64.tar.gz .
-          (cd release && sha256sum -- *.tar.gz > SHA256SUMS)
-
-      - name: Upload Debian artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: mano-debian-13-x86_64
-          path: release/
-          if-no-files-found: error
-          retention-days: 7
+          perl ../driver/nano-regress --shard=${{ matrix.shard }}/16
 
   termux:
-    name: Build Termux package (${{ inputs.termux_arch }})
-    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'All' || inputs.platform == 'Termux')
+    name: Build Termux (aarch64)
+    needs: plan
+    if: needs.plan.outputs.termux == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      TARGET_ARCH: aarch64
     steps:
       - name: Check out Mano
         uses: actions/checkout@v6
         with:
+          ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
 
       - name: Install host build dependencies
@@ -272,21 +285,13 @@ jobs:
           git -C "$builder" rev-parse HEAD
 
       - name: Cross-compile Android package
-        env:
-          TARGET_ARCH: ${{ inputs.termux_arch }}
         shell: bash
         run: |
           set -euo pipefail
-          case "$TARGET_ARCH" in
-            aarch64|arm|x86_64|i686) ;;
-            *) exit 1 ;;
-          esac
           cd "$RUNNER_TEMP/termux-packages"
           ./scripts/run-docker.sh ./build-package.sh -I -a "$TARGET_ARCH" mano
 
       - name: Verify and collect Termux artifacts
-        env:
-          TARGET_ARCH: ${{ inputs.termux_arch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -303,40 +308,35 @@ jobs:
           (cd release && sha256sum -- *.deb > SHA256SUMS)
 
       - name: Upload Termux artifacts
+        id: upload
         uses: actions/upload-artifact@v4
         with:
-          name: mano-termux-${{ inputs.termux_arch }}
+          name: mano-termux-aarch64
           path: release/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
+
+      - name: Link the download in the run summary
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '[Download Termux (aarch64)](%s) · Available for 72 hours.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Publish manual release
-    needs: [build, compatibility, regression, debian, termux]
-    # Unselected platforms are skipped. Every requested build and test must pass.
+    needs: [plan, linux, termux, regression]
+    # Only the requested jobs need to run. A blank tag always leaves downloads only.
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.publish_release &&
-      !cancelled() && !failure() &&
-      (!inputs.full_regression || needs.regression.result == 'success') &&
-      ((inputs.platform != 'Ubuntu' && inputs.platform != 'All') ||
-       (needs.build.result == 'success' && needs.compatibility.result == 'success')) &&
-      ((inputs.platform != 'Debian' && inputs.platform != 'All') || needs.debian.result == 'success') &&
-      ((inputs.platform != 'Termux' && inputs.platform != 'All') || needs.termux.result == 'success')
+      github.event_name == 'workflow_dispatch' && inputs.release_tag != '' &&
+      !cancelled() && !failure() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.linux == '[]' || needs.linux.result == 'success') &&
+      (needs.plan.outputs.termux != 'true' || needs.termux.result == 'success') &&
+      (!inputs.full_regression || needs.regression.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
-    env:
-      TAG: ${{ inputs.release_tag }}
     steps:
-      - name: Validate release tag
-        shell: bash
-        run: |
-          if [[ -z "$TAG" || "$TAG" == -* || "$TAG" == refs/* ]] || ! git check-ref-format "refs/tags/$TAG"; then
-            echo "::error::Enter a valid release tag such as v9.4-mano when publishing."
-            exit 1
-          fi
-
       - name: Download this run's platform artifacts
         uses: actions/download-artifact@v4
         with:
@@ -347,38 +347,36 @@ jobs:
       - name: Verify and collect selected packages
         shell: bash
         env:
-          PLATFORM: ${{ inputs.platform }}
-          TARGET_ARCH: ${{ inputs.termux_arch }}
+          LINUX_TARGETS: ${{ needs.plan.outputs.linux }}
+          TERMUX: ${{ needs.plan.outputs.termux }}
         run: |
           set -euo pipefail
           mkdir release
           stage() (
             cd "artifacts/$1"
             shopt -s nullglob
-            files=(mano-*.tar.gz mano_*.deb)
+            files=(mano-*.tar.gz mano_*_aarch64.deb)
             if [[ "${#files[@]}" != "$2" ]]; then
               echo "::error::Unexpected number of packages in $1"
               exit 1
             fi
-            # Compare the entire manifest so an unlisted file cannot be published.
+            # Each platform's checksum file gets a distinct release asset name.
             sha256sum -- "${files[@]}" | cmp - SHA256SUMS
             cp -- "${files[@]}" "$GITHUB_WORKSPACE/release/"
             cp SHA256SUMS "$GITHUB_WORKSPACE/release/SHA256SUMS-$1"
           )
-          case "$PLATFORM" in
-            Ubuntu) stage mano-ubuntu-x86_64 2 ;;
-            Debian) stage mano-debian-13-x86_64 1 ;;
-            Termux) stage "mano-termux-$TARGET_ARCH" 1 ;;
-            All)
-              stage mano-ubuntu-x86_64 2
-              stage mano-debian-13-x86_64 1
-              stage "mano-termux-$TARGET_ARCH" 1
-              ;;
-            *) exit 1 ;;
-          esac
+          targets=$(jq -r '.[]' <<< "$LINUX_TARGETS")
+          for target in $targets; do
+            count=1
+            if [[ "$target" == ubuntu-latest ]]; then count=2; fi
+            stage "mano-$target-x86_64" "$count"
+          done
+          if [[ "$TERMUX" == true ]]; then stage mano-termux-aarch64 1; fi
 
       - name: Publish assets
         env:
+          TAG: ${{ inputs.release_tag }}
+          BUILD_SHA: ${{ needs.plan.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
@@ -390,13 +388,13 @@ jobs:
             "$GITHUB_SERVER_URL/$GH_REPO.git" "$ref" "$ref^{}")
           commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
             END {print (peeled ? peeled : tag)}' <<< "$refs")
-          if [[ -n "$commit" && "$commit" != "$GITHUB_SHA" ]]; then
+          if [[ -n "$commit" && "$commit" != "$BUILD_SHA" ]]; then
             echo "::error::The release tag points to a different commit. Choose a new tag."
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            test "$commit" = "$GITHUB_SHA"
+            test "$commit" = "$BUILD_SHA"
             gh release upload "$TAG" release/*
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes release/*
+            gh release create "$TAG" --target "$BUILD_SHA" --title "$TAG" --generate-notes release/*
           fi
