@@ -40,6 +40,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
+    def test_selected_branches_cannot_access_shared_caches(self):
+        for name, job in JOBS.items():
+            with self.subTest(job=name):
+                mode = job.get("cache-mode", RELEASE.get("cache-mode"))
+                self.assertEqual(mode, "none")
+
     def test_manual_publishing_and_downloads(self):
         triggers = RELEASE["on"]
         self.assertNotIn("push", triggers)

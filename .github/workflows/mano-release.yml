@@ -39,6 +39,10 @@ on:
 permissions:
   contents: read
 
+# Manual builds can execute a different branch's code in the dispatching
+# branch's context. The jobs exchange artifacts and need no shared cache.
+cache-mode: none
+
 concurrency:
   group: ${{ github.workflow }}-${{ inputs.release_tag && format('release-{0}', inputs.release_tag) || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
