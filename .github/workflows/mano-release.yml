@@ -356,19 +356,64 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Resolve both lightweight and annotated tags against the commit we built.
           ref="refs/tags/$TAG"
-          refs=$(git -c credential.helper='!gh auth git-credential' ls-remote --tags \
-            "$GITHUB_SERVER_URL/$GH_REPO.git" "$ref" "$ref^{}")
-          commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
-            END {print (peeled ? peeled : tag)}' <<< "$refs")
-          if [[ -n "$commit" && "$commit" != "$BUILD_SHA" ]]; then
-            echo "::error::The release tag points to a different commit. Choose a new tag."
+          # Resolve annotated tags to their commit, just like lightweight tags.
+          check_tag() {
+            local refs
+            refs=$(git -c credential.helper='!gh auth git-credential' ls-remote --tags \
+              "$GITHUB_SERVER_URL/$GH_REPO.git" "$ref" "$ref^{}")
+            commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
+              END {print (peeled ? peeled : tag)}' <<< "$refs")
+            if [[ -z "$commit" && "$1" == allow-missing ]]; then return; fi
+            if [[ "$commit" != "$BUILD_SHA" ]]; then
+              echo "::error::Release tag missing or pointing to a different commit."
+              exit 1
+            fi
+          }
+
+          check_tag allow-missing
+          # A retry may resume this run's draft, but must leave other drafts alone.
+          marker="<!-- mano-release $GITHUB_RUN_ID -->"
+          if ! release=$(gh release view "$TAG" --json assets,isDraft,body 2>view.err); then
+            # Do not mistake an API or authentication failure for a missing release.
+            if ! grep -Fxq 'release not found' view.err; then cat view.err >&2; exit 1; fi
+            if [[ -z "$commit" ]]; then
+              # Create only. A concurrent push must never be overwritten.
+              gh api --method POST "repos/$GH_REPO/git/refs" --silent -f ref="$ref" -f sha="$BUILD_SHA"
+            fi
+            gh release create "$TAG" --draft --verify-tag --target "$BUILD_SHA" \
+              --title "$TAG" --generate-notes --notes "$marker"
+            release=$(gh release view "$TAG" --json assets,isDraft,body)
+          fi
+          draft=$(jq -r '.isDraft' <<< "$release")
+          if [[ "$draft" == true ]] && ! jq -e --arg marker "$marker" \
+              '(.body // "") | startswith($marker)' <<< "$release" >/dev/null; then
+            echo "::error::A draft already exists for this tag. Resume its original run."
             exit 1
           fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            test "$commit" = "$BUILD_SHA"
-            gh release upload "$TAG" release/*
-          else
-            gh release create "$TAG" --target "$BUILD_SHA" --title "$TAG" --generate-notes release/*
+
+          # Check every collision before uploading anything. Never replace published files.
+          missing=()
+          for file in release/*; do
+            name=${file##*/}
+            asset=$(jq -c --arg name "$name" '.assets[] | select(.name == $name)' <<< "$release")
+            if [[ -z "$asset" ]]; then
+              missing+=("$file")
+              continue
+            fi
+            sum=$(sha256sum < "$file")
+            if ! jq -e --arg digest "sha256:${sum%% *}" \
+                '.state == "uploaded" and .digest == $digest' <<< "$asset" >/dev/null; then
+              echo "::error::Cannot verify the existing $name against this build. No files uploaded."
+              exit 1
+            fi
+          done
+
+          check_tag required
+          if (( ${#missing[@]} )); then
+            gh release upload "$TAG" "${missing[@]}"
+          fi
+          if [[ "$draft" == true ]]; then
+            check_tag required
+            gh release edit "$TAG" --draft=false
           fi

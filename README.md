@@ -82,7 +82,9 @@ Open [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Relea
 | Debian latest (x86_64) | Installation archive |
 | Termux (aarch64) | Android ARM64 `.deb` package |
 
-The workflow pins every job and any new tag to the same source commit. An existing tag must point to that commit. You can add more platforms to an existing release without replacing assets. Each release has separate checksum files for its targets. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
+The workflow pins every job and any new tag to the same source commit. It checks the tag again before uploading files and before publishing a new draft. You can add more platforms to a published release without replacing assets. Each target has its own checksum file. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
+
+If publishing stops partway through, use **Re-run failed jobs** on the original run to resume its draft with the same build artifacts. The workflow skips files whose SHA-256 digests match and uploads only missing files. If an existing file differs or GitHub cannot verify its digest, the workflow stops before uploading anything. Use a new tag for a different build.
 
 Ubuntu 24.04 also tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder and Mano's own generated source archive. Check that `dpkg --print-architecture` reports `aarch64` in Termux.
 
