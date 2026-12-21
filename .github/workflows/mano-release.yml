@@ -14,16 +14,6 @@ on:
           - Ubuntu latest (x86_64)
           - Debian latest (x86_64)
           - Termux (aarch64)
-      branch:
-        description: 'Source branch (Repository default follows GitHub settings)'
-        type: choice
-        required: true
-        default: Repository default
-        options:
-          - Repository default
-          - master
-          - updatec
-          - Workflow branch
       release_tag:
         description: 'Tag to publish on GitHub Releases. Leave blank for 72-hour downloads only.'
         type: string
@@ -39,8 +29,7 @@ on:
 permissions:
   contents: read
 
-# Manual builds can execute a different branch's code in the dispatching
-# branch's context. The jobs exchange artifacts and need no shared cache.
+# Release jobs exchange artifacts and need no shared cache.
 cache-mode: none
 
 concurrency:
@@ -52,10 +41,7 @@ jobs:
     name: Select source and targets
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      BRANCH: ${{ inputs.branch == 'Repository default' && github.event.repository.default_branch || inputs.branch == 'Workflow branch' && github.ref_name || inputs.branch }}
     outputs:
-      sha: ${{ steps.source.outputs.commit }}
       linux: ${{ steps.targets.outputs.linux }}
       termux: ${{ steps.targets.outputs.termux }}
     steps:
@@ -70,12 +56,8 @@ jobs:
           termux=false
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             # Test the proposed merge on both Ubuntu runners.
-            ref="$GITHUB_SHA"
             linux=(ubuntu-24.04 ubuntu-latest)
           else
-            ref="refs/heads/$BRANCH"
-            git check-ref-format "$ref"
-            if [[ "$ref" == "$GITHUB_REF" ]]; then ref="$GITHUB_SHA"; fi
             if [[ -n "$TAG" ]] && { [[ "$TAG" == -* || "$TAG" == refs/* ]] || ! git check-ref-format "refs/tags/$TAG"; }; then
               echo "::error::Enter a valid release tag or leave it blank."
               exit 1
@@ -89,24 +71,22 @@ jobs:
               *) echo "::error::Select a 64-bit build target."; exit 1 ;;
             esac
           fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "linux=$(jq -cn '$ARGS.positional' --args "${linux[@]}")" >> "$GITHUB_OUTPUT"
           echo "termux=$termux" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve the source commit once for every job
+      - name: Check out the commit selected in GitHub
         uses: actions/checkout@v6
-        id: source
         with:
-          ref: ${{ steps.targets.outputs.ref }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Show source and version
         env:
-          SHA: ${{ steps.source.outputs.commit }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           version=$(sed -n 's/^AC_INIT(\[Mano\], \[\([^]]*\)\].*/\1/p' configure.ac)
           printf 'Building Mano **%s** from `%s` at [`%.12s`](%s/%s/commit/%s).\n' \
-            "$version" "${BRANCH:-pull request}" "$SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$SHA" >> "$GITHUB_STEP_SUMMARY"
+            "$version" "$BRANCH" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   linux:
     name: Build ${{ matrix.target }} (x86_64)
@@ -137,7 +117,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v6
         with:
-          ref: ${{ needs.plan.outputs.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -207,16 +187,7 @@ jobs:
       - name: Check out the selected source
         uses: actions/checkout@v6
         with:
-          ref: ${{ needs.plan.outputs.sha }}
-          path: source
-          persist-credentials: false
-      - name: Get the sharding script from the workflow revision
-        uses: actions/checkout@v6
-        with:
           ref: ${{ github.sha }}
-          path: driver
-          sparse-checkout: nano-regress
-          sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Install build dependencies
         run: |
@@ -225,7 +196,6 @@ jobs:
             build-essential autoconf automake autopoint gettext pkg-config gnulib \
             libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils ccache
       - name: Build 16 configurations
-        working-directory: source
         env:
           CFLAGS: -O0
           CC: ccache gcc
@@ -234,7 +204,7 @@ jobs:
           export MAKEFLAGS="-j$(nproc)"
           echo 'cache_file=config.cache' > "$RUNNER_TEMP/config.site"
           export CONFIG_SITE="$RUNNER_TEMP/config.site"
-          perl ../driver/nano-regress --shard=${{ matrix.shard }}/16
+          ./nano-regress --shard=${{ matrix.shard }}/16
 
   termux:
     name: Build Termux (aarch64)
@@ -248,7 +218,7 @@ jobs:
       - name: Check out Mano
         uses: actions/checkout@v6
         with:
-          ref: ${{ needs.plan.outputs.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Install host build dependencies
@@ -380,7 +350,7 @@ jobs:
       - name: Publish assets
         env:
           TAG: ${{ inputs.release_tag }}
-          BUILD_SHA: ${{ needs.plan.outputs.sha }}
+          BUILD_SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash

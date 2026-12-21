@@ -18,7 +18,6 @@ JOBS = RELEASE["jobs"]
 PLAN = next(s["run"] for s in JOBS["plan"]["steps"] if s.get("id") == "targets")
 COLLECT = next(s["run"] for s in JOBS["publish"]["steps"] if "LINUX_TARGETS" in s.get("env", {}))
 LINUX = ["ubuntu-24.04", "ubuntu-latest", "debian-latest"]
-SHA = "a" * 40
 
 
 def run_step(script, directory, **inputs):
@@ -28,12 +27,11 @@ def run_step(script, directory, **inputs):
 
 
 class ReleaseTests(unittest.TestCase):
-    def plan(self, target="All", branch="master", tag="", event="workflow_dispatch", valid=True):
+    def plan(self, target="All", tag="", event="workflow_dispatch", valid=True):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp, "outputs")
             result = run_step(PLAN, tmp, GITHUB_OUTPUT=output, GITHUB_EVENT_NAME=event,
-                              GITHUB_SHA=SHA, GITHUB_REF="refs/heads/master",
-                              TARGET=target, BRANCH=branch, TAG=tag)
+                              TARGET=target, TAG=tag)
             if not valid:
                 self.assertNotEqual(result.returncode, 0)
                 return
@@ -51,8 +49,6 @@ class ReleaseTests(unittest.TestCase):
         self.assertNotIn("push", triggers)
         inputs = triggers["workflow_dispatch"]["inputs"]
         self.assertEqual(inputs["architecture"]["default"], "All")
-        self.assertEqual(inputs["branch"]["default"], "Repository default")
-        self.assertIn("github.event.repository.default_branch", JOBS["plan"]["env"]["BRANCH"])
         self.assertEqual(inputs["release_tag"]["default"], "")
         self.assertIn("github.event_name == 'workflow_dispatch'", JOBS["publish"]["if"])
         self.assertIn("inputs.release_tag != ''", JOBS["publish"]["if"])
@@ -78,14 +74,21 @@ class ReleaseTests(unittest.TestCase):
                     outputs = self.plan(target=target, tag=tag)
                     self.assertEqual((json.loads(outputs["linux"]), outputs["termux"]), expected)
 
-    def test_ref_selection_and_invalid_input(self):
-        self.assertEqual(self.plan()["ref"], SHA)
-        self.assertEqual(self.plan(branch="updatec")["ref"], "refs/heads/updatec")
-        pr = self.plan(event="pull_request", target="", branch="")
-        self.assertEqual(pr["ref"], SHA)
+    def test_all_builds_use_the_dispatch_commit(self):
+        # GitHub's branch picker already selects the workflow and its source.
+        self.assertNotIn("branch", RELEASE["on"]["workflow_dispatch"]["inputs"])
+        for name in ("plan", "linux", "regression", "termux"):
+            with self.subTest(job=name):
+                refs = [s["with"]["ref"] for s in JOBS[name]["steps"]
+                        if s.get("uses", "").startswith("actions/checkout@")]
+                self.assertEqual(refs, ["${{ github.sha }}"])
+        publish = next(s for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
+        self.assertEqual(publish["env"]["BUILD_SHA"], "${{ github.sha }}")
+
+    def test_pr_targets_and_invalid_input(self):
+        pr = self.plan(event="pull_request", target="")
         self.assertEqual(json.loads(pr["linux"]), LINUX[:2])
         self.assertEqual(pr["termux"], "false")
-        self.plan(branch="bad..branch", valid=False)
         self.plan(target="unknown", valid=False)
         for tag in ("--help", "bad tag", "refs/tags/v9.4", "v*"):
             with self.subTest(tag=tag):

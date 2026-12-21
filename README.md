@@ -71,7 +71,7 @@ Download published builds from the [Releases page](https://github.com/Sumon-Kaya
 Open [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. GitHub shows the manual form when `.github/workflows/mano-release.yml` is on the repository's default branch.
 
 - **Architecture** is required and defaults to **All**. Choose one of the four 64-bit targets below to build it alone.
-- **Source branch** defaults to **Repository default**, which follows the default branch in GitHub settings. Choose `master` or `updatec` for Mano 9.4, or **Workflow branch** to build the branch selected under **Use workflow from**. The summary shows the source version and commit.
+- **Use workflow from** selects the source branch and defaults to the branch configured in GitHub settings. Choose a branch containing this workflow. For the CLI, use `gh workflow run mano-release.yml --ref master`. The run summary shows the source version and commit.
 - **Release tag** is optional. Leave it blank for download links in the run summary. Sign in to GitHub to use the links within 72 hours of upload. Enter a tag such as `v9.4-mano` to publish the selected builds after all requested checks pass.
 - **Full regression** optionally tests all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs.
 
