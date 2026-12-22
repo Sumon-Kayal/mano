@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -18,12 +19,12 @@ JOBS = RELEASE["jobs"]
 INPUTS = RELEASE["on"]["workflow_dispatch"]["inputs"]
 PLAN = next(s["run"] for s in JOBS["plan"]["steps"] if s.get("id") == "targets")
 COLLECT = next(s["run"] for s in JOBS["publish"]["steps"] if "LINUX_TARGETS" in s.get("env", {}))
-PUBLISH = next(s["run"] for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
+PUBLISH = next(s for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
 LINUX = ["ubuntu-24.04", "ubuntu-latest", "debian-latest"]
 
 
-def run_step(script, directory, **inputs):
-    return subprocess.run(["bash", "-eo", "pipefail"], input=script, cwd=directory,
+def run_step(script, directory, command=None, **inputs):
+    return subprocess.run(command or ["bash", "-eo", "pipefail"], input=script, cwd=directory,
                           env={"PATH": os.environ["PATH"], **inputs}, text=True,
                           capture_output=True, timeout=10)
 
@@ -60,6 +61,29 @@ class ReleaseTests(unittest.TestCase):
             upload = next(s for s in steps if s.get("id") == "upload")
             self.assertEqual(upload["with"]["retention-days"], "3")
             self.assertTrue(any("steps.upload.outputs.artifact-url" in str(s) for s in steps))
+
+    def test_release_dependencies_are_pinned(self):
+        for job in JOBS.values():
+            for step in job["steps"]:
+                if "uses" in step:
+                    self.assertRegex(step["uses"], r"^[^@]+@[0-9a-f]{40}$")
+        termux = JOBS["termux"]
+        self.assertRegex(termux["env"]["TERMUX_PACKAGES_SHA"], r"^[a-f0-9]{40}$")
+        self.assertRegex(termux["env"]["TERMUX_BUILDER_IMAGE_NAME"], r"@sha256:[a-f0-9]{64}$")
+        recipe = next(s["run"] for s in termux["steps"] if "git init" in s.get("run", ""))
+        self.assertIn('origin "$TERMUX_PACKAGES_SHA"', recipe)
+        self.assertIn('rev-parse HEAD)" = "$TERMUX_PACKAGES_SHA"', recipe)
+
+    def test_only_publication_queues_by_tag(self):
+        group = RELEASE["concurrency"]["group"]
+        self.assertIn("github.run_id", group)
+        self.assertNotIn("release_tag", group)
+        queue = JOBS["publish"]["concurrency"]
+        self.assertIn("inputs.release_tag", queue["group"])
+        self.assertEqual(queue["queue"], "max")
+        self.assertNotIn("cancel-in-progress", queue)
+        self.assertTrue(any(s.get("if") == "failure()" and "72 hours" in s.get("run", "")
+                            for s in JOBS["publish"]["steps"]))
 
     def test_targets(self):
         targets = {
@@ -165,15 +189,23 @@ class ReleaseTests(unittest.TestCase):
             "mano-termux-aarch64": ["mano_9.4_aarch64.deb"],
             "mano-windows-x86_64": ["mano-windows-x86_64.zip"],
         }
-        for target in ("Termux (aarch64)", "Windows 10/11 (x86_64)", "All"):
+        for target in INPUTS["architecture"]["options"]:
             plan = self.plan(target)
+            names = {"mano-" + b["target"] + "-x86_64" for b in json.loads(plan["linux"])}
+            if plan["termux"] == "true":
+                names.add("mano-termux-aarch64")
+            if plan["windows"] == "true":
+                names.add("mano-windows-x86_64")
             for corrupt in (False, True):
                 with self.subTest(target=target, corrupt=corrupt), tempfile.TemporaryDirectory() as tmp:
                     expected = set()
                     for artifact, files in packages.items():
-                        if target != "All" and target.split()[0].lower() not in artifact:
+                        if artifact not in names:
                             continue
-                        folder = Path(tmp, "artifacts", artifact)
+                        # download-artifact v8 only adds per-artifact folders for multiple matches.
+                        folder = Path(tmp, "artifacts")
+                        if len(names) > 1:
+                            folder /= artifact
                         folder.mkdir(parents=True)
                         sums = []
                         for name in files:
@@ -187,7 +219,8 @@ class ReleaseTests(unittest.TestCase):
                         expected.add("SHA256SUMS-" + artifact)
                     if corrupt:
                         package.write_bytes(b"damaged")
-                    result = run_step(COLLECT, tmp, GITHUB_WORKSPACE=tmp, LINUX_TARGETS=plan["linux"],
+                    result = run_step(COLLECT, tmp, GITHUB_WORKSPACE=tmp, VERSION="9.4-mano",
+                                      LINUX_TARGETS=plan["linux"],
                                       TERMUX=plan["termux"], WINDOWS=plan["windows"])
                     self.assertEqual(result.returncode == 0, not corrupt, result.stderr)
                     if corrupt:
@@ -195,16 +228,145 @@ class ReleaseTests(unittest.TestCase):
                     else:
                         self.assertEqual(set(os.listdir(Path(tmp, "release"))), expected)
 
+    def test_reject_mislabeled_packages_with_valid_checksums(self):
+        ubuntu = "mano-ubuntu-24.04-x86_64.tar.gz"
+        cases = [
+            (["ubuntu-24.04", "debian-latest"], {LINUX[0]: [ubuntu], LINUX[2]: [ubuntu]}),
+            (["ubuntu-24.04", "ubuntu-24.04"], {LINUX[0]: [ubuntu]}),
+            (["ubuntu-latest"], {LINUX[1]: ["mano-9.3-mano.tar.gz", "mano-ubuntu-latest-x86_64.tar.gz"]}),
+            (["debian-latest"], {LINUX[2]: ["mano-debian-latest-x86_64.tar.gz", "notes.txt"]}),
+        ]
+        for targets, artifacts in cases:
+            with self.subTest(targets=targets), tempfile.TemporaryDirectory() as tmp:
+                for target, names in artifacts.items():
+                    folder = Path(tmp, "artifacts", f"mano-{target}-x86_64")
+                    folder.mkdir(parents=True)
+                    for name in names:
+                        (folder / name).write_text(target)
+                    sums = subprocess.check_output(["sha256sum", "--", *names], cwd=folder)
+                    (folder / "SHA256SUMS").write_bytes(sums)
+                result = run_step(COLLECT, tmp, GITHUB_WORKSPACE=tmp, VERSION="9.4-mano",
+                                  LINUX_TARGETS=json.dumps([{"target": t} for t in targets]),
+                                  TERMUX="false", WINDOWS="false")
+                self.assertNotEqual(result.returncode, 0)
+                if len(targets) == 2:
+                    self.assertEqual(Path(tmp, "release", ubuntu).read_text(), LINUX[0])
+
+
+# A CLI double keeps the real Git remote and publication script isolated from GitHub.
+FAKE_GH = r"""#!/usr/bin/env python3
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from urllib.parse import parse_qs, urlsplit
+
+_, cmd, path, *args = sys.argv
+assert cmd == "api"
+method = args[args.index("--method") + 1] if "--method" in args else "GET"
+fields = dict(args[i + 1].split("=", 1) for i, flag in enumerate(args) if flag in ("-F", "-f"))
+base = "repos/owner/origin/releases"
+endpoint = base + "/71"
+tag, sha, fault = (os.environ[k] for k in ("TAG", "BUILD_SHA", "INTERRUPT"))
+store = Path("metadata")
+release = json.loads(store.read_text()) if store.exists() else None
+
+def record(action):
+    with open("calls", "a") as log:
+        print(action, file=log)
+
+def move_tag():
+    subprocess.check_call(["git", "-C", "owner/origin.git", "tag", "-f", tag, "HEAD"],
+                          stdout=subprocess.DEVNULL)
+
+def pages(items):
+    assert "--paginate" in args and "--slurp" in args
+    print(json.dumps([items[:1], items[1:]]))
+
+if method == "GET":
+    if path == base + "?per_page=100":
+        if fault == "lookup":
+            print("release not found", file=sys.stderr)
+            sys.exit(1)
+        if fault == "malformed":
+            print("[]")
+            sys.exit(0)
+        pages([{"tag_name": "different"}] + ([release] if release else []))
+    elif path == endpoint:
+        print(json.dumps(release))
+    elif path == endpoint + "/assets?per_page=100":
+        pages(release["assets"])
+    else:
+        sys.exit("Unexpected GET " + path)
+    sys.exit(0)
+
+if method == "POST" and path == "repos/owner/origin/git/refs":
+    assert fields == {"ref": "refs/tags/" + tag, "sha": sha}
+    record("create tag")
+    if fault == "tag":
+        move_tag()
+    subprocess.check_call(["git", "-C", "owner/origin.git", "tag", tag, sha])
+    print("{}")
+    sys.exit(0)
+elif method == "POST" and path == base:
+    assert not release and fields["draft"] == "true"
+    assert fields["tag_name"] == tag and fields["target_commitish"] == sha
+    assert fields["body"] == "<!-- mano-release 101 -->"
+    record("create draft")
+    if fault == "create":
+        move_tag()
+    release = {"id": 71, "tag_name": tag, "draft": True, "body": fields["body"], "assets": []}
+elif method == "POST" and path.startswith("https://uploads.github.com/" + endpoint + "/assets?"):
+    name = parse_qs(urlsplit(path).query)["name"][0]
+    asset = Path(args[args.index("--input") + 1])
+    assert asset == Path("release", name) and "Content-Type: application/octet-stream" in args
+    assert all(a["name"] != name for a in release["assets"])
+    record("upload " + name)
+    if fault == "partial" and release["assets"]:
+        sys.exit("simulated interruption")
+    if fault == "upload":
+        move_tag()
+    if fault == "extra" and not release["assets"]:
+        release["assets"].append({"name": "unrelated.txt"})
+    if fault == "marker":
+        release["body"] = "another draft"
+    if fault == "status":
+        release["draft"] = False
+    if fault == "id":
+        release["id"] = 72
+    if fault == "retag":
+        release["tag_name"] = "changed"
+    digest = "sha256:" + hashlib.sha256(asset.read_bytes()).hexdigest()
+    if fault == "corrupt":
+        digest = "sha256:" + "0" * 64
+    if fault != "missing":
+        release["assets"].append({"name": name, "state": "uploaded", "digest": digest})
+elif method == "PATCH" and path == endpoint:
+    assert fields == {"draft": "false"} and release["draft"]
+    record("publish")
+    release["draft"] = False
+else:
+    sys.exit("Unexpected write " + path)
+
+store.write_text(json.dumps(release))
+print(json.dumps(release))
+"""
+
 
 class PublishTests(unittest.TestCase):
-    """Use a real local Git remote and simulate only the GitHub release service."""
+    """Use real local tags and simulate only the GitHub REST service."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.repo = self.root / "origin.git"
-        self.repo.mkdir()
+        gh = self.root / "gh"
+        gh.write_text(FAKE_GH)
+        gh.chmod(0o755)
+        self.repo = self.root / "owner/origin.git"
+        self.repo.mkdir(parents=True)
         self.git("init", "-q")
         self.git("config", "user.name", "Release Test")
         self.git("config", "user.email", "test@example.invalid")
@@ -214,7 +376,6 @@ class PublishTests(unittest.TestCase):
         self.tag = "release/9.4"
         self.release = self.root / "metadata"
         self.calls = self.root / "calls"
-        self.calls.touch()
         assets = self.root / "release"
         assets.mkdir()
         self.package = assets / "mano.tar.gz"
@@ -225,79 +386,47 @@ class PublishTests(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
 
+    def existing(self, assets, draft=False, body=""):
+        self.release.write_text(json.dumps({"id": 71, "tag_name": self.tag, "draft": draft,
+                                            "body": body, "assets": assets}))
+
     def publish(self, *, interrupt="", success=True):
-        # Record every write, including any files passed directly to create.
-        service = r"""
-        gh() {
-          if [[ "$1 $2" == 'release view' ]]; then
-            if [[ "$INTERRUPT" == view ]]; then echo 'HTTP 403' >&2; return 1; fi
-            if [[ ! -f metadata ]]; then echo 'release not found' >&2; return 1; fi
-            cat metadata
-            return
-          fi
-          echo "$*" >> calls
-          case "$1 $2" in
-            'api '*)
-              [[ "$*" == *"--method POST"* && "$*" == *"repos/$GH_REPO/git/refs"* &&
-                 "$*" == *"ref=refs/tags/$TAG"* &&
-                 "$*" == *"sha=$BUILD_SHA"* ]] || return 1
-              if [[ "$INTERRUPT" == tag ]]; then git -C origin.git tag "$TAG" HEAD; fi
-              git -C origin.git tag "$TAG" "$BUILD_SHA" ;;
-            'release create')
-              if [[ "$INTERRUPT" == create ]]; then git -C origin.git tag -f "$TAG" HEAD; fi
-              while [[ $# -gt 0 && "$1" != --notes ]]; do shift; done
-              jq -n --arg body "${2:-}" '{assets: [], isDraft: true, body: $body}' > metadata ;;
-            'release upload')
-              if [[ "$INTERRUPT" == upload ]]; then git -C origin.git tag -f "$TAG" HEAD; fi
-              if [[ "$INTERRUPT" == partial ]]; then return 1; fi ;;
-            'release edit') ;;
-            *) return 1 ;;
-          esac
-        }
-        """
-        result = run_step(service + PUBLISH, self.root, GH_REPO="origin", TAG=self.tag,
-                          GITHUB_SERVER_URL=str(self.root), BUILD_SHA=self.sha,
-                          GITHUB_RUN_ID="101", INTERRUPT=interrupt)
+        self.calls.write_text("")
+        command = shlex.split(PUBLISH["shell"].replace("{0}", "-"))
+        result = run_step(PUBLISH["run"], self.root, command=command, GH_REPO="owner/origin",
+                          PATH=str(self.root) + os.pathsep + os.environ["PATH"],
+                          GITHUB_SERVER_URL=str(self.root), BUILD_SHA=self.sha, TAG=self.tag,
+                          GITHUB_RUN_ID="101", INTERRUPT=interrupt, GIT_ALLOW_PROTOCOL="file")
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return self.calls.read_text().splitlines()
 
     def test_new_release_stages_assets_before_publishing(self):
-        calls = self.publish()
+        self.assertEqual(self.publish(), ["create tag", "create draft", "upload SHA256SUMS-mano",
+                                          "upload mano.tar.gz", "publish"])
         self.assertEqual(self.git("rev-parse", self.tag), self.sha)
-        create, upload, edit = [c for c in calls if c.startswith("release ")]
-        self.assertIn("--draft", create)
-        self.assertFalse(any(arg.startswith("release/") and arg != self.tag for arg in create.split()))
-        self.assertEqual(upload, f"release upload {self.tag} release/SHA256SUMS-mano release/mano.tar.gz")
-        self.assertIn("--draft=false", edit)
 
     def test_lookup_error_does_not_create_a_release(self):
-        self.assertEqual(self.publish(interrupt="view", success=False), [])
+        for fault in ("lookup", "malformed"):
+            with self.subTest(fault=fault):
+                self.assertEqual(self.publish(interrupt=fault, success=False), [])
+                self.assertEqual(self.git("tag", "--list"), "")
 
     def test_concurrent_push_cannot_be_overwritten(self):
-        calls = self.publish(interrupt="tag", success=False)
+        self.assertEqual(self.publish(interrupt="tag", success=False), ["create tag"])
         self.assertEqual(self.git("rev-parse", self.tag), self.git("rev-parse", "HEAD"))
-        self.assertFalse(any(c.startswith("release ") for c in calls))
 
     def test_changed_tag_during_creation_stops_before_upload(self):
-        calls = self.publish(interrupt="create", success=False)
-        self.assertTrue(any(c.startswith("release create ") for c in calls))
-        self.assertFalse(any("release/mano.tar.gz" in c or "release edit " in c for c in calls))
+        self.assertEqual(self.publish(interrupt="create", success=False), ["create tag", "create draft"])
 
     def test_changed_tag_during_upload_keeps_draft(self):
         calls = self.publish(interrupt="upload", success=False)
-        self.assertTrue(any(c.startswith("release upload ") for c in calls))
-        self.assertFalse(any(c.startswith("release edit ") for c in calls))
+        self.assertIn("upload mano.tar.gz", calls)
+        self.assertNotIn("publish", calls)
 
     def test_interrupted_draft_can_resume_on_the_same_run(self):
-        calls = self.publish(interrupt="partial", success=False)
-        self.assertFalse(any(c.startswith("release edit ") for c in calls))
-        draft = json.loads(self.release.read_text())
-        draft["assets"] = [{"name": self.package.name, "state": "uploaded", "digest": f"sha256:{self.digest}"}]
-        self.release.write_text(json.dumps(draft))
-        self.calls.write_text("")
-        upload, edit = self.publish()
-        self.assertEqual(upload, f"release upload {self.tag} release/SHA256SUMS-mano")
-        self.assertEqual(edit, f"release edit {self.tag} --draft=false")
+        self.assertNotIn("publish", self.publish(interrupt="partial", success=False))
+        self.assertEqual(len(json.loads(self.release.read_text())["assets"]), 1)
+        self.assertEqual(self.publish(), ["upload mano.tar.gz", "publish"])
 
     def test_wrong_tag_stops_before_writes(self):
         self.git("tag", self.tag, "HEAD")
@@ -305,14 +434,9 @@ class PublishTests(unittest.TestCase):
 
     def test_retry_skips_matching_assets_and_accepts_annotated_tags(self):
         self.git("tag", "-a", self.tag, self.sha, "-m", "release")
-        assets = [{"name": self.package.name, "state": "uploaded", "digest": f"sha256:{self.digest}"}]
-        self.release.write_text(json.dumps({"assets": assets, "isDraft": False}))
-        self.assertEqual(self.publish(), [f"release upload {self.tag} release/SHA256SUMS-mano"])
-        self.calls.write_text("")
-        sums = self.package.with_name("SHA256SUMS-mano")
-        digest = hashlib.sha256(sums.read_bytes()).hexdigest()
-        assets.append({"name": sums.name, "state": "uploaded", "digest": f"sha256:{digest}"})
-        self.release.write_text(json.dumps({"assets": assets, "isDraft": False}))
+        self.existing([{"name": self.package.name, "state": "uploaded", "digest": f"sha256:{self.digest}"},
+                       {"name": "another-platform.zip", "state": "uploaded"}])
+        self.assertEqual(self.publish(), ["upload SHA256SUMS-mano"])
         self.assertEqual(self.publish(), [])
 
     def test_unverified_asset_blocks_all_uploads(self):
@@ -320,14 +444,29 @@ class PublishTests(unittest.TestCase):
         for state, digest in (("uploaded", "sha256:" + "0" * 64), ("uploaded", None),
                               ("starter", f"sha256:{self.digest}")):
             with self.subTest(state=state, digest=digest):
-                asset = {"name": self.package.name, "state": state, "digest": digest}
-                self.release.write_text(json.dumps({"assets": [asset], "isDraft": False}))
+                self.existing([{"name": self.package.name, "state": state, "digest": digest}])
                 self.assertEqual(self.publish(success=False), [])
 
     def test_unrelated_draft_is_untouched(self):
         self.git("tag", self.tag, self.sha)
-        self.release.write_text(json.dumps({"assets": [], "isDraft": True, "body": "Work in progress"}))
+        self.existing([], draft=True, body="Work in progress")
         self.assertEqual(self.publish(success=False), [])
+
+    def test_resume_refuses_an_extra_draft_asset_before_upload(self):
+        self.publish(interrupt="partial", success=False)
+        draft = json.loads(self.release.read_text())
+        draft["assets"].append({"name": "unrelated.txt", "state": "uploaded"})
+        self.release.write_text(json.dumps(draft))
+        self.assertEqual(self.publish(success=False), [])
+
+    def test_remote_changes_after_upload_block_publication(self):
+        self.git("tag", self.tag, self.sha)
+        for fault in ("extra", "corrupt", "missing", "marker", "status", "id", "retag"):
+            with self.subTest(fault=fault):
+                self.existing([], draft=True, body="<!-- mano-release 101 -->")
+                calls = self.publish(interrupt=fault, success=False)
+                self.assertIn("upload mano.tar.gz", calls)
+                self.assertNotIn("publish", calls)
 
 
 if __name__ == "__main__":

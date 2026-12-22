@@ -97,9 +97,17 @@ gh workflow run mano-release.yml --ref master \
 | Termux (aarch64) | Android ARM64 `.deb` package |
 | Windows 10/11 (x86_64) | Portable ZIP with `mano.exe`, `rmano.exe` and the MSYS2 runtime |
 
-The workflow pins every job and any new tag to the same source commit. It checks the tag again before uploading files and before publishing a new draft. You can add more platforms to a published release without replacing assets. Each target has its own checksum file. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
+The workflow pins every job and any new tag to the same source commit. Manual builds can run in parallel. Publications for the same tag wait in a queue. Select **All** for one draft containing every platform, or add platforms later to a published release that allows additional assets.
 
-If publishing stops partway through, use **Re-run failed jobs** on the original run to resume its draft with the same build artifacts. The workflow skips files whose SHA-256 digests match and uploads only missing files. If an existing file differs or GitHub cannot verify its digest, the workflow stops before uploading anything. Use a new tag for a different build.
+Each target has its own checksum file. Actions downloads include `SHA256SUMS`. The publisher checks package names, versions and checksums before upload. Before making a draft public it verifies the tag, the original run's marker and the complete remote file list with SHA-256 digests. It never replaces or deletes assets. Published assets remain available when the Actions downloads expire.
+
+### Recover an interrupted release
+
+1. Open the original **Mano Release** run. Within 72 hours of artifact upload, use **Re-run failed jobs** to reuse the same files. The publisher skips verified uploads and resumes only its own draft.
+2. If the artifacts expired and GitHub still offers **Re-run all jobs**, use that option on the original run. It rebuilds the same commit. If a rebuilt file differs from an existing asset, use a fresh tag and review the old draft separately.
+3. If an upload is stuck in `starter`, inspect the draft, release ID, tag, run marker and asset state. A maintainer can remove the confirmed incomplete asset from that draft and retry the original run. Preserve completed uploads. If the draft has unexpected files or the tag has moved, investigate before proceeding.
+
+The release workflow pins GitHub actions to full commit IDs. When refreshing Termux tooling, update `TERMUX_PACKAGES_SHA` and `TERMUX_BUILDER_IMAGE_NAME` together and verify a blank-tag ARM64 build.
 
 ### Windows 10 and 11
 
