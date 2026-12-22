@@ -70,4 +70,4 @@ done
 cd "$root"
 zip -qr "$release/mano-windows-x86_64.zip" .
 cd "$release"
-sha256sum -- mano-windows-x86_64.zip > SHA256SUMS
+sha256sum --binary -- mano-windows-x86_64.zip > SHA256SUMS

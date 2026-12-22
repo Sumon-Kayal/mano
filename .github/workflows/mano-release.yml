@@ -341,8 +341,10 @@ jobs:
           stage() (
             cd "artifacts/$1"
             shopt -s nullglob
+            mode=--text
             case "$1" in
-              mano-windows-x86_64) files=(mano-windows-x86_64.zip) ;;
+              # MSYS2 writes the binary marker (*) before the ZIP filename.
+              mano-windows-x86_64) files=(mano-windows-x86_64.zip); mode=--binary ;;
               mano-termux-aarch64) files=(mano_*_aarch64.deb) ;;
               *) files=(mano-*.tar.gz) ;;
             esac
@@ -351,7 +353,7 @@ jobs:
               exit 1
             fi
             # Each platform's checksum file gets a distinct release asset name.
-            sha256sum -- "${files[@]}" | cmp - SHA256SUMS
+            sha256sum "$mode" -- "${files[@]}" | cmp - SHA256SUMS
             cp -- "${files[@]}" "$GITHUB_WORKSPACE/release/"
             cp SHA256SUMS "$GITHUB_WORKSPACE/release/SHA256SUMS-$1"
           )

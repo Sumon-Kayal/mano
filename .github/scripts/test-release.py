@@ -138,7 +138,8 @@ class ReleaseTests(unittest.TestCase):
                             package = folder / name
                             package.write_bytes(name.encode())
                             digest = hashlib.sha256(package.read_bytes()).hexdigest()
-                            sums.append(f"{digest}  {name}\n")
+                            marker = "*" if name.endswith(".zip") else " "
+                            sums.append(f"{digest} {marker}{name}\n")
                             expected.add(name)
                         (folder / "SHA256SUMS").write_text("".join(sums))
                         expected.add("SHA256SUMS-" + artifact)
