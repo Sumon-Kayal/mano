@@ -69,8 +69,10 @@ jobs:
         timeout-minutes: 4
         run: |
           $ErrorActionPreference = 'Stop'
+          $requirements = Join-Path $env:RUNNER_TEMP 'mano-test-requirements.txt'
           'pywinpty==3.1.2 --hash=sha256:220e30a8cccd7f0be3356d4e3e56fdcda2ae45edc1de526b440c4031fe9308da' |
-            python -m pip install --only-binary=:all: --no-deps --no-cache-dir --require-hashes -r -
+            Set-Content -LiteralPath $requirements -Encoding ascii
+          python -m pip install --only-binary=:all: --no-deps --no-cache-dir --require-hashes -r $requirements
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $dest = Join-Path $env:RUNNER_TEMP 'Mano portable'
           Expand-Archive -LiteralPath release/mano-windows-x86_64.zip -DestinationPath $dest
