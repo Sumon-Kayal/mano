@@ -16,7 +16,7 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH MANORC 5 "December 2026" "Mano 9.4-mano"
+.TH MANORC 5 "December 22, 2026" "Mano 9.4-mano"
 
 .SH NAME
 manorc \- Mano's configuration file
@@ -249,7 +249,7 @@ Use key bindings similar to the ones that most modern programs use:
 \fB^Z\fR undoes, \fB^Y\fR redoes,
 \fB^F\fR searches forward, \fB^G\fR searches next,
 \fB^S\fR saves, \fB^O\fR opens a file, \fB^Q\fR quits,
-and (when the terminal permits) \fB^H\fR shows help.
+and \fB^H\fR shows help (\fB^N\fR when \fB^H\fR is unavailable).
 Furthermore, \fB^A\fR sets the mark, \fB^B\fR searches backward,
 \fB^D\fR searches previous, \fB^R\fR makes replacements,
 \fB^P\fR shows the position, \fB^T\fR goes to a line,
@@ -454,6 +454,12 @@ default behavior of saving a file in the format that it had.
 Set the two characters used to indicate the presence of tabs and
 spaces.  They must be single-column characters.  The default pair
 for a UTF-8 locale is "\fB\[Fc]\[md]\fR", and for other locales "\fB>.\fR".
+.TP
+.B set whitespacedisplay
+Show the tab and space markers at startup.
+Press \fBM\-P\fR to toggle them while editing.
+The \fBset whitespace\fR option above selects the characters to display.
+This setting is unavailable in tiny builds.
 .TP
 .B set wordbounds
 Detect word boundaries differently by treating punctuation
@@ -1146,7 +1152,9 @@ To make \fBShift+Alt+C\fR copy the marked region to the system's clipboard:
 .SH FILES
 .TP
 .I /etc/manorc
-System-wide configuration file.
+System-wide configuration file when built with \fB\-\-sysconfdir=/etc\fR.
+The default source installation uses \fI/usr/local/etc/manorc\fR.
+Termux uses \fI$PREFIX/etc/manorc\fR.
 .TP
 .IR \[ti]/.manorc " or " $XDG_CONFIG_HOME/mano/manorc " or " \[ti]/.config/mano/manorc
 Per-user configuration file.
@@ -1156,6 +1164,8 @@ Syntax definitions for the syntax coloring of common file types
 (and for less common file types in the \fI\%extra/\fR subdirectory).
 The actual directory is determined by the configured data directory
 (for example, /usr/share/mano/ with a /usr installation prefix).
+The Termux package includes \fI$PREFIX/share/mano/*.manorc\fR
+in its system-wide configuration.
 
 .SH SEE ALSO
 .BR mano (1)

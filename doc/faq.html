@@ -17,22 +17,22 @@
 <h3><a href="#1">1. General</a></h3>
 <blockquote><p>
   <a href="#1.1">1.1. What is Mano?</a><br>
-  <a href="#1.2">1.2. What is the history behind mano?</a><br>
+  <a href="#1.2">1.2. What is the history behind nano?</a><br>
   <a href="#1.3">1.3. Why the name change from TIP?</a><br>
-  <a href="#1.4">1.4. What is the current version of mano?</a><br>
-  <a href="#1.5">1.5. I want to read the manpage without having to download the program!</a>
+  <a href="#1.4">1.4. What is the current version of Mano?</a><br>
+  <a href="#1.5">1.5. Where is the manual?</a>
 </p></blockquote>
 <h3><a href="#2">2. Where to get Mano.</a></h3>
 <blockquote><p>
-  <a href="#2.1">2.1. Where to download Mano.</a><br>
-  <a href="#2.2">2.2. RedHat and derivatives (.rpm) packages.</a><br>
-  <a href="#2.3">2.3. Debian (.deb) packages.</a><br>
-  <a href="#2.4">2.4. By git (for the brave).</a>
+  <a href="#2.1">2.1. Where can I download Mano?</a><br>
+  <a href="#2.2">2.2. RPM packages</a><br>
+  <a href="#2.3">2.3. Debian builds</a><br>
+  <a href="#2.4">2.4. Building from Git</a>
 </p></blockquote>
 <h3><a href="#3">3. Installation and Configuration</a></h3>
 <blockquote><p>
-  <a href="#3.1">3.1. Are RPM or DEB packages available?</a><br>
-  <a href="#3.2">3.2. Compiling from source: WHAT THE HECK DO I DO NOW?</a><br>
+  <a href="#3.1">3.1. How do I install the Termux package?</a><br>
+  <a href="#3.2">3.2. How do I build from a source tarball?</a><br>
   <a href="#3.3">3.3. Why does everything go into /usr/local?</a><br>
   <a href="#3.4">3.4. mano should automatically run strip on the binary when installing it!</a><br>
   <a href="#3.5">3.5. How can I make the executable smaller? This is too bloated!</a><br>
@@ -90,36 +90,37 @@
   <p>In February 2001, nano was declared an official GNU program by Richard Stallman. nano also reached its first production release on March 22, 2001.</p></blockquote>
 <h3 id="1.3">1.3. Why the name change from TIP?</h3>
 <blockquote><p>On January 10, 2000, TIP was officially renamed to nano because of a namespace conflict with another program called 'tip'. The original 'tip' program &quot;establishes a full duplex terminal connection to a remote host&quot;, and was included with many older Unix systems (and newer ones like Solaris). The conflict was not noticed at first because there is no 'tip' utility included with most GNU/Linux distributions (where nano was developed).</p></blockquote>
-<h3 id="1.4">1.4. What is the current version?</h3>
-<blockquote><p>See the <a href="https://github.com/Sumon-Kayal/mano/releases">project releases</a>.</p></blockquote>
+<h3 id="1.4">1.4. What is the current version of Mano?</h3>
+<blockquote><p>This FAQ accompanies Mano 9.4-mano. Run <code>mano --version</code> to check your installation. See <a href="https://github.com/Sumon-Kayal/mano/blob/master/NEWS">NEWS</a> for the version history.</p></blockquote>
 <h3 id="1.5">1.5. Where is the manual?</h3>
-<blockquote><p>Use <code>man mano</code> or <code>info mano</code> after installation.</p></blockquote>
+<blockquote><p>Read the <a href="mano.html">full manual</a> and <a href="cheatsheet.html">shortcut guide</a> installed alongside this FAQ. You can also run <code>man mano</code> or <code>info mano</code>.</p></blockquote>
 <hr width="100%">
 
 <h1 id="2">2. Where to get Mano.</h1>
-<h3 id="2.1">2.1. Web sites that carry mano.</h3>
-<blockquote><p>Source archives are available from the <a href="https://github.com/Sumon-Kayal/mano/releases">fork's releases</a>.</p>
-</blockquote>
+<h3 id="2.1">2.1. Where can I download Mano?</h3>
+<blockquote><p>Check <a href="https://github.com/Sumon-Kayal/mano/releases">Releases</a> for published builds. If there is no matching release, sign in to GitHub and open a successful <a href="https://github.com/Sumon-Kayal/mano/actions/workflows/mano-release.yml">Mano Release run</a>. Download the ZIP for your platform under <b>Artifacts</b> within 72 hours of upload. If the download has expired, you can <a href="#2.4">build from Git</a>.</p></blockquote>
 <h3 id="2.2">2.2. RPM packages</h3>
 <blockquote><p>No RPM packages are maintained by this project yet.</p></blockquote>
-<h3 id="2.3">2.3. Debian packages</h3>
-<blockquote><p>Use the release archives or build from source.</p></blockquote>
-<h3 id="2.4">2.4. By git (for the brave).</h3>
-<blockquote><p>Clone the <a href="https://github.com/Sumon-Kayal/mano">project repository</a>, install the build dependencies and run <code>sh ./autogen.sh</code>, <code>./configure</code> and <code>make</code>.</p></blockquote>
+<h3 id="2.3">2.3. Debian builds</h3>
+<blockquote><p>The Debian and Ubuntu jobs produce x86_64 installation archives. The <code>.deb</code> package targets <a href="#3.1">Termux on Android ARM64</a> and uses Termux-specific paths and libraries.</p></blockquote>
+<h3 id="2.4">2.4. Building from Git</h3>
+<blockquote><p>Clone the <a href="https://github.com/Sumon-Kayal/mano">project repository</a> and follow the <a href="https://github.com/Sumon-Kayal/mano/blob/master/README.md#build-from-source">build instructions</a>. A Git checkout needs <code>sh ./autogen.sh</code> before <code>./configure</code>.</p></blockquote>
 <hr width="100%">
 
 <h1 id="3">3. Installation and Configuration</h1>
-<h3 id="3.1">3.1. Are RPM or DEB packages available?</h3>
-<blockquote><p>This project does not currently publish RPM or DEB packages. Use the <a href="https://github.com/Sumon-Kayal/mano/releases">release archives</a> or build from source as described below.</p></blockquote>
-<h3 id="3.2">3.2. Compiling from source: WHAT THE HECK DO I DO NOW?</h3>
-<blockquote><p>Okay, take a deep breath, this really isn't hard. Unpack the mano source with a command like:</p>
-  <p class="indented"><b>tar -xzf mano-9.4-mano.tar.gz</b></p>
-  <p>Then you need to run <b>configure</b> with any options you might want (if any).</p>
-  <p>The average case is this:</p>
-  <p class="indented"><b>cd mano-9.4-mano/</b><br>
-  <b>./configure --prefix=/usr/local --sysconfdir=/etc</b><br>
-  <b>make</b><br>
-  <b>sudo make install</b></p></blockquote>
+<h3 id="3.1">3.1. How do I install the Termux package?</h3>
+<blockquote><p>Check that <code>dpkg --print-architecture</code> reports <code>aarch64</code>. Extract the <code>mano-termux-aarch64</code> ZIP and change to the folder containing <code>SHA256SUMS</code> and <code>mano_9.4_aarch64.deb</code>. For example, your file manager may create <code>/sdcard/Download/mano-termux-aarch64</code>.</p>
+  <p>Follow the <a href="https://github.com/Sumon-Kayal/mano/blob/master/README.md#install-on-termux">Termux installation steps</a> to copy the package into Termux, verify its checksum and install it. If APT reports an unsupported file, run <code>ls</code> and check the directory and exact filename.</p></blockquote>
+<h3 id="3.2">3.2. How do I build from a source tarball?</h3>
+<blockquote><p>Use the generated source tarball from the Ubuntu latest artifact or a published release. It includes the <code>configure</code> script. After installing the <a href="https://github.com/Sumon-Kayal/mano/blob/master/README.md#build-from-source">build dependencies</a>, run these commands for version 9.4-mano.</p>
+<pre>
+  tar -xzf mano-9.4-mano.tar.gz
+  cd mano-9.4-mano
+  ./configure --prefix=/usr/local --sysconfdir=/etc
+  make
+  make check
+  sudo make install
+</pre></blockquote>
 <h3 id="3.3">3.3. Why does everything go into /usr/local?</h3>
 <blockquote><p>Well, that's what the <b>configure</b> script defaults to. If you wish to change this, simply do this:</p>
   <p class="indented"><b>./configure --prefix=/usr</b></p>
@@ -151,10 +152,10 @@
   <p>There's also the <b>--enable-tiny</b> option which disables everything above, as well as some larger chunks of the program (like the undo/redo code and the code for selecting text). Also, if you know you don't need other languages, you can use <b>--disable-nls</b> to disable internationalization and save a few kilobytes. And finally, there's always good old <b>strip</b> to remove all unneeded symbols.</p>
 </blockquote>
 <h3 id="3.6">3.6. Tell me more about this multibuffer stuff!</h3>
-<blockquote><p>To use multiple file buffers, you must not have configured mano with <b>--disable-multibuffer</b> nor with <b>--enable-tiny</b> (use <b>mano -V</b> to check the compilation options). Then when you want to insert a file into its own buffer instead of into the current file, just hit <b>Meta-F</b> after typing <b>^R</b>.</p>
+<blockquote><p>Use <code>mano -V</code> to check for multibuffer support. Standard builds enable it. To read a file into its own buffer, press <b>Ctrl+R</b> with classic shortcuts or <b>Ctrl+O</b> with modern shortcuts, then use <b>Alt+F</b> to toggle the new-buffer option.</p>
   <p>If you want files to be loaded always into their own buffers, use the <b>-F</b> or <b>--newbuffer</b> flag when you invoke mano, or add <b>set newbuffer</b> to your .manorc file. The old multibuffer names are deprecated aliases inherited from GNU nano.</p>
   <p>You can switch between open buffers with <b>Alt+Left</b> and <b>Alt+Right</b> in supported terminals, or with <b>Alt+,</b> (Meta-comma) and <b>Alt+.</b> (Meta-period), including on Linux virtual consoles.</p>
-  <p>When you have more than one buffer open, the help lines will say &quot;<i>Close</i>&quot; instead of &quot;<i>Exit</i>&quot; for the <b>^X</b> shortcut.</p></blockquote>
+  <p>Close the current buffer with <b>Ctrl+X</b> in classic mode or <b>Ctrl+Q</b> in modern mode. Closing the last buffer exits Mano. See the <a href="cheatsheet.html#modern">modern shortcuts</a> for the other key changes.</p></blockquote>
 <h3 id="3.7">3.7. Tell me more about this verbatim input stuff!</h3>
 <blockquote><p>When you want to insert a literal character into the file you're editing, such as a control character that mano usually treats as a command, first press <b>Meta-V</b> (if you're not at a prompt, you'll get the message &quot;Verbatim Input&quot; on the status bar), then press the key(s) that generate the character you want.</p>
   <p>Alternatively, if Unicode support is enabled (see section <a href="#5.3">5.3</a>), you can press <b>Meta-V</b> and then type a six-digit hexadecimal code (from 000000 to 10FFFF, case-insensitive), and the character with the corresponding value will be inserted. The status bar will change to &quot;Unicode Input: ......&quot; when you do this.</p></blockquote>
@@ -216,26 +217,21 @@
 <h3 id="4.5">4.5. How do I select text for or paste text from the clipboard when mano's mouse support is turned on?</h3>
 <blockquote><p>Try holding down the Shift key and selecting or pasting the text as you normally would.</p></blockquote>
 <h3 id="4.6">4.6. When I paste text into a document, each line gets indented further than the last. Why? And how can I stop this?</h3>
-<blockquote><p>You have the <i>autoindent</i> feature turned on. Hit <b>Meta-I</b> to turn it off, paste your text, and then hit <b>Meta-I</b> again to turn it back on.</p>
-  <p><i>Update:</i> Since version 4.8, mano suppresses auto-indentation during a paste (when your terminal understands <a href="https://en.wikipedia.org/wiki/Bracketed-paste">bracketed pastes</a>), so you no longer need to toggle it off and on manually.</p></blockquote>
+<blockquote><p>Mano preserves indentation when the terminal sends a <a href="https://en.wikipedia.org/wiki/Bracketed-paste">bracketed paste</a>. If the terminal sends ordinary keystrokes, auto-indentation can add extra spaces to each new line. Press <b>Alt+I</b> to turn auto-indentation off before pasting, then press it again to restore it.</p></blockquote>
 <h3 id="4.7">4.7. When I paste from Windows into a remote mano, mano rewraps the lines. What gives?</h3>
-<blockquote><p>When pasting from Windows, in some situations linefeeds are sent instead of carriage returns (Enters). And linefeeds are <b>^J</b>s, which make mano justify (rewrap) the current paragraph. To prevent these linefeeds from causing these unwanted justifications, add this line to your .manorc on the remote Linux box: <b>unbind ^J main</b> or <b>bind ^J enter main</b>, depending on whether the paste contains CR + LF or only LF.</p>
-  <p><i>Update:</i> Since version 4.8, mano ignores linefeed characters in a paste (when your terminal understands <a href="https://en.wikipedia.org/wiki/Bracketed-paste">bracketed pastes</a>), so you no longer need the above workaround.</p></blockquote>
+<blockquote><p>During a bracketed paste, Mano treats line feeds as line breaks. Without bracketed paste, a line feed can act like <b>Ctrl+J</b> and justify the paragraph. Enable bracketed paste in your terminal if possible. Otherwise, if the terminal sends only line feeds, <code>bind ^J enter main</code> in the remote <code>~/.manorc</code> makes that key insert a newline. For carriage return followed by line feed, <code>unbind ^J main</code> leaves the carriage return to insert the newline.</p></blockquote>
 <h3 id="4.8">4.8. I've compiled mano with color support, but I don't see any color when I run it!</h3>
-<blockquote><p>If you want mano to actually use color, you have to specify the color configurations you want it to use in your .manorc. Several example configurations are in the <b>syntax/</b> subdirectory of the mano source, which are normally installed to <b>/usr/local/share/mano/</b>. To enable all of them, uncomment the line <b># include "/usr/local/share/mano/*.manorc"</b> in your manorc. See also section <a href="#3.9">3.9</a>.</p></blockquote>
+<blockquote><p>Check that your manorc includes syntax definitions. For the default source installation, uncomment <code>include /usr/local/share/mano/*.manorc</code> in the sample configuration. Adjust the path for your installation prefix. The Termux package already includes the syntax files under <code>$PREFIX/share/mano/</code> through <code>$PREFIX/etc/manorc</code>. See also <a href="#3.9">section 3.9</a>.</p></blockquote>
 <h3 id="4.9">4.9. How do I make mano my default editor (in Pine, mutt, git, ...)?</h3>
-<blockquote><p>You need to make mano your $EDITOR. If you want this to be saved, you should put a line like this in your <b>.bashrc</b> if you use bash (or <b>.zshrc</b> if you believe in zsh):</p>
-  <p class="indented"><b>export EDITOR=/usr/local/bin/mano</b></p>
-  <p>Change /usr/local/bin/mano to wherever mano is installed on your system. Type &quot;which mano&quot; to find out. This will not take effect until the next time you log in. So log out and back in again.</p>
+<blockquote><p>Check that <code>command -v mano</code> finds the editor. Run <code>export EDITOR=mano</code> in the current shell. To keep the setting for future sessions, add it to <code>~/.bashrc</code> for Bash or <code>~/.zshrc</code> for Zsh.</p>
   <p>Then, on top of that, if you use Pine, you must go into setup (type <b>S</b> at the main menu), and then configure (type <b>C</b>). Hit Enter on the lines that say:</p>
   <p class="indented"><b>[ ] enable-alternate-editor-cmd</b><br>
   <b>[ ] enable-alternate-editor-implicitly</b></p>
   <p>Then exit (<b>E</b>) and select Yes (<b>Y</b>).</p>
   <p>If you're a mutt user, you should see an effect immediately the next time you log in. No further configuration is needed. However, if you want to let people know you use mano to compose your email messages, you can put a line like this in your <b>.muttrc</b>:</p>
-  <p class="indented"><b>my_hdr X-Composer: mano-x.y</b></p>
-  <p>Again, replace x.y with the version of mano you use.</p>
+  <p class="indented"><b>my_hdr X-Composer: Mano</b></p>
   <p>To use mano to edit your git commit messages, you can run:</p>
-  <p class="indented"><b>git config --global core.editor "mano --guide=74 --nohelp +1"</b></p>
+  <p class="indented"><b>git config --global core.editor "mano --guidestripe=74 --nohelp +1"</b></p>
   <p>Note the <b>+1</b> at the end — it makes mano start always at the top of the edit window. The guidestripe helps you keep the text within a reasonable width.</blockquote>
 <hr width="100%">
 

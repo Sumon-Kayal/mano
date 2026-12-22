@@ -16,7 +16,7 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH MANO 1 "December 2026" "Mano 9.4-mano"
+.TH MANO 1 "December 22, 2026" "Mano 9.4-mano"
 
 .SH NAME
 mano \- Mano's ANOther text editor, inspired by Pico
@@ -90,6 +90,9 @@ four lines at the end of your \fImanorc\fR file:
 .sp
 
 .SH EDITING
+The examples in this section use the default key bindings.
+For modern shortcuts, see \fB\-\-modernbindings\fR below.
+.sp
 Entering text and moving around in a file are straightforward: typing the
 letters and using the normal cursor movement keys.  Commands are entered
 by using the Control (^) and the Alt or Meta (M\-) keys.
@@ -211,7 +214,8 @@ Read and write only the \fIfile\fR (or files) specified on the command line.
 This means: don't read or write the history files; don't allow suspending;
 don't allow spell checking; don't allow executing any command in the shell;
 don't allow the current buffer to be saved under a different name; don't
-allow appending or prepending to any file; and don't make backup files.
+allow appending or prepending to any file; and don't make backups or
+emergency \fI.save\fR files.
 .sp
 As an exception, before the specified file or files, the \fImanorc\fR files
 are read, to allow customization.  If customization should not be allowed,
@@ -378,6 +382,12 @@ Do not automatically hard-wrap the current line when it becomes overlong.
 This is the default.  (This option is the opposite of \fB\-b\fR
 (\fB\-\-\%breaklonglines\fR) \[em] the last one given takes effect.)
 .TP
+.B \-\-whitespacedisplay
+Show tabs and spaces with visible markers at startup.
+Press \fBM\-P\fR to toggle them while editing.
+Use \fBset whitespace\fR in your \fImanorc\fR to choose the markers.
+This option is unavailable in tiny builds.
+.TP
 .BR \-x ", " \-\-nohelp
 Don't show the two help lines at the bottom of the screen.
 .TP
@@ -448,7 +458,7 @@ Use key bindings similar to the ones that most modern programs use:
 \fB^Z\fR undoes, \fB^Y\fR redoes,
 \fB^F\fR searches forward, \fB^G\fR searches next,
 \fB^S\fR saves, \fB^O\fR opens a file, \fB^Q\fR quits,
-and (when the terminal permits) \fB^H\fR shows help.
+and \fB^H\fR shows help (\fB^N\fR when \fB^H\fR is unavailable).
 Furthermore, \fB^A\fR sets the mark, \fB^B\fR searches backward,
 \fB^D\fR searches previous, \fB^R\fR makes replacements,
 \fB^P\fR shows the position, \fB^T\fR goes to a line,
@@ -461,7 +471,7 @@ Several of the above options can be switched on and off also while
 hard-wrapping of long lines, \fBM\-S\fR toggles soft-wrapping,
 \fBM\-N\fR toggles line numbers, \fBM\-M\fR toggles the mouse,
 \fBM\-I\fR auto-indentation, and \fBM\-X\fR the help lines.
-See at the end of the \fB^G\fR help text for a complete list.
+See the end of the built-in help text for a complete list.
 .sp
 The \fBM\-X\fR toggle is special: it works in all menus except
 the help viewer and the linter.  All other toggles work in
@@ -477,8 +487,18 @@ or \fI\%\[ti]/.config/\:mano/\:manorc\fR, whichever is encountered first.  See
 .BR manorc (5)
 for more information on the possible contents of those files.
 .sp
-See \fI/usr/\:share/\:mano/\fR and \fI/usr/\:share/\:mano/\:extra/\fR
-for available syntax-coloring definitions.
+Syntax definitions are installed in the configured data directory under
+\fImano/\fR and \fImano/extra/\fR.  The default source installation uses
+\fI/usr/local/share/mano/\fR.  With a \fI/usr\fR prefix the directory is
+\fI/usr/share/mano/\fR.  Termux uses \fI$PREFIX/share/mano/\fR and loads
+the main set of definitions through \fI$PREFIX/etc/manorc\fR.
+
+.SH ENVIRONMENT
+.TP
+.B MANO_NO_CAT_BACKGROUND
+Set this variable to hide the cat portrait in empty buffers.
+For one session, run \fBMANO_NO_CAT_BACKGROUND=1 mano\fR.
+The portrait is never part of the saved text.
 
 .SH EXIT STATUS
 .TP
@@ -508,14 +528,13 @@ If no alternative spell checker command is specified on the command
 line nor in one of the \fImanorc\fR files, \fBmano\fR checks the
 \fBSPELL\fR environment variable for one.
 .sp
-In some cases \fBmano\fR tries to dump the buffer into an emergency file.
-This happens mainly if \fBmano\fR receives a SIGHUP or SIGTERM or runs out
-of memory.  It writes the buffer into a file named \fI\%mano.save\fR if the
-buffer didn't have a name already, or adds a ".save" suffix to the current
-filename.  If an emergency file with that name already exists in the
-current directory, it adds ".save" plus a number (for example: ".save.1") to
-the current filename in order to make it unique.  When multiple buffers are
-open, \fBmano\fR writes each modified buffer to its respective emergency file.
+On SIGHUP, SIGTERM or a fatal error, \fBmano\fR tries to save each
+modified buffer unless it is running in restricted mode.
+For a named buffer, it appends \fI.save\fR to the filename.
+For an unnamed buffer, look in the working directory for
+\fImano.<PID>.save\fR, where PID is the editor's process ID.
+If that name is taken, \fBmano\fR adds a numeric suffix, as in
+\fImano.1234.save.1\fR.
 .sp
 The complete manual is maintained in Texinfo format.
 You can read it with \fBinfo mano\fR.
@@ -529,9 +548,8 @@ Please report any other bugs that you encounter via:
 .br
 .IR https://github.com/Sumon-Kayal/mano/issues .
 .sp
-When \fBmano\fR crashes, it saves any modified buffers to emergency \fI.save\fR files.
-If you are able to reproduce the crash and you want to get a backtrace, define
-the environment variable \fBMANO_NOCATCH\fR.
+To get a backtrace when reproducing a crash, set \fBMANO_NOCATCH\fR.
+This disables the SIGSEGV and SIGABRT handlers that attempt emergency saves.
 
 .SH HOMEPAGE
 .I https://github.com/Sumon-Kayal/mano

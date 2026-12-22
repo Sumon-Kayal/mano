@@ -1,3 +1,29 @@
+Mano version history
+====================
+
+9.4-mano
+• Updated the editor to GNU nano 9.4, including modern bindings in
+  manorc and configurable colors for horizontal continuation markers.
+• Fixed save confirmations when a terminal splits a UTF-8 response
+  across reads. Added regression coverage for bracketed pastes.
+• Added Afrikaans and synchronized all 42 translation catalogs with
+  623 editor and 25 Gnulib message IDs.
+• Switched to manual builds for Ubuntu 24.04, Ubuntu latest, Debian
+  latest and Termux ARM64. A release tag is optional. Without one,
+  the workflow provides download links for 72 hours.
+• Added checks for tag changes and duplicate assets when resuming
+  interrupted uploads.
+
+9.3-mano
+• Introduced the independent Mano editor and its restricted mode,
+  rmano, with separate configuration and history paths.
+• Added the cat portrait in empty buffers and the
+  MANO_NO_CAT_BACKGROUND environment variable to hide it.
+• Added Termux packaging and Android temporary directory support.
+
+GNU nano release notes (upstream)
+=================================
+
 2026.12.17 - GNU nano 9.4 "Oncilla"
 • Modern bindings can be activated by putting 'set modernbindings'
   near the start of your nanorc file (before any 'bind' command).

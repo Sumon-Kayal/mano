@@ -191,6 +191,9 @@
 ## The default otherwise:
 # set whitespace ">."
 
+## Show tab and space markers at startup.  Toggle them with M-P.
+# set whitespacedisplay
+
 ## Treat punctuation characters as parts of words.
 # set wordbounds
 

@@ -12,9 +12,10 @@
 <body>
 
 <br>
-<h1 align="center">Overview of mano's shortcuts &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</h1>
-<h3 align="center">The editor's keystrokes and their functions &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</h3>
-<br>
+<h1 align="center">Mano keyboard shortcuts</h1>
+<p align="center"><a href="#classic">Classic shortcuts (default)</a> &middot;
+<a href="#modern">Modern shortcuts</a></p>
+<h2 id="classic" align="center">Classic shortcuts</h2>
 
 <table align="center"><tbody>
 <tr><td>
@@ -111,6 +112,7 @@
 <tr><td>Ctrl+L</td><td>Center the current line</td></tr>
 <tr><td>Alt+<b>&larr;</b></td><td>Switch to preceding buffer</td></tr>
 <tr><td>Alt+<b>&rarr;</b></td><td>Switch to succeeding buffer</td></tr>
+<tr><td>Alt+, / Alt+.</td><td>Switch to previous / next buffer</td></tr>
 </tbody></table>
 <br>
 
@@ -136,6 +138,39 @@
 
 </td></tr>
 </tbody></table>
+
+<h2 id="modern" align="center">Modern shortcuts</h2>
+<p align="center">Run <code>mano --modernbindings</code> for one session.
+To make these shortcuts the default, add <code>set modernbindings</code>
+before the first <code>bind</code> command in <code>~/.manorc</code>.</p>
+
+<table align="center" cellpadding="4">
+<thead><tr><th scope="col">Task</th><th scope="col">Modern keys</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><th scope="rowgroup" rowspan="4">Files</th><td>Ctrl+O</td><td>Read a file</td></tr>
+<tr><td>Ctrl+S</td><td>Save current buffer</td></tr>
+<tr><td>Ctrl+W</td><td>Write out (Save as)</td></tr>
+<tr><td>Ctrl+Q</td><td>Close buffer or exit</td></tr>
+</tbody>
+<tbody>
+<tr><th scope="rowgroup" rowspan="4">Editing</th><td>Ctrl+A</td><td>Set or unset the mark</td></tr>
+<tr><td>Ctrl+X / Ctrl+C</td><td>Cut / copy</td></tr>
+<tr><td>Ctrl+V</td><td>Paste</td></tr>
+<tr><td>Ctrl+Z / Ctrl+Y</td><td>Undo / redo</td></tr>
+</tbody>
+<tbody>
+<tr><th scope="rowgroup" rowspan="3">Search</th><td>Ctrl+F / Ctrl+B</td><td>Search forward / backward</td></tr>
+<tr><td>Ctrl+G / Ctrl+D</td><td>Find next / previous</td></tr>
+<tr><td>Ctrl+R</td><td>Replace</td></tr>
+</tbody>
+<tbody>
+<tr><th scope="rowgroup" rowspan="4">Tools</th><td>Ctrl+T</td><td>Go to line and column</td></tr>
+<tr><td>Ctrl+P</td><td>Report cursor position</td></tr>
+<tr><td>Ctrl+E</td><td>Execute a command</td></tr>
+<tr><td>Ctrl+H</td><td>Show help (Ctrl+N if Ctrl+H is unavailable)</td></tr>
+</tbody></table>
+<p align="center">Alt+P toggles visible tabs and spaces in both layouts.
+Some commands are unavailable in tiny builds or restricted mode.</p>
 
 </body>
 

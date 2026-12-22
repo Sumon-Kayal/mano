@@ -104,14 +104,17 @@ syntax coloring, interactive search-and-replace, auto-indentation,
 line numbers, word completion, file locking, backup files, and
 internationalization support.
 
-The original goal for @command{mano} was to be a complete bug-for-bug
-emulation of Pico.  But currently the goal is to be as compatible
-as is reasonable while offering a superset of Pico's functionality.
+Mano is an independent fork of GNU nano.  It retains Pico's familiar
+editing model while adding features beyond those of Pico.
 @xref{Pico compatibility} for more details on how @command{mano} and
 Pico differ.
 
 @blankline
-Since version 4.0, @command{mano} no longer hard-wraps overlong
+The following defaults come from GNU nano.  The shortcut examples in
+this manual use classic bindings unless otherwise stated.
+
+@blankline
+Since GNU nano 4.0, the editor no longer hard-wraps overlong
 lines by default.  It also by default uses linewise scrolling, and by
 default includes the line below the title bar in the editing area.
 In case you want the old, Pico behavior back, you can use the
@@ -120,21 +123,21 @@ following options: @option{--breaklonglines},
 (or @option{-bje}).
 
 @blankline
-Since version 8.0, @kbd{^F} starts a forward search, @kbd{^B} starts
+Since GNU nano 8.0, @kbd{^F} starts a forward search, @kbd{^B} starts
 a backward search, @kbd{M-F} searches the next occurrence forward,
 and @kbd{M-B} searches the next occurrence backward.  If you want
 those keystrokes to do what they did before version 8.0, see the
 rebindings in the sample manorc file.
 
 @blankline
-Since version 9.0, all lines are scrolled horizontally together
+Since GNU nano 9.0, all lines are scrolled horizontally together
 (when the cursor approaches the edge), by just the amount needed,
 instead of scrolling only the current line by a large step.
-If you prefer the old behavior, you can use @code{--solo} on the
+If you prefer the old behavior, you can use @option{--solosidescroll} on the
 command line or @code{set solosidescroll} in your manorc.
 
 @blankline
-Also since version 9.0, keystrokes @kbd{M-<} and @kbd{M->} have been
+Also since GNU nano 9.0, keystrokes @kbd{M-<} and @kbd{M->} have been
 reassigned to the @code{scrollleft} and @code{scrollright} functions.
 If you want those keystrokes to do what they did before version 9.0,
 see the rebindings in the sample manorc file.
@@ -222,6 +225,12 @@ displays the version of @command{mano} being used.  The center section
 displays the current filename, or "New Buffer" if the file has not yet
 been named.  The section on the right displays "Modified" if the
 file has been modified since it was last saved or opened.
+
+In an empty buffer, the edit window displays a cat portrait when
+there is enough room.  The portrait disappears when you type and
+is never saved as text.  To hide it for one session, run
+@samp{MANO_NO_CAT_BACKGROUND=1 mano}.  To hide it in future sessions,
+export @env{MANO_NO_CAT_BACKGROUND} in your shell's startup file.
 
 The status bar is the third line from the bottom of the screen.  It
 shows important and informational messages.  Any error messages that
@@ -408,14 +417,23 @@ The exit status is @code{0} when @command{mano} finished normally,
 and @code{2} when the last open buffer was discarded
 (with @kbd{^O^Q} or @kbd{^X^Q}).
 
+On a hangup, a termination signal or a fatal error, @command{mano}
+tries to save each modified buffer unless restricted mode is active.
+For a named file, look for the original filename with @file{.save}
+appended.  For an unnamed buffer, look for @file{mano.@var{pid}.save}
+in the working directory, where @var{pid} is the editor's process ID.
+If the name is taken, Mano adds a numeric suffix such as
+@file{mano.1234.save.1}.
+
 
 @node The help viewer
 @chapter The help viewer
 
-The built-in help in @command{mano} is available by pressing @kbd{^G}.
-It is fairly self-explanatory.  It documents the various parts of the
-editor and the available keystrokes.  Navigation is via the @kbd{^Y} (Page Up)
-and @kbd{^V} (Page Down) keys.  @kbd{^X} exits from the help viewer.
+The built-in help describes the editor and the available keystrokes.
+With classic bindings, press @kbd{^G} to open help and @kbd{^X} to leave.
+With modern bindings, press @kbd{^H} to open help or @kbd{^N} if the
+terminal uses @kbd{^H} for Backspace.  Press @kbd{^Q} to leave help.
+Use @kbd{Page Up} and @kbd{Page Down} to navigate.
 
 
 @node The file browser
@@ -549,7 +567,8 @@ Read and write only the file (or files) specified on the command line.
 This means: don't read or write the history files; don't allow suspending;
 don't allow spell checking; don't allow executing any command in the shell;
 don't allow the current buffer to be saved under a different name; don't
-allow appending or prepending to any file; and don't make backup files.
+allow appending or prepending to any file; and don't make backups or
+emergency @file{.save} files.
 
 As an exception, before the specified file or files, the manorc files are
 read, to allow customization.  If customization should not be allowed,
@@ -754,6 +773,10 @@ Do not automatically hard-wrap the current line when it becomes overlong.
 This is the default.  (This option is the opposite of @option{-b}
 (@option{--breaklonglines}) --- the last one given takes effect.)
 
+@item --whitespacedisplay
+Show tabs and spaces with visible markers at startup.
+Use @kbd{M-P} to toggle them while editing.  To choose the markers,
+see @ref{Whitespace}.  Tiny builds omit this option.
 
 @item -x
 @itemx --nohelp
@@ -841,7 +864,7 @@ Use key bindings similar to the ones that most modern programs use:
 @kbd{^Z} undoes, @kbd{^Y} redoes,
 @kbd{^F} searches forward, @kbd{^G} searches next,
 @kbd{^S} saves, @kbd{^O} opens a file, @kbd{^Q} quits,
-and (when the terminal permits) @kbd{^H} shows help.
+and @kbd{^H} shows help (@kbd{^N} when @kbd{^H} is unavailable).
 Furthermore, @kbd{^A} sets the mark, @kbd{^B} searches backward,
 @kbd{^D} searches previous, @kbd{^R} makes replacements,
 @kbd{^P} shows the position, @kbd{^T} goes to a line,
@@ -919,9 +942,11 @@ not the help lines.  The latter are toggled with @kbd{M-X}.
 
 Manorc files can be used to configure @command{mano} to your liking
 without using command-line options.  During startup @command{mano}
-normally reads two files: first the system-wide file, @file{/etc/manorc}
-(the exact path may be different on your system), and then the user-specific
-file, either @file{~/.manorc} or @file{$XDG_CONFIG_HOME/mano/manorc} or
+normally reads the system-wide file first.  A default source installation
+uses @file{/usr/local/etc/manorc}, a build with @option{--sysconfdir=/etc}
+uses @file{/etc/manorc}, and Termux uses @file{$PREFIX/etc/manorc}.
+Mano then reads the user-specific file, either @file{~/.manorc} or
+@file{$XDG_CONFIG_HOME/mano/manorc} or
 @file{~/.config/mano/manorc}, whichever exists first.
 However, if @option{--rcfile} is given, @command{mano} skips the
 above files and reads just the specified settings file.
@@ -1150,7 +1175,7 @@ Use key bindings similar to the ones that most modern programs use:
 @kbd{^Z} undoes, @kbd{^Y} redoes,
 @kbd{^F} searches forward, @kbd{^G} searches next,
 @kbd{^S} saves, @kbd{^O} opens a file, @kbd{^Q} quits,
-and (when the terminal permits) @kbd{^H} shows help.
+and @kbd{^H} shows help (@kbd{^N} when @kbd{^H} is unavailable).
 Furthermore, @kbd{^A} sets the mark, @kbd{^B} searches backward,
 @kbd{^D} searches previous, @kbd{^R} makes replacements,
 @kbd{^P} shows the position, @kbd{^T} goes to a line,
@@ -1328,6 +1353,12 @@ Set the two characters used to indicate the presence of tabs and
 spaces.  They must be single-column characters.  The default pair
 for a UTF-8 locale is @t{"»·"}, and for other locales @t{">."}.
 
+@item set whitespacedisplay
+Show tab and space markers when the editor starts.
+The @code{set whitespace} setting selects the characters used for these
+markers.  Press @kbd{M-P} to toggle their display while editing.
+Tiny builds omit this setting.
+
 @item set wordbounds
 Detect word boundaries differently by treating punctuation
 characters as part of a word.
@@ -1361,8 +1392,10 @@ powerful enough to fully parse a file.  Nevertheless, regular
 expressions can do a lot and are easy to make, so they are a
 good fit for a small editor like @command{mano}.
 
-See @file{/usr/local/share/mano/} and @file{/usr/local/share/mano/extra/} (or the corresponding directories under your configured installation prefix)
-for the syntax-coloring definitions that are available out of the box.
+By default, a source installation puts syntax definitions in
+@file{/usr/local/share/mano/} and its @file{extra/} subdirectory.
+The location follows the configured data directory.  In Termux,
+@file{$PREFIX/etc/manorc} includes @file{$PREFIX/share/mano/*.manorc}.
 
 All regular expressions in @command{mano} are POSIX extended regular expressions
 (ERE).  This means that @code{.}, @code{?}, @code{*}, @code{+}, @code{^},
@@ -2132,18 +2165,26 @@ Or see the list at the end of the main internal help text (@kbd{^G}) instead.
 @node Building and its options
 @chapter Building and its options
 
-Building @command{mano} from source is straightforward if you are
-familiar with compiling programs with autoconf support:
+For a source build, use the generated tarball from the Ubuntu latest
+artifact of the Mano Release workflow or the corresponding asset on a
+published release.  It includes @file{configure}.  For version 9.4-mano,
+run the following commands from the directory containing the tarball.
 
 @blankline
 @example
-  tar -xf mano-x.y.tar.gz
-  cd mano-x.y
-  ./configure
+  tar -xzf mano-9.4-mano.tar.gz
+  cd mano-9.4-mano
+  ./configure --prefix=/usr/local --sysconfdir=/etc
   make
-  make install
+  make check
+  sudo make install
 @end example
 @blankline
+
+For a Git checkout, run @command{sh ./autogen.sh} before
+@command{./configure}.  See @file{README.hacking} in the source tree for
+the required build tools.  Use @command{make install} without
+@command{sudo} when installing into a directory you own.
 
 The possible options to @code{./configure} are:
 

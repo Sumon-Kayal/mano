@@ -60,15 +60,19 @@ Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philo
 - Updated lock-file version labels and translation validation.
 - The runtime `--wordbounds` option remains available; it is not a configure option.
 
+See [NEWS](NEWS) for Mano's version history and the original GNU nano release notes.
+
 ## Releases
 
 Current source version: **9.4-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). Maintainers publish releases manually. Pushing a tag does not start the Mano Release workflow.
+For a published version, check [Releases](https://github.com/Sumon-Kayal/mano/releases). If the version or platform you need is missing, sign in to GitHub, open a successful [Mano Release run](https://github.com/Sumon-Kayal/mano/actions/workflows/mano-release.yml) and download the matching ZIP under **Artifacts**. These downloads expire after 72 hours. You can also [build from Git](#build-from-source).
+
+For Android, see [Install on Termux](#install-on-termux).
 
 ### Manual builds and releases
 
-Open [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. GitHub shows the manual form when `.github/workflows/mano-release.yml` is on the repository's default branch.
+Maintainers can start a build from [Actions](https://github.com/Sumon-Kayal/mano/actions) → **Mano Release** → **Run workflow**. Pushing a tag does not start the workflow.
 
 - **Architecture** is required and defaults to **All**. Choose one of the four 64-bit targets below to build it alone.
 - **Use workflow from** selects the source branch and defaults to the branch configured in GitHub settings. Choose a branch containing this workflow. For the CLI, use `gh workflow run mano-release.yml --ref master`. The run summary shows the source version and commit.
@@ -86,17 +90,31 @@ The workflow pins every job and any new tag to the same source commit. It checks
 
 If publishing stops partway through, use **Re-run failed jobs** on the original run to resume its draft with the same build artifacts. The workflow skips files whose SHA-256 digests match and uploads only missing files. If an existing file differs or GitHub cannot verify its digest, the workflow stops before uploading anything. Use a new tag for a different build.
 
-Ubuntu 24.04 also tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder and Mano's own generated source archive. Check that `dpkg --print-architecture` reports `aarch64` in Termux.
+### Install on Termux
 
-After a successful Termux build, download and extract its Actions artifact, then run the following inside Termux with the actual package filename:
+Run `dpkg --print-architecture` in Termux. Use this package only if it reports `aarch64`. The official Termux package builder builds the Android package from Mano's generated source archive. It runs directly in Termux without root or a Debian proot.
+
+Download the **mano-termux-aarch64** artifact and extract the ZIP in Android's Download folder. If you use a published release, download the `.deb` and `SHA256SUMS-mano-termux-aarch64` together and rename the checksum file to `SHA256SUMS`.
+
+If Termux cannot read shared storage, run `termux-setup-storage` and grant access. Start in the folder containing both files. If your extractor placed them directly in Download, use `cd /sdcard/Download` on the first line. These commands copy both files to a private temporary directory and check the package before installation.
 
 ```sh
-sha256sum -c SHA256SUMS
-apt install ./mano_VERSION_ARCH.deb
+cd /sdcard/Download/mano-termux-aarch64 &&
+pkgdir=$(mktemp -d) &&
+cp SHA256SUMS mano_9.4_aarch64.deb "$pkgdir/" &&
+cd "$pkgdir" &&
+sha256sum -c SHA256SUMS &&
+dpkg -i ./mano_9.4_aarch64.deb &&
+cd "$HOME" &&
+hash -r &&
 mano --version
 ```
 
-The Termux package uses the app's standard prefix and does not require root or a Debian proot. On Android, temporary files prefer a writable `TMPDIR`, then `PREFIX/tmp` or the standard Termux temporary directory. Build availability and Android runtime compatibility depend on successful platform tests.
+For another version, use the exact filename listed in `SHA256SUMS`. On a fresh install, replace the `dpkg -i` command with `apt install ./mano_9.4_aarch64.deb` to let APT install missing dependencies. You can upgrade an existing installation directly.
+
+After installation on ARM64 Android, `mano --version` reported `9.4-mano` with `--disable-nls --enable-utf8`. This build supports UTF-8 text and uses English interface messages.
+
+Termux uses `$PREFIX/etc/manorc` for system settings and `$PREFIX/share/mano/` for syntax files. For temporary files Mano tries a writable `$TMPDIR`, then `$PREFIX/tmp` or the standard Termux temporary directory.
 
 ## Build from source
 
@@ -125,7 +143,7 @@ The bootstrap uses locally installed Gnulib or previously imported sources. It p
 
 ### Build from a release source archive
 
-Download the generated source tarball from the Releases page (not GitHub's automatically generated source ZIP or tarball), install the build dependencies above, and run:
+The **Ubuntu latest** job produces the source tarball. Extract it from the `mano-ubuntu-latest-x86_64` Actions ZIP or use the matching asset on [Releases](https://github.com/Sumon-Kayal/mano/releases) when published. GitHub's automatic source archives lack the generated `configure` script. Install the build dependencies above and run these commands from the directory containing the tarball.
 
 ```sh
 tar -xzf mano-9.4-mano.tar.gz
@@ -172,6 +190,8 @@ cp -n doc/sample.manorc ~/.manorc
 Edit the file and uncomment the syntax include line if desired.
 
 To use modern keyboard shortcuts, put `set modernbindings` before the first `bind` command in your `.manorc`. For example, Ctrl+Q quits and Ctrl+S saves. Use `set arrowcolor black,sky` to customize the `<` and `>` markers that indicate text beyond the edge of the screen.
+
+To show tabs and spaces at startup, use `mano --whitespacedisplay` or add `set whitespacedisplay` to `~/.manorc`. Alt+P toggles the markers while editing. The [shortcut guide](doc/cheatsheet.html) covers both classic and modern bindings.
 
 ## Development and translations
 
