@@ -23,18 +23,28 @@ chmod +x "$tmp/bin/gnulib-tool" "$tmp/bin/autoreconf"
 cd "$tmp/work"
 # Extract the declared list so the fixture stays aligned with the script.
 sed -n '/^modules="/,/^"/p' "$root/autogen.sh" | sed '1d;$d;s/^[[:space:]]*//' > "$tmp/modern"
+grep -Fxq 'sys_wait-h' "$tmp/modern"
 cp "$tmp/modern" "$tmp/modules"
-printf '%s\n' stdarg wchar >> "$tmp/modules"
+printf '%s\n' stdarg sys_wait wchar >> "$tmp/modules"
 sh "$root/autogen.sh"
 cmp "$tmp/modern" "$tmp/imported"
 test -f "$tmp/autoreconf-called"
 # Old names only.
-sed 's/^stdarg-h$/stdarg/;s/^wchar-h$/wchar/' "$tmp/modern" > "$tmp/modules"
+sed 's/^stdarg-h$/stdarg/;s/^sys_wait-h$/sys_wait/;s/^wchar-h$/wchar/' "$tmp/modern" > "$tmp/modules"
 sh "$root/autogen.sh"
 cmp "$tmp/modules" "$tmp/imported"
+# Neither spelling of sys/wait.h is available.
+sed '/^sys_wait-h$/d' "$tmp/modern" > "$tmp/modules"
+rm -f "$tmp/imported" "$tmp/autoreconf-called"
+if sh "$root/autogen.sh" > "$tmp/error" 2>&1; then
+	echo "Missing sys/wait.h module was incorrectly accepted" >&2
+	exit 1
+fi
+grep -F 'required Gnulib module sys_wait-h is unavailable (also tried sys_wait)' "$tmp/error"
+test ! -e "$tmp/imported"
+test ! -e "$tmp/autoreconf-called"
 # Missing required module: fail before either import or autoreconf.
-sed '/^regex$/d' "$tmp/modules" > "$tmp/missing"
-mv "$tmp/missing" "$tmp/modules"
+sed '/^regex$/d' "$tmp/modern" > "$tmp/modules"
 rm -f "$tmp/imported" "$tmp/autoreconf-called"
 if sh "$root/autogen.sh" > "$tmp/error" 2>&1; then
 	echo "Missing module was incorrectly accepted" >&2

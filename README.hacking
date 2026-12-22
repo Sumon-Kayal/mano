@@ -26,9 +26,10 @@ You will also need to have the header files for ncurses installed,
 from libncurses-dev on Debian, ncurses-devel on Fedora, or similar.
 
 These should all be available in your distro's package manager or
-software center. Bootstrapping does not fetch upstream source. When importing Gnulib sources, the script
-checks the local Gnulib module list, accepts legacy stdarg and wchar names
-when needed, and stops before importing if any required module is missing.
+software center.  Bootstrapping uses local sources.  For Gnulib headers
+it prefers stdarg-h, sys_wait-h and wchar-h, falling back to stdarg,
+sys_wait and wchar on older distributions.  A missing required module
+stops the import.
 
 
 Clone the source
@@ -38,7 +39,7 @@ To obtain the current mano development branch (called 'master'), use the
 following command.  It will create in your current working directory a
 subdirectory called 'mano' containing a copy of all of the files:
 
-    $ git clone https://github.com/Sumon-Kayal/mano.git
+    $ git clone --branch master https://github.com/Sumon-Kayal/mano.git
 
 
 Generate the configure script
@@ -84,6 +85,16 @@ directories.
 If you're installing into the default install directory (/usr/local),
 you'll need to run that "make install" command with root privileges.
 If you are already in a root shell, use "make install" without sudo.
+
+
+Regression builds
+-----------------
+
+After bootstrapping, run ./nano-regress in a separate working copy to
+build all 256 combinations of the eight configure switches.  Each build
+cleans and reconfigures that copy.  To divide the work among 16 runners,
+run ./nano-regress --shard=1/16 through --shard=16/16, each in its own
+checkout.  Use the same compiler and flags throughout each run.
 
 
 Problems?

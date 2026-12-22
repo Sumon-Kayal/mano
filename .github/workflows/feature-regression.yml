@@ -1,0 +1,54 @@
+name: Feature regression
+
+on:
+  push:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editor:
+    name: Editor and terminal behaviour
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build a local installation for terminal tests
+        run: |
+          sh .github/scripts/ci-build.sh --prefix="$RUNNER_TEMP/mano"
+          make install
+          sudo apt-get install -y --no-install-recommends python3-pyte python3-pexpect locales
+
+      - name: Test editing, search, replacement and restricted mode
+        run: /usr/bin/python3 .github/scripts/test-editor.py "$RUNNER_TEMP/mano/bin/mano"
+
+      - name: Test the cat background, resizing and opt-out
+        run: /usr/bin/python3 .github/scripts/test-cat-background.py "$RUNNER_TEMP/mano/bin/mano"
+
+      - name: Test Russian confirmations, split UTF-8 input and bracketed paste
+        run: |
+          mkdir -p "$RUNNER_TEMP/locales"
+          localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
+          test -s "$RUNNER_TEMP/mano/share/locale/ru/LC_MESSAGES/mano.mo"
+          LOCPATH="$RUNNER_TEMP/locales" /usr/bin/python3 .github/scripts/test-confirmation.py "$RUNNER_TEMP/mano/bin/mano"
+
+  workflows:
+    name: GitHub Actions release behaviour
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Test branch, target and tag selection without publishing
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-yaml jq
+          /usr/bin/python3 .github/scripts/test-release.py

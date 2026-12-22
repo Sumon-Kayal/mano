@@ -13,12 +13,21 @@ my @allargs = qw(--enable-debug --disable-wrapping --disable-justify
                  --disable-multibuffer --disable-manorc);
 my @combos =  combinations(@allargs);
 
+# Keep the default exhaustive run.  CI can split it between clean worktrees.
+if (@ARGV) {
+    die "Usage: $0 [--shard=INDEX/COUNT]\n"
+        unless @ARGV == 1 && $ARGV[0] =~ m{^--shard=([1-9][0-9]*)/([1-9][0-9]*)$};
+    my ($index, $count) = ($1, $2);
+    die "Invalid shard: $index/$count\n" if $index > $count || $count > @combos;
+    @combos = @combos[grep { $_ % $count == $index - 1 } 0 .. $#combos];
+}
+
 my $i = 0;
 foreach my $name (@combos) {
     my @args = @$name;
-    my $pct = $i / $#combos * 100;
+    my $pct = ($i + 1) / @combos * 100;
     printf "Trying with options: @args, %d%% done...\n", $pct;
-    my $cmd = "./configure --enable-option-checking=fatal @args && make clean all";
+    my $cmd = "./configure --enable-option-checking=fatal @args && make clean && make all";
     system("($cmd) >/dev/null 2>&1");
     if ($? != 0)  {
 	print "Build failed for args: @args\n";

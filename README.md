@@ -64,19 +64,29 @@ Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philo
 
 Current source version: **9.4-mano**.
 
-Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). The Mano Release workflow builds on GitHub's latest Ubuntu x86-64 runner and produces a staged installation archive, a source archive and SHA-256 checksums. Tags beginning with `v` (for example, `v9.4-mano`) publish the Ubuntu artifacts automatically.
+Download published builds from the [Releases page](https://github.com/Sumon-Kayal/mano/releases). Maintainers publish releases manually. Pushing a tag does not start the Mano Release workflow.
 
-### Manual platform builds
+### Manual builds and releases
 
-In [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. Use the branch selector to choose your source and the platform input to choose `Ubuntu` (default), `Debian`, `Termux` or `All`. The Termux architecture selector is used only for `Termux` and `All`.
+Open [Actions](https://github.com/Sumon-Kayal/mano/actions), select **Mano Release**, then **Run workflow**. GitHub shows the manual form when `.github/workflows/mano-release.yml` is on the repository's default branch.
 
-| Platform | Manual build artifact |
+- **Architecture** is required and defaults to **All**. Choose one of the four 64-bit targets below to build it alone.
+- **Use workflow from** selects the source branch and defaults to the branch configured in GitHub settings. Choose a branch containing this workflow. For the CLI, use `gh workflow run mano-release.yml --ref master`. The run summary shows the source version and commit.
+- **Release tag** is optional. Leave it blank for download links in the run summary. Sign in to GitHub to use the links within 72 hours of upload. Enter a tag such as `v9.4-mano` to publish the selected builds after all requested checks pass.
+- **Full regression** optionally tests all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs.
+
+| 64-bit target | Download |
 | --- | --- |
-| Ubuntu (latest runner, x86-64) | Installation and source tar.gz archives |
-| Debian 13 (x86-64) | Installation tar.gz archive |
-| Termux (Android) | Native .deb package for aarch64, arm, x86_64 or i686 |
+| Ubuntu 24.04 LTS (x86_64) | Installation archive |
+| Ubuntu latest (x86_64) | Installation archive and source archive |
+| Debian latest (x86_64) | Installation archive |
+| Termux (aarch64) | Android ARM64 `.deb` package |
 
-Ubuntu 24.04 remains a compatibility test for Linux Mint 22. Manual runs upload artifacts and checksums to Actions; they do not publish GitHub releases. The Termux job uses the official Termux package builder with Mano's own generated source archive, not GNU nano's source code. Select the architecture reported by `dpkg --print-architecture` in Termux.
+The workflow pins every job and any new tag to the same source commit. It checks the tag again before uploading files and before publishing a new draft. You can add more platforms to a published release without replacing assets. Each target has its own checksum file. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
+
+If publishing stops partway through, use **Re-run failed jobs** on the original run to resume its draft with the same build artifacts. The workflow skips files whose SHA-256 digests match and uploads only missing files. If an existing file differs or GitHub cannot verify its digest, the workflow stops before uploading anything. Use a new tag for a different build.
+
+Ubuntu 24.04 also tests compatibility with the base of Linux Mint 22. The Termux job uses the official Termux package builder and Mano's own generated source archive. Check that `dpkg --print-architecture` reports `aarch64` in Termux.
 
 After a successful Termux build, download and extract its Actions artifact, then run the following inside Termux with the actual package filename:
 
@@ -98,10 +108,10 @@ sudo apt install build-essential autoconf automake autopoint gettext pkg-config 
   gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils git
 ```
 
-Clone and build:
+Clone the C development branch and build Mano with these commands.
 
 ```sh
-git clone https://github.com/Sumon-Kayal/mano.git
+git clone --branch master https://github.com/Sumon-Kayal/mano.git
 cd mano
 sh ./autogen.sh
 ./configure --prefix=/usr/local --sysconfdir=/etc
@@ -111,7 +121,7 @@ make check
 sudo make install
 ```
 
-The bootstrap uses locally installed Gnulib or previously imported sources; it does not clone or synchronize upstream repositories. When importing Gnulib sources, it detects the available modules, prefers current names and accepts the legacy `stdarg` and `wchar` names when necessary. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
+The bootstrap uses locally installed Gnulib or previously imported sources. It prefers `stdarg-h`, `sys_wait-h` and `wchar-h` and falls back to `stdarg`, `sys_wait` and `wchar` on older distributions. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
 
 ### Build from a release source archive
 
@@ -166,6 +176,12 @@ To use modern keyboard shortcuts, put `set modernbindings` before the first `bin
 ## Development and translations
 
 Mano is maintained independently. There is no automatic upstream source synchronization, release publishing to GNU infrastructure, or Translation Project download.
+
+Three checks run on branch and tag pushes, pull request updates and merge queue entries. Each also supports manual runs from [Actions](https://github.com/Sumon-Kayal/mano/actions).
+
+- [CodeQL](.github/workflows/codeql.yml) analyzes the C build, Python tests and GitHub Actions workflows.
+- [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds, verifies the installed `mano` and `rmano`, and provides test downloads with SHA-256 checksums for 72 hours.
+- [Feature regression](.github/workflows/feature-regression.yml) exercises editing, restricted mode, syntax definitions, the cat background and localized prompts in a terminal. It also tests release selection and checksum verification without publishing anything.
 
 Afrikaans joins the 41 existing translation catalogs in Mano 9.4, bringing the total to 42 locales. Translation CI checks 623 editor and 25 Gnulib message IDs per locale for missing or stale entries and validates format strings. Untranslated entries are permitted; catalogue synchronization does not imply complete translation or native-language proofreading. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
 

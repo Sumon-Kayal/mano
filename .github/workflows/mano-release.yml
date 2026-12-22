@@ -1,0 +1,419 @@
+name: Mano Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      architecture:
+        description: '64-bit build target'
+        type: choice
+        required: true
+        default: All
+        options:
+          - All
+          - Ubuntu 24.04 LTS (x86_64)
+          - Ubuntu latest (x86_64)
+          - Debian latest (x86_64)
+          - Termux (aarch64)
+      release_tag:
+        description: 'Tag to publish on GitHub Releases. Leave blank for 72-hour downloads only.'
+        type: string
+        required: false
+        default: ''
+      full_regression:
+        description: 'Also test all 256 configure combinations on Ubuntu (16 jobs)'
+        type: boolean
+        default: false
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# Release jobs exchange artifacts and need no shared cache.
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.release_tag && format('release-{0}', inputs.release_tag) || github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    name: Select source and targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.targets.outputs.linux }}
+      termux: ${{ steps.targets.outputs.termux }}
+    steps:
+      - name: Validate inputs and select builds
+        id: targets
+        env:
+          TARGET: ${{ inputs.architecture }}
+          TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          termux=false
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Test the proposed merge on both Ubuntu runners.
+            linux=(ubuntu-24.04 ubuntu-latest)
+          else
+            if [[ -n "$TAG" ]] && { [[ "$TAG" == -* || "$TAG" == refs/* ]] || ! git check-ref-format "refs/tags/$TAG"; }; then
+              echo "::error::Enter a valid release tag or leave it blank."
+              exit 1
+            fi
+            case "$TARGET" in
+              All) linux=(ubuntu-24.04 ubuntu-latest debian-latest); termux=true ;;
+              'Ubuntu 24.04 LTS (x86_64)') linux=(ubuntu-24.04) ;;
+              'Ubuntu latest (x86_64)') linux=(ubuntu-latest) ;;
+              'Debian latest (x86_64)') linux=(debian-latest) ;;
+              'Termux (aarch64)') linux=(); termux=true ;;
+              *) echo "::error::Select a 64-bit build target."; exit 1 ;;
+            esac
+          fi
+          echo "linux=$(jq -cn '$ARGS.positional' --args "${linux[@]}")" >> "$GITHUB_OUTPUT"
+          echo "termux=$termux" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the commit selected in GitHub
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Show source and version
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^AC_INIT(\[Mano\], \[\([^]]*\)\].*/\1/p' configure.ac)
+          printf 'Building Mano **%s** from `%s` at [`%.12s`](%s/%s/commit/%s).\n' \
+            "$version" "$BRANCH" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    name: Build ${{ matrix.target }} (x86_64)
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.linux) }}
+    runs-on: ${{ matrix.target == 'debian-latest' && 'ubuntu-latest' || matrix.target }}
+    container: ${{ matrix.target == 'debian-latest' && 'debian:latest' || '' }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - name: Install build dependencies
+        run: |
+          as_root=()
+          if (( EUID != 0 )); then as_root=(sudo); fi
+          "${as_root[@]}" apt-get update
+          "${as_root[@]}" apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte locales
+
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Bootstrap, build and test
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          sh .github/scripts/test-bootstrap.sh
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          ./src/mano --version
+          python3 .github/scripts/test-cat-background.py ./src/mano
+
+      - name: Test fragmented UTF-8 confirmation input
+        if: matrix.target == 'ubuntu-24.04' && hashFiles('.github/scripts/test-confirmation.py') != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/locales"
+          localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
+          msgfmt --check -o "$RUNNER_TEMP/mano.mo" po/ru.po
+          sudo install -Dm644 "$RUNNER_TEMP/mano.mo" /usr/local/share/locale/ru/LC_MESSAGES/mano.mo
+          LOCPATH="$RUNNER_TEMP/locales" python3 .github/scripts/test-confirmation.py ./src/mano
+
+      - name: Package the installation and include source on Ubuntu latest
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          make DESTDIR="$stage" install
+          test -x "$stage/usr/local/bin/mano"
+          test "$(readlink "$stage/usr/local/bin/rmano")" = mano
+          tar -C "$stage" -czf "release/mano-$TARGET-x86_64.tar.gz" .
+          if [[ "$TARGET" == ubuntu-latest ]]; then
+            make dist-gzip
+            cp mano-*.tar.gz release/
+          fi
+          (cd release && sha256sum -- *.tar.gz > SHA256SUMS)
+
+      - name: Upload Linux artifacts
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: mano-${{ matrix.target }}-x86_64
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Link the download in the run summary
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '[Download %s (x86_64)](%s) · Available for 72 hours.\n' "$TARGET" "$URL" >> "$GITHUB_STEP_SUMMARY"
+
+  regression:
+    needs: plan
+    name: Configure combinations (${{ matrix.shard }}/16)
+    if: github.event_name == 'workflow_dispatch' && inputs.full_regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - name: Check out the selected source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config gnulib \
+            libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils ccache
+      - name: Build 16 configurations
+        env:
+          CFLAGS: -O0
+          CC: ccache gcc
+        run: |
+          sh ./autogen.sh
+          export MAKEFLAGS="-j$(nproc)"
+          echo 'cache_file=config.cache' > "$RUNNER_TEMP/config.site"
+          export CONFIG_SITE="$RUNNER_TEMP/config.site"
+          ./nano-regress --shard=${{ matrix.shard }}/16
+
+  termux:
+    name: Build Termux (aarch64)
+    needs: plan
+    if: needs.plan.outputs.termux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TARGET_ARCH: aarch64
+    steps:
+      - name: Check out Mano
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext pkg-config \
+            gnulib libncurses-dev libmagic-dev zlib1g-dev groff texinfo xz-utils python3 python3-pyte
+
+      - name: Generate Mano source distribution
+        run: |
+          sh .github/scripts/test-bootstrap.sh
+          sh ./autogen.sh
+          ./configure --prefix=/usr/local --sysconfdir=/etc
+          make -j"$(nproc)"
+          make check
+          make dist-gzip
+
+      - name: Prepare local Termux package recipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/termux/termux-packages.git "$RUNNER_TEMP/termux-packages"
+          builder="$RUNNER_TEMP/termux-packages"
+          mkdir -p "$builder/sources" "$builder/packages/mano"
+          shopt -s nullglob
+          archives=(mano-*.tar.gz)
+          test "${#archives[@]}" -eq 1
+          archive="${archives[0]}"
+          version="${archive#mano-}"
+          version="${version%.tar.gz}"
+          version="${version%-mano}"
+          [[ "$version" =~ ^[0-9]+([.][0-9]+)*$ ]]
+          cp "$archive" "$builder/sources/mano.tar.gz"
+          checksum="$(sha256sum "$builder/sources/mano.tar.gz" | cut -d' ' -f1)"
+          sed -e "s/@VERSION@/$version/g" -e "s/@SHA256@/$checksum/g" \
+            .github/termux/build.sh.in > "$builder/packages/mano/build.sh"
+          git -C "$builder" rev-parse HEAD
+
+      - name: Cross-compile Android package
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/termux-packages"
+          ./scripts/run-docker.sh ./build-package.sh -I -a "$TARGET_ARCH" mano
+
+      - name: Verify and collect Termux artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          shopt -s nullglob
+          packages=("$RUNNER_TEMP"/termux-packages/output/mano_*_"$TARGET_ARCH".deb)
+          test "${#packages[@]}" -eq 1
+          package="${packages[0]}"
+          test "$(dpkg-deb -f "$package" Package)" = mano
+          test "$(dpkg-deb -f "$package" Architecture)" = "$TARGET_ARCH"
+          dpkg-deb -c "$package" > "$RUNNER_TEMP/mano-package-contents.txt"
+          grep -F '/data/data/com.termux/files/usr/bin/mano' "$RUNNER_TEMP/mano-package-contents.txt"
+          cp "$package" release/
+          (cd release && sha256sum -- *.deb > SHA256SUMS)
+
+      - name: Upload Termux artifacts
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: mano-termux-aarch64
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Link the download in the run summary
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '[Download Termux (aarch64)](%s) · Available for 72 hours.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish manual release
+    needs: [plan, linux, termux, regression]
+    # Only the requested jobs need to run. A blank tag always leaves downloads only.
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release_tag != '' &&
+      !cancelled() && !failure() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.linux == '[]' || needs.linux.result == 'success') &&
+      (needs.plan.outputs.termux != 'true' || needs.termux.result == 'success') &&
+      (!inputs.full_regression || needs.regression.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download this run's platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mano-*
+          path: artifacts
+          merge-multiple: false
+
+      - name: Verify and collect selected packages
+        shell: bash
+        env:
+          LINUX_TARGETS: ${{ needs.plan.outputs.linux }}
+          TERMUX: ${{ needs.plan.outputs.termux }}
+        run: |
+          set -euo pipefail
+          mkdir release
+          stage() (
+            cd "artifacts/$1"
+            shopt -s nullglob
+            files=(mano-*.tar.gz mano_*_aarch64.deb)
+            if [[ "${#files[@]}" != "$2" ]]; then
+              echo "::error::Unexpected number of packages in $1"
+              exit 1
+            fi
+            # Each platform's checksum file gets a distinct release asset name.
+            sha256sum -- "${files[@]}" | cmp - SHA256SUMS
+            cp -- "${files[@]}" "$GITHUB_WORKSPACE/release/"
+            cp SHA256SUMS "$GITHUB_WORKSPACE/release/SHA256SUMS-$1"
+          )
+          targets=$(jq -r '.[]' <<< "$LINUX_TARGETS")
+          for target in $targets; do
+            count=1
+            if [[ "$target" == ubuntu-latest ]]; then count=2; fi
+            stage "mano-$target-x86_64" "$count"
+          done
+          if [[ "$TERMUX" == true ]]; then stage mano-termux-aarch64 1; fi
+
+      - name: Publish assets
+        env:
+          TAG: ${{ inputs.release_tag }}
+          BUILD_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$TAG"
+          # Resolve annotated tags to their commit, just like lightweight tags.
+          check_tag() {
+            local refs
+            refs=$(git -c credential.helper='!gh auth git-credential' ls-remote --tags \
+              "$GITHUB_SERVER_URL/$GH_REPO.git" "$ref" "$ref^{}")
+            commit=$(awk -v ref="$ref" '$2 == ref {tag=$1} $2 == ref "^{}" {peeled=$1}
+              END {print (peeled ? peeled : tag)}' <<< "$refs")
+            if [[ -z "$commit" && "$1" == allow-missing ]]; then return; fi
+            if [[ "$commit" != "$BUILD_SHA" ]]; then
+              echo "::error::Release tag missing or pointing to a different commit."
+              exit 1
+            fi
+          }
+
+          check_tag allow-missing
+          # A retry may resume this run's draft, but must leave other drafts alone.
+          marker="<!-- mano-release $GITHUB_RUN_ID -->"
+          if ! release=$(gh release view "$TAG" --json assets,isDraft,body 2>view.err); then
+            # Do not mistake an API or authentication failure for a missing release.
+            if ! grep -Fxq 'release not found' view.err; then cat view.err >&2; exit 1; fi
+            if [[ -z "$commit" ]]; then
+              # Create only. A concurrent push must never be overwritten.
+              gh api --method POST "repos/$GH_REPO/git/refs" --silent -f ref="$ref" -f sha="$BUILD_SHA"
+            fi
+            gh release create "$TAG" --draft --verify-tag --target "$BUILD_SHA" \
+              --title "$TAG" --generate-notes --notes "$marker"
+            release=$(gh release view "$TAG" --json assets,isDraft,body)
+          fi
+          draft=$(jq -r '.isDraft' <<< "$release")
+          if [[ "$draft" == true ]] && ! jq -e --arg marker "$marker" \
+              '(.body // "") | startswith($marker)' <<< "$release" >/dev/null; then
+            echo "::error::A draft already exists for this tag. Resume its original run."
+            exit 1
+          fi
+
+          # Check every collision before uploading anything. Never replace published files.
+          missing=()
+          for file in release/*; do
+            name=${file##*/}
+            asset=$(jq -c --arg name "$name" '.assets[] | select(.name == $name)' <<< "$release")
+            if [[ -z "$asset" ]]; then
+              missing+=("$file")
+              continue
+            fi
+            sum=$(sha256sum < "$file")
+            if ! jq -e --arg digest "sha256:${sum%% *}" \
+                '.state == "uploaded" and .digest == $digest' <<< "$asset" >/dev/null; then
+              echo "::error::Cannot verify the existing $name against this build. No files uploaded."
+              exit 1
+            fi
+          done
+
+          check_tag required
+          if (( ${#missing[@]} )); then
+            gh release upload "$TAG" "${missing[@]}"
+          fi
+          if [[ "$draft" == true ]]; then
+            check_tag required
+            gh release edit "$TAG" --draft=false
+          fi
