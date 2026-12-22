@@ -344,7 +344,7 @@ elif method == "POST" and path.startswith("https://uploads.github.com/" + endpoi
     if fault != "missing":
         release["assets"].append({"name": name, "state": "uploaded", "digest": digest})
 elif method == "PATCH" and path == endpoint:
-    assert fields == {"draft": "false"} and release["draft"]
+    assert fields == {"draft": "false", "tag_name": tag} and release["draft"]
     record("publish")
     release["draft"] = False
 else:

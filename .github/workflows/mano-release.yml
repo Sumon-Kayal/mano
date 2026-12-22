@@ -687,7 +687,8 @@ jobs:
               stop("Release is missing one or more files after upload.")
           check_tag()
           if draft:
-              published = api(endpoint, "--method", "PATCH", "-F", "draft=false")
+              # Preserve the verified tag explicitly, as gh release edit does.
+              published = api(endpoint, "--method", "PATCH", "-f", f"tag_name={tag}", "-F", "draft=false")
               if published["id"] != release_id or published["tag_name"] != tag or published["draft"] is not False:
                   stop("Unexpected response while publishing. Inspect the release before retrying.")
 
