@@ -15,6 +15,25 @@ on:
           - Debian latest (x86_64)
           - Termux (aarch64)
           - Windows 10/11 (x86_64)
+      linux_runner:
+        description: 'Linux build host, including Termux and Windows source preparation'
+        type: choice
+        default: auto
+        options:
+          - auto
+          - ubuntu-latest
+          - ubuntu-26.04
+          - ubuntu-24.04
+          - ubuntu-22.04
+      windows_runner:
+        description: 'Windows host for building and testing the Windows 10/11 ZIP'
+        type: choice
+        default: windows-latest
+        options:
+          - windows-latest
+          - windows-2025
+          - windows-2025-vs2026
+          - windows-2022
       release_tag:
         description: 'Tag to publish on GitHub Releases. Leave blank for 72-hour downloads only.'
         type: string
@@ -26,6 +45,13 @@ on:
         default: false
   pull_request:
     branches: [master]
+  # Test Builder can only request the Windows checks. Release inputs belong
+  # to the manual form and are deliberately unavailable to callers.
+  workflow_call:
+    inputs:
+      windows_ci:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -44,6 +70,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       linux: ${{ steps.targets.outputs.linux }}
+      linux_runner: ${{ steps.targets.outputs.linux_runner }}
+      windows_runner: ${{ steps.targets.outputs.windows_runner }}
       termux: ${{ steps.targets.outputs.termux }}
       windows: ${{ steps.targets.outputs.windows }}
     steps:
@@ -52,12 +80,29 @@ jobs:
         env:
           TARGET: ${{ inputs.architecture }}
           TAG: ${{ inputs.release_tag }}
+          WINDOWS_CI: ${{ inputs.windows_ci }}
+          LINUX_RUNNER: ${{ inputs.linux_runner }}
+          WINDOWS_RUNNER: ${{ inputs.windows_runner }}
         shell: bash
         run: |
           set -euo pipefail
+          # Validate before using any input in runs-on, including API dispatches.
+          linux_runner=${LINUX_RUNNER:-auto}
+          windows_runner=${WINDOWS_RUNNER:-windows-latest}
+          case "$linux_runner" in
+            auto|ubuntu-latest|ubuntu-26.04|ubuntu-24.04|ubuntu-22.04) ;;
+            *) echo "::error::Invalid Linux runner."; exit 1 ;;
+          esac
+          case "$windows_runner" in
+            windows-latest|windows-2025|windows-2025-vs2026|windows-2022) ;;
+            *) echo "::error::Invalid Windows runner."; exit 1 ;;
+          esac
           termux=false
           windows=false
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          if [[ "$WINDOWS_CI" == true ]]; then
+            linux=()
+            windows=true
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             # Test the proposed merge on both Ubuntu runners.
             linux=(ubuntu-24.04 ubuntu-latest)
           else
@@ -75,7 +120,20 @@ jobs:
               *) echo "::error::Select a 64-bit build target."; exit 1 ;;
             esac
           fi
-          echo "linux=$(jq -cn '$ARGS.positional' --args "${linux[@]}")" >> "$GITHUB_OUTPUT"
+          # Keep package names tied to their target OS when overriding the
+          # host. For example, a 24.04 target on 26.04 uses ubuntu:24.04.
+          matrix=$(jq -cn --arg host "$linux_runner" --args '
+            $ARGS.positional | map(
+              (if $host != "auto" then $host
+               elif . == "debian-latest" then "ubuntu-latest"
+               else . end) as $runner |
+              {target: ., runner: $runner,
+               image: (if . == $runner then "" else sub("-"; ":") end)}
+            )' "${linux[@]}")
+          if [[ "$linux_runner" == auto ]]; then linux_runner=ubuntu-latest; fi
+          echo "linux=$matrix" >> "$GITHUB_OUTPUT"
+          echo "linux_runner=$linux_runner" >> "$GITHUB_OUTPUT"
+          echo "windows_runner=$windows_runner" >> "$GITHUB_OUTPUT"
           echo "termux=$termux" >> "$GITHUB_OUTPUT"
           echo "windows=$windows" >> "$GITHUB_OUTPUT"
 
@@ -88,10 +146,23 @@ jobs:
       - name: Show source and version
         env:
           BRANCH: ${{ github.ref_name }}
+          LINUX_BUILDS: ${{ steps.targets.outputs.linux }}
+          LINUX_HOST: ${{ steps.targets.outputs.linux_runner }}
+          WINDOWS_HOST: ${{ steps.targets.outputs.windows_runner }}
+          BUILD_WINDOWS: ${{ steps.targets.outputs.windows }}
+          BUILD_TERMUX: ${{ steps.targets.outputs.termux }}
         run: |
           version=$(sed -n 's/^AC_INIT(\[Mano\], \[\([^]]*\)\].*/\1/p' configure.ac)
           printf 'Building Mano **%s** from `%s` at [`%.12s`](%s/%s/commit/%s).\n' \
             "$version" "$BRANCH" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            jq -r '.[] | "- \(.target) on `\(.runner)`" + (if .image == "" then "" else " in `\(.image)`" end)' <<< "$LINUX_BUILDS"
+            if [[ "$BUILD_TERMUX" == true ]]; then printf -- '- Termux on `%s`\n' "$LINUX_HOST"; fi
+            if [[ "$BUILD_WINDOWS" == true ]]; then
+              printf -- '- Windows on `%s` with source prepared on `%s`\n' "$WINDOWS_HOST" "$LINUX_HOST"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   linux:
     name: Build ${{ matrix.target }} (x86_64)
@@ -100,9 +171,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(needs.plan.outputs.linux) }}
-    runs-on: ${{ matrix.target == 'debian-latest' && 'ubuntu-latest' || matrix.target }}
-    container: ${{ matrix.target == 'debian-latest' && 'debian:latest' || '' }}
+        include: ${{ fromJSON(needs.plan.outputs.linux) }}
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
     timeout-minutes: 40
     defaults:
       run:
@@ -111,6 +182,8 @@ jobs:
       TARGET: ${{ matrix.target }}
     steps:
       - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           as_root=()
           if (( EUID != 0 )); then as_root=(sudo); fi
@@ -144,7 +217,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/locales"
           localedef --no-archive -i ru_RU -f UTF-8 "$RUNNER_TEMP/locales/ru_RU.UTF-8"
           msgfmt --check -o "$RUNNER_TEMP/mano.mo" po/ru.po
-          sudo install -Dm644 "$RUNNER_TEMP/mano.mo" /usr/local/share/locale/ru/LC_MESSAGES/mano.mo
+          as_root=()
+          if (( EUID != 0 )); then as_root=(sudo); fi
+          "${as_root[@]}" install -Dm644 "$RUNNER_TEMP/mano.mo" /usr/local/share/locale/ru/LC_MESSAGES/mano.mo
           LOCPATH="$RUNNER_TEMP/locales" python3 .github/scripts/test-confirmation.py ./src/mano
 
       - name: Package the installation and include source on Ubuntu latest
@@ -182,7 +257,7 @@ jobs:
     needs: plan
     name: Configure combinations (${{ matrix.shard }}/16)
     if: github.event_name == 'workflow_dispatch' && inputs.full_regression
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.linux_runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -215,7 +290,7 @@ jobs:
     name: Build Termux (aarch64)
     needs: plan
     if: needs.plan.outputs.termux == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.linux_runner }}
     timeout-minutes: 90
     env:
       TARGET_ARCH: aarch64
@@ -301,17 +376,99 @@ jobs:
         run: |
           printf '[Download Termux (aarch64)](%s) · Available for 72 hours.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
-  windows:
+  windows-source:
     needs: plan
     if: needs.plan.outputs.windows == 'true'
-    uses: ./.github/workflows/windows.yml
+    name: Prepare Windows source
+    runs-on: ${{ needs.plan.outputs.linux_runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # Bootstrap with the same Gnulib as the Linux builds. Transfer a real
+      # distribution so Windows needs neither a Gnulib checkout nor symlinks.
+      - name: Generate the source archive
+        run: |
+          sh .github/scripts/ci-build.sh
+          make dist-gzip
+          mkdir windows-input
+          cp mano-*.tar.gz COPYING.DOC .github/scripts/{build-windows.sh,test-windows.py} windows-input/
+          (cd windows-input && sha256sum -- *.tar.gz > SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-input
+          path: windows-input/
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    name: Windows 10/11 (x86_64)
+    needs: [plan, windows-source]
+    runs-on: ${{ needs.plan.outputs.windows_runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-input
+
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: MSYS
+          update: true
+          cache: false
+          install: >-
+            binutils gcc make pkgconf ncurses-devel gettext gettext-devel
+            libiconv-devel tar gzip zip
+
+      - name: Build and package Mano with its runtime
+        shell: msys2 {0}
+        run: bash build-windows.sh
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Test the extracted ZIP in a Windows console
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $requirements = Join-Path $env:RUNNER_TEMP 'mano-test-requirements.txt'
+          'pywinpty==3.1.2 --hash=sha256:220e30a8cccd7f0be3356d4e3e56fdcda2ae45edc1de526b440c4031fe9308da' |
+            Set-Content -LiteralPath $requirements -Encoding ascii
+          python -m pip install --only-binary=:all: --no-deps --no-cache-dir --require-hashes -r $requirements
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dest = Join-Path $env:RUNNER_TEMP 'Mano portable'
+          Expand-Archive -LiteralPath release/mano-windows-x86_64.zip -DestinationPath $dest
+          python test-windows.py $dest
+
+      - name: Upload Windows ZIP and checksum
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mano-windows-x86_64
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Link the download in the run summary
+        shell: pwsh
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          "[Download Windows 10/11 (x86_64)]($env:URL) · Available for 72 hours." >> $env:GITHUB_STEP_SUMMARY
 
   publish:
     name: Publish manual release
     needs: [plan, linux, termux, windows, regression]
     # Only the requested jobs need to run. A blank tag always leaves downloads only.
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.release_tag != '' &&
+      github.event_name == 'workflow_dispatch' && !inputs.windows_ci && inputs.release_tag != '' &&
       !cancelled() && !failure() && needs.plan.result == 'success' &&
       (needs.plan.outputs.linux == '[]' || needs.linux.result == 'success') &&
       (needs.plan.outputs.termux != 'true' || needs.termux.result == 'success') &&
@@ -357,7 +514,7 @@ jobs:
             cp -- "${files[@]}" "$GITHUB_WORKSPACE/release/"
             cp SHA256SUMS "$GITHUB_WORKSPACE/release/SHA256SUMS-$1"
           )
-          targets=$(jq -r '.[]' <<< "$LINUX_TARGETS")
+          targets=$(jq -r '.[].target' <<< "$LINUX_TARGETS")
           for target in $targets; do
             count=1
             if [[ "$target" == ubuntu-latest ]]; then count=2; fi

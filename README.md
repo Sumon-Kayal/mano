@@ -75,9 +75,19 @@ See [Windows 10 and 11](#windows-10-and-11) for the portable ZIP or [Install on 
 Maintainers can start a build from [Actions](https://github.com/Sumon-Kayal/mano/actions) → **Mano Release** → **Run workflow**. Pushing a tag does not start the workflow.
 
 - **Architecture** is required and defaults to **All**. Choose one of the five 64-bit targets below to build it alone.
+- **Linux runner** defaults to `auto`. Each Ubuntu target uses its matching host, while Debian, Termux, Windows source preparation and the optional regression jobs use `ubuntu-latest`. Choose `ubuntu-latest`, `ubuntu-26.04`, `ubuntu-24.04` or `ubuntu-22.04` to pin the host for these jobs. A different Ubuntu target builds inside its matching container. Debian always builds inside `debian:latest`.
+- **Windows runner** controls the Windows build and console test. Choose `windows-latest` (default), `windows-2025`, `windows-2025-vs2026` or `windows-2022`. The same portable ZIP targets Windows 10 and 11 x64.
 - **Use workflow from** selects the source branch and defaults to the branch configured in GitHub settings. Choose a branch containing this workflow. For the CLI, use `gh workflow run mano-release.yml --ref master`. The run summary shows the source version and commit.
 - **Release tag** is optional. Leave it blank for download links in the run summary. Sign in to GitHub to use the links within 72 hours of upload. Enter a tag such as `v9.4-mano` to publish the selected builds after all requested checks pass.
 - **Full regression** optionally tests all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs.
+
+For example, to build only the Windows ZIP on Windows Server 2022 with source preparation on Ubuntu 24.04, run the following command. The blank release tag keeps the result in Actions.
+
+```sh
+gh workflow run mano-release.yml --ref master \
+  -f architecture='Windows 10/11 (x86_64)' \
+  -f linux_runner=ubuntu-24.04 -f windows_runner=windows-2022
+```
 
 | 64-bit target | Download |
 | --- | --- |
@@ -218,7 +228,7 @@ Mano is maintained independently. There is no automatic upstream source synchron
 Three checks run on branch and tag pushes, pull request updates and merge queue entries. Each also supports manual runs from [Actions](https://github.com/Sumon-Kayal/mano/actions).
 
 - [CodeQL](.github/workflows/codeql.yml) analyzes the C build, Python tests and GitHub Actions workflows.
-- [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds on Linux. It also runs the [Windows build](.github/workflows/windows.yml) used for releases, tests both executables and saves an edited file in a Windows console. Test downloads include SHA-256 checksums and expire after 72 hours.
+- [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds on Linux. It calls [Mano Release](.github/workflows/mano-release.yml) in Windows-only test mode using the default runners. The test verifies both executables and saves an edited file in a Windows console. Test downloads include SHA-256 checksums and expire after 72 hours.
 - [Feature regression](.github/workflows/feature-regression.yml) exercises editing, restricted mode, syntax definitions, the cat background and localized prompts in a terminal. It also tests release selection and checksum verification without publishing anything.
 
 Afrikaans joins the 41 existing translation catalogs in Mano 9.4, bringing the total to 42 locales. Translation CI checks 623 editor and 25 Gnulib message IDs per locale for missing or stale entries and validates format strings. Untranslated entries are permitted; catalogue synchronization does not imply complete translation or native-language proofreading. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.

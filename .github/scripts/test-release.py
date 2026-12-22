@@ -15,8 +15,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/mano-release.yml"
 # Keep 'on' and boolean inputs as their original strings.
 RELEASE = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 JOBS = RELEASE["jobs"]
-WINDOWS = yaml.load(WORKFLOW.with_name("windows.yml").read_text(encoding="utf-8"),
-                    Loader=yaml.BaseLoader)
+INPUTS = RELEASE["on"]["workflow_dispatch"]["inputs"]
 PLAN = next(s["run"] for s in JOBS["plan"]["steps"] if s.get("id") == "targets")
 COLLECT = next(s["run"] for s in JOBS["publish"]["steps"] if "LINUX_TARGETS" in s.get("env", {}))
 PUBLISH = next(s["run"] for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
@@ -30,11 +29,13 @@ def run_step(script, directory, **inputs):
 
 
 class ReleaseTests(unittest.TestCase):
-    def plan(self, target="All", tag="", event="workflow_dispatch", valid=True):
+    def plan(self, target="All", tag="", event="workflow_dispatch", valid=True,
+             linux_runner="", windows_runner="", windows_ci=False):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp, "outputs")
             result = run_step(PLAN, tmp, GITHUB_OUTPUT=output, GITHUB_EVENT_NAME=event,
-                              TARGET=target, TAG=tag)
+                              TARGET=target, TAG=tag, LINUX_RUNNER=linux_runner,
+                              WINDOWS_RUNNER=windows_runner, WINDOWS_CI=str(windows_ci).lower())
             if not valid:
                 self.assertNotEqual(result.returncode, 0)
                 return
@@ -42,10 +43,9 @@ class ReleaseTests(unittest.TestCase):
             return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
     def test_selected_branches_cannot_access_shared_caches(self):
-        for workflow in (RELEASE, WINDOWS):
-            for name, job in workflow["jobs"].items():
-                with self.subTest(job=name):
-                    self.assertEqual(job.get("cache-mode", workflow.get("cache-mode")), "none")
+        for name, job in JOBS.items():
+            with self.subTest(job=name):
+                self.assertEqual(job.get("cache-mode", RELEASE.get("cache-mode")), "none")
 
     def test_manual_publishing_and_downloads(self):
         triggers = RELEASE["on"]
@@ -55,7 +55,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(inputs["release_tag"]["default"], "")
         self.assertIn("github.event_name == 'workflow_dispatch'", JOBS["publish"]["if"])
         self.assertIn("inputs.release_tag != ''", JOBS["publish"]["if"])
-        for job in (JOBS["linux"], JOBS["termux"], WINDOWS["jobs"]["package"]):
+        for job in (JOBS["linux"], JOBS["termux"], JOBS["windows"]):
             steps = job["steps"]
             upload = next(s for s in steps if s.get("id") == "upload")
             self.assertEqual(upload["with"]["retention-days"], "3")
@@ -76,19 +76,61 @@ class ReleaseTests(unittest.TestCase):
             for tag in ("", "release/9.4"):
                 with self.subTest(target=target, tag=tag):
                     outputs = self.plan(target=target, tag=tag)
-                    self.assertEqual((json.loads(outputs["linux"]), outputs["termux"],
+                    linux = [build["target"] for build in json.loads(outputs["linux"])]
+                    self.assertEqual((linux, outputs["termux"],
                                       outputs["windows"]), expected)
+
+    def test_manual_runner_selection(self):
+        self.assertEqual(INPUTS["linux_runner"]["default"], "auto")
+        self.assertEqual(INPUTS["windows_runner"]["default"], "windows-latest")
+        for host in INPUTS["linux_runner"]["options"]:
+            with self.subTest(host=host):
+                plan = self.plan(linux_runner=host)
+                fallback = "ubuntu-latest" if host == "auto" else host
+                self.assertEqual(plan["linux_runner"], fallback)
+                matrix = json.loads(plan["linux"])
+                self.assertEqual([m["target"] for m in matrix], LINUX)
+                for build in matrix:
+                    target = build["target"]
+                    runner = target if host == "auto" and target != "debian-latest" else fallback
+                    self.assertEqual(build["runner"], runner)
+                    self.assertEqual(build["image"], "" if runner == target else target.replace("-", ":"))
+        for host in INPUTS["windows_runner"]["options"]:
+            with self.subTest(host=host):
+                plan = self.plan(windows_runner=host, linux_runner="ubuntu-24.04")
+                self.assertEqual(plan["windows_runner"], host)
+                self.assertEqual(plan["linux_runner"], "ubuntu-24.04")
+        self.assertEqual(JOBS["linux"]["runs-on"], "${{ matrix.runner }}")
+        self.assertEqual(JOBS["linux"]["container"], "${{ matrix.image }}")
+        for job in ("termux", "regression", "windows-source"):
+            self.assertEqual(JOBS[job]["runs-on"], "${{ needs.plan.outputs.linux_runner }}")
+        self.assertEqual(JOBS["windows"]["runs-on"], "${{ needs.plan.outputs.windows_runner }}")
+        for invalid in ("self-hosted", "windows-2022", "ubuntu-latest\nwindows=true"):
+            self.plan(linux_runner=invalid, valid=False)
+        for invalid in ("self-hosted", "ubuntu-latest", "windows-latest\ntermux=true"):
+            self.plan(windows_runner=invalid, valid=False)
 
     def test_windows_release_and_ci_use_the_same_build(self):
         ci = yaml.load(WORKFLOW.with_name("test-builder.yml").read_text(encoding="utf-8"),
                        Loader=yaml.BaseLoader)
-        for workflow in (RELEASE, ci):
-            self.assertEqual(workflow["jobs"]["windows"]["uses"], "./.github/workflows/windows.yml")
+        call = ci["jobs"]["windows"]
+        self.assertEqual(call["uses"], "./.github/workflows/mano-release.yml")
+        self.assertEqual(call["with"], {"windows_ci": "true"})
+        self.assertEqual(set(RELEASE["on"]["workflow_call"]["inputs"]), {"windows_ci"})
+        for event in ("push", "merge_group", "pull_request", "workflow_dispatch"):
+            plan = self.plan(event=event, target="", windows_ci=True)
+            self.assertEqual((plan["linux"], plan["termux"], plan["windows"]), ("[]", "false", "true"))
+            self.assertEqual(plan["windows_runner"], "windows-latest")
+        for name, job in JOBS.items():
+            if name != "publish":
+                self.assertEqual(job.get("permissions", RELEASE["permissions"]), {"contents": "read"})
+        self.assertIn("!inputs.windows_ci", JOBS["publish"]["if"])
         self.assertEqual(JOBS["plan"]["outputs"]["windows"], "${{ steps.targets.outputs.windows }}")
-        self.assertEqual(JOBS["windows"]["if"], "needs.plan.outputs.windows == 'true'")
+        self.assertEqual(JOBS["windows-source"]["if"], "needs.plan.outputs.windows == 'true'")
+        self.assertEqual(JOBS["windows"]["needs"], ["plan", "windows-source"])
         self.assertIn("windows", JOBS["publish"]["needs"])
         self.assertIn("needs.windows.result == 'success'", JOBS["publish"]["if"])
-        steps = WINDOWS["jobs"]["package"]["steps"]
+        steps = JOBS["windows"]["steps"]
         upload = next(s for s in steps if s.get("id") == "upload")
         self.assertEqual(upload["with"]["name"], "mano-windows-x86_64")
         self.assertTrue(any("test-windows.py" in s.get("run", "") for s in steps[:steps.index(upload)]))
@@ -96,9 +138,9 @@ class ReleaseTests(unittest.TestCase):
     def test_all_builds_use_the_dispatch_commit(self):
         # GitHub's branch picker already selects the workflow and its source.
         self.assertNotIn("branch", RELEASE["on"]["workflow_dispatch"]["inputs"])
-        for name in ("plan", "linux", "regression", "termux", "source"):
+        for name in ("plan", "linux", "regression", "termux", "windows-source"):
             with self.subTest(job=name):
-                job = WINDOWS["jobs"][name] if name == "source" else JOBS[name]
+                job = JOBS[name]
                 refs = [s["with"]["ref"] for s in job["steps"]
                         if s.get("uses", "").startswith("actions/checkout@")]
                 self.assertEqual(refs, ["${{ github.sha }}"])
@@ -107,7 +149,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_pr_targets_and_invalid_input(self):
         pr = self.plan(event="pull_request", target="")
-        self.assertEqual(json.loads(pr["linux"]), LINUX[:2])
+        self.assertEqual([build["target"] for build in json.loads(pr["linux"])], LINUX[:2])
         self.assertEqual(pr["termux"], "false")
         self.assertEqual(pr["windows"], "false")
         self.plan(target="unknown", valid=False)

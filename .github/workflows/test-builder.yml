@@ -12,7 +12,13 @@ permissions:
 
 jobs:
   windows:
-    uses: ./.github/workflows/windows.yml
+    # GitHub validates the permission ceiling of all called jobs, even the
+    # skipped publisher. The actual CI jobs inherit contents: read.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/mano-release.yml
+    with:
+      windows_ci: true
 
   build:
     name: ${{ matrix.compiler }} / ${{ matrix.profile }} on ${{ matrix.runner }}
