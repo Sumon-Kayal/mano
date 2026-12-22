@@ -14,6 +14,7 @@ on:
           - Ubuntu latest (x86_64)
           - Debian latest (x86_64)
           - Termux (aarch64)
+          - Windows 10/11 (x86_64)
       release_tag:
         description: 'Tag to publish on GitHub Releases. Leave blank for 72-hour downloads only.'
         type: string
@@ -44,6 +45,7 @@ jobs:
     outputs:
       linux: ${{ steps.targets.outputs.linux }}
       termux: ${{ steps.targets.outputs.termux }}
+      windows: ${{ steps.targets.outputs.windows }}
     steps:
       - name: Validate inputs and select builds
         id: targets
@@ -54,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           termux=false
+          windows=false
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             # Test the proposed merge on both Ubuntu runners.
             linux=(ubuntu-24.04 ubuntu-latest)
@@ -63,16 +66,18 @@ jobs:
               exit 1
             fi
             case "$TARGET" in
-              All) linux=(ubuntu-24.04 ubuntu-latest debian-latest); termux=true ;;
+              All) linux=(ubuntu-24.04 ubuntu-latest debian-latest); termux=true; windows=true ;;
               'Ubuntu 24.04 LTS (x86_64)') linux=(ubuntu-24.04) ;;
               'Ubuntu latest (x86_64)') linux=(ubuntu-latest) ;;
               'Debian latest (x86_64)') linux=(debian-latest) ;;
               'Termux (aarch64)') linux=(); termux=true ;;
+              'Windows 10/11 (x86_64)') linux=(); windows=true ;;
               *) echo "::error::Select a 64-bit build target."; exit 1 ;;
             esac
           fi
           echo "linux=$(jq -cn '$ARGS.positional' --args "${linux[@]}")" >> "$GITHUB_OUTPUT"
           echo "termux=$termux" >> "$GITHUB_OUTPUT"
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
 
       - name: Check out the commit selected in GitHub
         uses: actions/checkout@v6
@@ -296,15 +301,21 @@ jobs:
         run: |
           printf '[Download Termux (aarch64)](%s) · Available for 72 hours.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
+  windows:
+    needs: plan
+    if: needs.plan.outputs.windows == 'true'
+    uses: ./.github/workflows/windows.yml
+
   publish:
     name: Publish manual release
-    needs: [plan, linux, termux, regression]
+    needs: [plan, linux, termux, windows, regression]
     # Only the requested jobs need to run. A blank tag always leaves downloads only.
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.release_tag != '' &&
       !cancelled() && !failure() && needs.plan.result == 'success' &&
       (needs.plan.outputs.linux == '[]' || needs.linux.result == 'success') &&
       (needs.plan.outputs.termux != 'true' || needs.termux.result == 'success') &&
+      (needs.plan.outputs.windows != 'true' || needs.windows.result == 'success') &&
       (!inputs.full_regression || needs.regression.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -323,13 +334,18 @@ jobs:
         env:
           LINUX_TARGETS: ${{ needs.plan.outputs.linux }}
           TERMUX: ${{ needs.plan.outputs.termux }}
+          WINDOWS: ${{ needs.plan.outputs.windows }}
         run: |
           set -euo pipefail
           mkdir release
           stage() (
             cd "artifacts/$1"
             shopt -s nullglob
-            files=(mano-*.tar.gz mano_*_aarch64.deb)
+            case "$1" in
+              mano-windows-x86_64) files=(mano-windows-x86_64.zip) ;;
+              mano-termux-aarch64) files=(mano_*_aarch64.deb) ;;
+              *) files=(mano-*.tar.gz) ;;
+            esac
             if [[ "${#files[@]}" != "$2" ]]; then
               echo "::error::Unexpected number of packages in $1"
               exit 1
@@ -346,6 +362,7 @@ jobs:
             stage "mano-$target-x86_64" "$count"
           done
           if [[ "$TERMUX" == true ]]; then stage mano-termux-aarch64 1; fi
+          if [[ "$WINDOWS" == true ]]; then stage mano-windows-x86_64 1; fi
 
       - name: Publish assets
         env:

@@ -11,6 +11,9 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+
   build:
     name: ${{ matrix.compiler }} / ${{ matrix.profile }} on ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}

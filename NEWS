@@ -8,8 +8,9 @@ Mano version history
   across reads. Added regression coverage for bracketed pastes.
 • Added Afrikaans and synchronized all 42 translation catalogs with
   623 editor and 25 Gnulib message IDs.
-• Switched to manual builds for Ubuntu 24.04, Ubuntu latest, Debian
-  latest and Termux ARM64. A release tag is optional. Without one,
+• Added a portable Windows 10/11 x64 ZIP and a console editing test.
+• Added manual builds for Ubuntu 24.04, Ubuntu latest, Debian latest,
+  Termux ARM64 and Windows x64. A release tag is optional. Without one,
   the workflow provides download links for 72 hours.
 • Added checks for tag changes and duplicate assets when resuming
   interrupted uploads.

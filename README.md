@@ -68,13 +68,13 @@ Current source version: **9.4-mano**.
 
 For a published version, check [Releases](https://github.com/Sumon-Kayal/mano/releases). If the version or platform you need is missing, sign in to GitHub, open a successful [Mano Release run](https://github.com/Sumon-Kayal/mano/actions/workflows/mano-release.yml) and download the matching ZIP under **Artifacts**. These downloads expire after 72 hours. You can also [build from Git](#build-from-source).
 
-For Android, see [Install on Termux](#install-on-termux).
+See [Windows 10 and 11](#windows-10-and-11) for the portable ZIP or [Install on Termux](#install-on-termux) for Android.
 
 ### Manual builds and releases
 
 Maintainers can start a build from [Actions](https://github.com/Sumon-Kayal/mano/actions) → **Mano Release** → **Run workflow**. Pushing a tag does not start the workflow.
 
-- **Architecture** is required and defaults to **All**. Choose one of the four 64-bit targets below to build it alone.
+- **Architecture** is required and defaults to **All**. Choose one of the five 64-bit targets below to build it alone.
 - **Use workflow from** selects the source branch and defaults to the branch configured in GitHub settings. Choose a branch containing this workflow. For the CLI, use `gh workflow run mano-release.yml --ref master`. The run summary shows the source version and commit.
 - **Release tag** is optional. Leave it blank for download links in the run summary. Sign in to GitHub to use the links within 72 hours of upload. Enter a tag such as `v9.4-mano` to publish the selected builds after all requested checks pass.
 - **Full regression** optionally tests all 256 combinations of the eight `nano-regress` switches in 16 Ubuntu jobs.
@@ -85,10 +85,28 @@ Maintainers can start a build from [Actions](https://github.com/Sumon-Kayal/mano
 | Ubuntu latest (x86_64) | Installation archive and source archive |
 | Debian latest (x86_64) | Installation archive |
 | Termux (aarch64) | Android ARM64 `.deb` package |
+| Windows 10/11 (x86_64) | Portable ZIP with `mano.exe`, `rmano.exe` and the MSYS2 runtime |
 
 The workflow pins every job and any new tag to the same source commit. It checks the tag again before uploading files and before publishing a new draft. You can add more platforms to a published release without replacing assets. Each target has its own checksum file. Actions downloads include `SHA256SUMS`. Published release assets remain available after the Actions downloads expire.
 
 If publishing stops partway through, use **Re-run failed jobs** on the original run to resume its draft with the same build artifacts. The workflow skips files whose SHA-256 digests match and uploads only missing files. If an existing file differs or GitHub cannot verify its digest, the workflow stops before uploading anything. Use a new tag for a different build.
+
+### Windows 10 and 11
+
+Choose **Windows 10/11 (x86_64)** for 64-bit Intel and AMD PCs. For an Actions download, extract the **mano-windows-x86_64** artifact first. It contains `mano-windows-x86_64.zip` and `SHA256SUMS`. For a published release, download the ZIP and `SHA256SUMS-mano-windows-x86_64` together and rename the checksum file to `SHA256SUMS`.
+
+In PowerShell, open the folder containing those two files. Use a new destination folder for each build.
+
+```powershell
+$zip = 'mano-windows-x86_64.zip'
+$expected = (Get-Content .\SHA256SUMS -Raw).Split(' ')[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+Expand-Archive -LiteralPath $zip -DestinationPath .\Mano
+.\Mano\usr\bin\mano.exe --version
+.\Mano\usr\bin\mano.exe notes.txt
+```
+
+Keep the extracted folder together. The editor uses its bundled DLLs, terminal definitions, translations and syntax files. A separate MSYS2 installation or WSL is unnecessary. Use `rmano.exe` in the same folder for restricted mode. External commands such as a spell checker require separate tools. This build uses filename and content patterns for syntax detection with libmagic disabled.
 
 ### Install on Termux
 
@@ -200,7 +218,7 @@ Mano is maintained independently. There is no automatic upstream source synchron
 Three checks run on branch and tag pushes, pull request updates and merge queue entries. Each also supports manual runs from [Actions](https://github.com/Sumon-Kayal/mano/actions).
 
 - [CodeQL](.github/workflows/codeql.yml) analyzes the C build, Python tests and GitHub Actions workflows.
-- [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds, verifies the installed `mano` and `rmano`, and provides test downloads with SHA-256 checksums for 72 hours.
+- [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds on Linux. It also runs the [Windows build](.github/workflows/windows.yml) used for releases, tests both executables and saves an edited file in a Windows console. Test downloads include SHA-256 checksums and expire after 72 hours.
 - [Feature regression](.github/workflows/feature-regression.yml) exercises editing, restricted mode, syntax definitions, the cat background and localized prompts in a terminal. It also tests release selection and checksum verification without publishing anything.
 
 Afrikaans joins the 41 existing translation catalogs in Mano 9.4, bringing the total to 42 locales. Translation CI checks 623 editor and 25 Gnulib message IDs per locale for missing or stale entries and validates format strings. Untranslated entries are permitted; catalogue synchronization does not imply complete translation or native-language proofreading. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.

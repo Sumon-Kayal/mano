@@ -15,6 +15,8 @@ WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/mano-release.yml"
 # Keep 'on' and boolean inputs as their original strings.
 RELEASE = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
 JOBS = RELEASE["jobs"]
+WINDOWS = yaml.load(WORKFLOW.with_name("windows.yml").read_text(encoding="utf-8"),
+                    Loader=yaml.BaseLoader)
 PLAN = next(s["run"] for s in JOBS["plan"]["steps"] if s.get("id") == "targets")
 COLLECT = next(s["run"] for s in JOBS["publish"]["steps"] if "LINUX_TARGETS" in s.get("env", {}))
 PUBLISH = next(s["run"] for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
@@ -40,10 +42,10 @@ class ReleaseTests(unittest.TestCase):
             return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
     def test_selected_branches_cannot_access_shared_caches(self):
-        for name, job in JOBS.items():
-            with self.subTest(job=name):
-                mode = job.get("cache-mode", RELEASE.get("cache-mode"))
-                self.assertEqual(mode, "none")
+        for workflow in (RELEASE, WINDOWS):
+            for name, job in workflow["jobs"].items():
+                with self.subTest(job=name):
+                    self.assertEqual(job.get("cache-mode", workflow.get("cache-mode")), "none")
 
     def test_manual_publishing_and_downloads(self):
         triggers = RELEASE["on"]
@@ -53,19 +55,20 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(inputs["release_tag"]["default"], "")
         self.assertIn("github.event_name == 'workflow_dispatch'", JOBS["publish"]["if"])
         self.assertIn("inputs.release_tag != ''", JOBS["publish"]["if"])
-        for name in ("linux", "termux"):
-            steps = JOBS[name]["steps"]
+        for job in (JOBS["linux"], JOBS["termux"], WINDOWS["jobs"]["package"]):
+            steps = job["steps"]
             upload = next(s for s in steps if s.get("id") == "upload")
             self.assertEqual(upload["with"]["retention-days"], "3")
             self.assertTrue(any("steps.upload.outputs.artifact-url" in str(s) for s in steps))
 
     def test_targets(self):
         targets = {
-            "All": (LINUX, "true"),
-            "Ubuntu 24.04 LTS (x86_64)": ([LINUX[0]], "false"),
-            "Ubuntu latest (x86_64)": ([LINUX[1]], "false"),
-            "Debian latest (x86_64)": ([LINUX[2]], "false"),
-            "Termux (aarch64)": ([], "true"),
+            "All": (LINUX, "true", "true"),
+            "Ubuntu 24.04 LTS (x86_64)": ([LINUX[0]], "false", "false"),
+            "Ubuntu latest (x86_64)": ([LINUX[1]], "false", "false"),
+            "Debian latest (x86_64)": ([LINUX[2]], "false", "false"),
+            "Termux (aarch64)": ([], "true", "false"),
+            "Windows 10/11 (x86_64)": ([], "false", "true"),
         }
         options = RELEASE["on"]["workflow_dispatch"]["inputs"]["architecture"]["options"]
         self.assertCountEqual(options, targets)
@@ -73,14 +76,30 @@ class ReleaseTests(unittest.TestCase):
             for tag in ("", "release/9.4"):
                 with self.subTest(target=target, tag=tag):
                     outputs = self.plan(target=target, tag=tag)
-                    self.assertEqual((json.loads(outputs["linux"]), outputs["termux"]), expected)
+                    self.assertEqual((json.loads(outputs["linux"]), outputs["termux"],
+                                      outputs["windows"]), expected)
+
+    def test_windows_release_and_ci_use_the_same_build(self):
+        ci = yaml.load(WORKFLOW.with_name("test-builder.yml").read_text(encoding="utf-8"),
+                       Loader=yaml.BaseLoader)
+        for workflow in (RELEASE, ci):
+            self.assertEqual(workflow["jobs"]["windows"]["uses"], "./.github/workflows/windows.yml")
+        self.assertEqual(JOBS["plan"]["outputs"]["windows"], "${{ steps.targets.outputs.windows }}")
+        self.assertEqual(JOBS["windows"]["if"], "needs.plan.outputs.windows == 'true'")
+        self.assertIn("windows", JOBS["publish"]["needs"])
+        self.assertIn("needs.windows.result == 'success'", JOBS["publish"]["if"])
+        steps = WINDOWS["jobs"]["package"]["steps"]
+        upload = next(s for s in steps if s.get("id") == "upload")
+        self.assertEqual(upload["with"]["name"], "mano-windows-x86_64")
+        self.assertTrue(any("test-windows.py" in s.get("run", "") for s in steps[:steps.index(upload)]))
 
     def test_all_builds_use_the_dispatch_commit(self):
         # GitHub's branch picker already selects the workflow and its source.
         self.assertNotIn("branch", RELEASE["on"]["workflow_dispatch"]["inputs"])
-        for name in ("plan", "linux", "regression", "termux"):
+        for name in ("plan", "linux", "regression", "termux", "source"):
             with self.subTest(job=name):
-                refs = [s["with"]["ref"] for s in JOBS[name]["steps"]
+                job = WINDOWS["jobs"][name] if name == "source" else JOBS[name]
+                refs = [s["with"]["ref"] for s in job["steps"]
                         if s.get("uses", "").startswith("actions/checkout@")]
                 self.assertEqual(refs, ["${{ github.sha }}"])
         publish = next(s for s in JOBS["publish"]["steps"] if "BUILD_SHA" in s.get("env", {}))
@@ -90,25 +109,48 @@ class ReleaseTests(unittest.TestCase):
         pr = self.plan(event="pull_request", target="")
         self.assertEqual(json.loads(pr["linux"]), LINUX[:2])
         self.assertEqual(pr["termux"], "false")
+        self.assertEqual(pr["windows"], "false")
         self.plan(target="unknown", valid=False)
         for tag in ("--help", "bad tag", "refs/tags/v9.4", "v*"):
             with self.subTest(tag=tag):
                 self.plan(tag=tag, valid=False)
 
     def test_package_integrity(self):
-        for corrupt in (False, True):
-            with self.subTest(corrupt=corrupt), tempfile.TemporaryDirectory() as tmp:
-                folder = Path(tmp, "artifacts", "mano-termux-aarch64")
-                folder.mkdir(parents=True)
-                package = folder / "mano_9.4_aarch64.deb"
-                package.write_bytes(b"package")
-                digest = hashlib.sha256(package.read_bytes()).hexdigest()
-                (folder / "SHA256SUMS").write_text(f"{digest}  {package.name}\n")
-                if corrupt:
-                    package.write_bytes(b"damaged")
-                result = run_step(COLLECT, tmp, GITHUB_WORKSPACE=tmp, LINUX_TARGETS="[]", TERMUX="true")
-                self.assertEqual(result.returncode == 0, not corrupt, result.stderr)
-                self.assertEqual(Path(tmp, "release", package.name).exists(), not corrupt)
+        packages = {
+            "mano-ubuntu-24.04-x86_64": ["mano-ubuntu-24.04-x86_64.tar.gz"],
+            "mano-ubuntu-latest-x86_64": ["mano-9.4-mano.tar.gz", "mano-ubuntu-latest-x86_64.tar.gz"],
+            "mano-debian-latest-x86_64": ["mano-debian-latest-x86_64.tar.gz"],
+            "mano-termux-aarch64": ["mano_9.4_aarch64.deb"],
+            "mano-windows-x86_64": ["mano-windows-x86_64.zip"],
+        }
+        for target in ("Termux (aarch64)", "Windows 10/11 (x86_64)", "All"):
+            plan = self.plan(target)
+            for corrupt in (False, True):
+                with self.subTest(target=target, corrupt=corrupt), tempfile.TemporaryDirectory() as tmp:
+                    expected = set()
+                    for artifact, files in packages.items():
+                        if target != "All" and target.split()[0].lower() not in artifact:
+                            continue
+                        folder = Path(tmp, "artifacts", artifact)
+                        folder.mkdir(parents=True)
+                        sums = []
+                        for name in files:
+                            package = folder / name
+                            package.write_bytes(name.encode())
+                            digest = hashlib.sha256(package.read_bytes()).hexdigest()
+                            sums.append(f"{digest}  {name}\n")
+                            expected.add(name)
+                        (folder / "SHA256SUMS").write_text("".join(sums))
+                        expected.add("SHA256SUMS-" + artifact)
+                    if corrupt:
+                        package.write_bytes(b"damaged")
+                    result = run_step(COLLECT, tmp, GITHUB_WORKSPACE=tmp, LINUX_TARGETS=plan["linux"],
+                                      TERMUX=plan["termux"], WINDOWS=plan["windows"])
+                    self.assertEqual(result.returncode == 0, not corrupt, result.stderr)
+                    if corrupt:
+                        self.assertFalse(Path(tmp, "release", package.name).exists())
+                    else:
+                        self.assertEqual(set(os.listdir(Path(tmp, "release"))), expected)
 
 
 class PublishTests(unittest.TestCase):
