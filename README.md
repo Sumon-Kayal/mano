@@ -258,3 +258,4 @@ Mano derives from GNU nano, originally created by Chris Allegretta in 1999. The 
 The code is licensed under GPL-3.0-or-later, except for two functions inherited from BusyBox under a BSD license and any applicable third-party license notices. The documentation is also available under GFDL-1.2-or-later. See [COPYING](COPYING), [COPYING.DOC](COPYING.DOC), [AUTHORS](AUTHORS) and [THANKS](THANKS) for details.
 
 A copyright year range denotes every year in that interval.
+x
