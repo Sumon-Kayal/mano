@@ -16,26 +16,25 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH MANORC 5 "December 22, 2026" "Mano 9.4-mano"
+.TH MANORC 5 "December 23, 2026" "Mano 9.4-mano"
 
 .SH NAME
 manorc \- Mano's configuration file
 
 .SH DESCRIPTION
 The \fImanorc\fR files contain the default settings for \fBmano\fR,
-a small and friendly text editor.  During startup, if \fB\-\-\%rcfile\fR
-is not given, \fBmano\fR reads two files: first the system-wide settings,
-from \fI/etc/\:manorc\fR (the exact path might be different on your system),
-and then the user-specific settings, either from \fI\[ti]/.manorc\fR or from
-\fI\%$XDG_CONFIG_HOME/\:mano/\:manorc\fR or from \fI\[ti]\%/.config/\:mano/\:manorc\fR,
-whichever is encountered first.  If \fB\-\-\%rcfile\fR is given,
-\fBmano\fR reads just the specified settings file.
+a small and friendly text editor.  At startup, \fBmano\fR normally reads
+the system-wide settings (see \fBFILES\fR below) and then the first
+personal file it finds, either \fI\[ti]/.manorc\fR or
+\fI\%$XDG_CONFIG_HOME/\:mano/\:manorc\fR or \fI\[ti]\%/.config/\:mano/\:manorc\fR,
+in that order.  With \fB\-\-\%rcfile\fR it reads only the specified file.
+With \fB\-\-\%ignorercfiles\fR it skips all configuration files.
 
 .SH NOTICES
 Since version 9.0, all lines are scrolled horizontally together
 (when the cursor approaches the edge), by just the amount needed,
 instead of scrolling only the current line by a large step.
-If you prefer the old behavior, you can use \fB\-\-\%solo\fR on the
+If you prefer the old behavior, you can use \fB\-\-\%solosidescroll\fR on the
 command line or \fBset \%solosidescroll\fR in your \fImanorc\fR.
 .sp
 Also since version 9.0, keystrokes \fBM\-<\fR and \fBM\->\fR have
@@ -269,7 +268,8 @@ Under X, text can still be selected through dragging by holding down
 the Shift key.)
 .TP
 .B set newbuffer
-When reading in a file with \fB^R\fR, put it in a new buffer by default.
+Read a file into a new buffer by default when using \fB^R\fR
+(classic bindings) or \fB^O\fR (modern bindings).
 (The old form of this option, \fBset \%multibuffer\fR, is deprecated.)
 .TP
 .B set noconvert
@@ -345,7 +345,8 @@ Do regular-expression searches by default.
 Regular expressions in \fBmano\fR are of the extended type (ERE).
 .TP
 .B set saveonexit
-Save a changed buffer automatically on exit (\fB^X\fR); don't prompt.
+Save a modified, named buffer on exit without asking whether to save.
+An unnamed buffer still prompts for confirmation.
 .TP
 .B set scrollercolor \fIfgcolor\fB,\fIbgcolor\fR
 Use this color combination for the indicator alias \[lq]scrollbar\[rq].
@@ -691,7 +692,7 @@ Rebinding \fB^[\fR (Esc) is not possible, because its keycode
 is the starter byte of Meta keystrokes and escape sequences.
 Rebinding any of the dedicated cursor-moving keys (the arrows,
 Home, End, PageUp and PageDown) is not possible.
-On some terminals it's not possible to rebind \fB^H\fR (unless \fB\-\-raw\fR
+On some terminals it's not possible to rebind \fB^H\fR (unless \fB\-\-rawsequences\fR
 is used) because its keycode is identical to that of the Backspace key.
 
 .TP
@@ -1154,7 +1155,8 @@ To make \fBShift+Alt+C\fR copy the marked region to the system's clipboard:
 .I /etc/manorc
 System-wide configuration file when built with \fB\-\-sysconfdir=/etc\fR.
 The default source installation uses \fI/usr/local/etc/manorc\fR.
-Termux uses \fI$PREFIX/etc/manorc\fR.
+Termux uses \fI$PREFIX/etc/manorc\fR.  The portable Windows build uses
+\fIetc/manorc\fR under the extracted directory.
 .TP
 .IR \[ti]/.manorc " or " $XDG_CONFIG_HOME/mano/manorc " or " \[ti]/.config/mano/manorc
 Per-user configuration file.
@@ -1164,8 +1166,9 @@ Syntax definitions for the syntax coloring of common file types
 (and for less common file types in the \fI\%extra/\fR subdirectory).
 The actual directory is determined by the configured data directory
 (for example, /usr/share/mano/ with a /usr installation prefix).
-The Termux package includes \fI$PREFIX/share/mano/*.manorc\fR
-in its system-wide configuration.
+The Termux and portable Windows packages load the main definitions
+through their system-wide configuration, from \fI$PREFIX/share/mano/\fR
+and \fI/usr/share/mano/\fR respectively.
 
 .SH SEE ALSO
 .BR mano (1)

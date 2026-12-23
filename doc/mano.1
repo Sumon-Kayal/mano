@@ -16,7 +16,7 @@
 .\"   Documentation License along with this program.  If not, see
 .\"   <https://www.gnu.org/licenses/>.
 .\"
-.TH MANO 1 "December 22, 2026" "Mano 9.4-mano"
+.TH MANO 1 "December 23, 2026" "Mano 9.4-mano"
 
 .SH NAME
 mano \- Mano's ANOther text editor, inspired by Pico
@@ -58,7 +58,7 @@ As a special case: if instead of a filename a dash (\fB\-\fR) is given,
 Since version 9.0, all lines are scrolled horizontally together
 (when the cursor approaches the edge), by just the amount needed,
 instead of scrolling only the current line by a large step.
-If you prefer the old behavior, you can use \fB\-\-\%solo\fR on the
+If you prefer the old behavior, you can use \fB\-\-\%solosidescroll\fR on the
 command line or \fBset \%solosidescroll\fR in your \fImanorc\fR.
 .sp
 Also since version 9.0, keystrokes \fBM\-<\fR and \fBM\->\fR have
@@ -115,7 +115,7 @@ Any cursor movement without Shift being held cancels such a selection.
 .sp
 Any valid Unicode code point can be inserted into the buffer by typing
 \fBM\-V\fR followed by the hexadecimal digits of the code point (concluded
-with \fB<Space>\fR or \fB<Enter>\fR when it are fewer than six digits).
+with \fB<Space>\fR or \fB<Enter>\fR when there are fewer than six digits).
 A literal control code (except \fB^J\fR) can be inserted by typing
 \fBM\-V\fR followed by the pertinent keystroke.
 .sp
@@ -365,7 +365,8 @@ Use this command to perform spell checking and correcting, instead of
 using the built-in corrector that calls \fB\%hunspell\fR(1) or \fBspell\fR(1).
 .TP
 .BR \-t ", " \-\-saveonexit
-Save a changed buffer without prompting (when exiting with \fB^X\fR).
+Save a modified, named buffer on exit without asking whether to save.
+An unnamed buffer still prompts for confirmation.
 .TP
 .BR \-u ", " \-\-unix
 Save a file by default in Unix format.  This overrides \fBmano\fR's
@@ -478,12 +479,13 @@ the help viewer and the linter.  All other toggles work in
 the main menu only.
 
 .SH FILES
-When \fB\-\-\%rcfile\fR is given, \fBmano\fR reads just the specified file
-for setting its options and syntaxes and key bindings.  Without that
-option, \fBmano\fR reads two configuration files: first the system's
-\fImanorc\fR (if it exists), and then the user's \fImanorc\fR (if it
-exists), either \fI\%\[ti]/.manorc\fR or \fI\%$XDG_CONFIG_HOME/\:mano/\:manorc\fR
-or \fI\%\[ti]/.config/\:mano/\:manorc\fR, whichever is encountered first.  See
+With \fB\-I\fR (\fB\-\-ignorercfiles\fR), \fBmano\fR skips all configuration files.
+.sp
+With \fB\-\-\%rcfile\fR alone, \fBmano\fR reads just the specified file.
+By default it reads the system's \fImanorc\fR if present, followed by
+the first available personal file.  It checks
+\fI\%\[ti]/.manorc\fR, \fI\%$XDG_CONFIG_HOME/\:mano/\:manorc\fR,
+and \fI\%\[ti]/.config/\:mano/\:manorc\fR in that order.  See
 .BR manorc (5)
 for more information on the possible contents of those files.
 .sp
@@ -492,6 +494,13 @@ Syntax definitions are installed in the configured data directory under
 \fI/usr/local/share/mano/\fR.  With a \fI/usr\fR prefix the directory is
 \fI/usr/share/mano/\fR.  Termux uses \fI$PREFIX/share/mano/\fR and loads
 the main set of definitions through \fI$PREFIX/etc/manorc\fR.
+.sp
+With \fB\-H\fR, \fBmano\fR stores searches, replacements and commands in
+\fIsearch_history\fR.  With \fB\-P\fR, it stores cursor positions and anchors
+in \fIfilepos_history\fR.  Both use \fI\[ti]/.mano/\fR if that directory
+exists.  Otherwise they use \fI$XDG_DATA_HOME/mano/\fR when
+\fBXDG_DATA_HOME\fR is set, or \fI\[ti]/.local/share/mano/\fR by default.
+Restricted mode skips both files.
 
 .SH ENVIRONMENT
 .TP
@@ -499,6 +508,12 @@ the main set of definitions through \fI$PREFIX/etc/manorc\fR.
 Set this variable to hide the cat portrait in empty buffers.
 For one session, run \fBMANO_NO_CAT_BACKGROUND=1 mano\fR.
 The portrait is never part of the saved text.
+.TP
+.B TMPDIR
+Preferred writable directory for temporary files.  On Android, if this
+directory is unavailable, \fBmano\fR tries \fI$PREFIX/tmp\fR when the prefix
+is absolute, then \fI/data/data/com.termux/files/usr/tmp\fR before the
+system defaults.
 
 .SH EXIT STATUS
 .TP
@@ -509,17 +524,22 @@ The editor finished normally.
 An invalid option or option argument was given.
 .TP
 .B 2
-The last open buffer was discarded (with \fB^O^Q\fR or \fB^X^Q\fR).
+The last buffer was discarded with the quit-with-error shortcut.
+At the save confirmation, use \fB^Q\fR with classic bindings or
+\fB^X\fR with modern bindings.  At the Write Out prompt, use
+\fB^Q\fR in either layout.
 
 .SH NOTES
-Suspension is enabled by default, reachable via \fB^T^Z\fR.
+To suspend the editor, press \fB^T^Z\fR with classic bindings
+or \fB^E^Z\fR with modern bindings.  Restricted mode disables suspension.
 (If you want a plain \fB^Z\fR to suspend mano, add
 \fBbind ^Z suspend main\fR to your \fImanorc\fR.)
 .sp
-At a Yes-No prompt, \fB^Y\fR can be used for "Yes", \fB^N\fR for "No",
-and \fB^A\fR for "All".
-(And when exiting, \fB^Q\fR can be used for "Quit with error".)
-These unlisted bindings work in any locale.
+At a confirmation prompt, \fB^Y\fR means Yes, \fB^N\fR means No and
+\fB^A\fR means All when offered.  These keys work in any locale.
+The prompt accepts complete localized response letters, even when
+their UTF-8 bytes arrive separately.  With bracketed paste, only the
+first character is considered.  An empty paste leaves the prompt open.
 .sp
 When you want to copy marked text from \fBmano\fR to the system's clipboard,
 see one of the examples in the \fBmanorc\fR(5) man page.

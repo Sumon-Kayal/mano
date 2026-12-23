@@ -104,7 +104,7 @@ syntax coloring, interactive search-and-replace, auto-indentation,
 line numbers, word completion, file locking, backup files, and
 internationalization support.
 
-Mano is an independent fork of GNU nano.  It retains Pico's familiar
+Mano is an independent fork of GNU nano 9.4.  It retains Pico's familiar
 editing model while adding features beyond those of Pico.
 @xref{Pico compatibility} for more details on how @command{mano} and
 Pico differ.
@@ -347,6 +347,13 @@ or All (replace all remaining occurrences without asking any more),
 or Cancel (stop with replacing, but replacements that have already
 been made will not be undone).
 
+At confirmation prompts, @kbd{^Y} means Yes, @kbd{^N} means No and
+@kbd{^A} means All when offered.  These keys work in any locale.
+Mano recognizes a complete localized response letter even when its
+UTF-8 bytes arrive in separate reads.  When the terminal sends a
+bracketed paste, Mano considers only its first character.
+An empty paste leaves the prompt open.
+
 If before a replacing session starts a region is marked, then
 only occurrences of the search string within the marked region
 will be replaced.
@@ -414,8 +421,11 @@ does not by default distinguish modified from unmodified cursor keys.
 
 The exit status is @code{0} when @command{mano} finished normally,
 @code{1} when an invalid option or option argument was given,
-and @code{2} when the last open buffer was discarded
-(with @kbd{^O^Q} or @kbd{^X^Q}).
+and @code{2} when you discard the last buffer with a quit-with-error
+shortcut.  At the save confirmation, press @kbd{^Q} with classic
+bindings or @kbd{^X} with modern bindings.  At the Write Out prompt,
+press @kbd{^Q} in either layout.  Answering No with @kbd{^N} at the
+save confirmation closes the buffer normally.
 
 On a hangup, a termination signal or a fatal error, @command{mano}
 tries to save each modified buffer unless restricted mode is active.
@@ -424,6 +434,8 @@ appended.  For an unnamed buffer, look for @file{mano.@var{pid}.save}
 in the working directory, where @var{pid} is the editor's process ID.
 If the name is taken, Mano adds a numeric suffix such as
 @file{mano.1234.save.1}.
+For debugging, setting @env{MANO_NOCATCH} disables the emergency
+handlers for @code{SIGSEGV} and @code{SIGABRT}.
 
 
 @node The help viewer
@@ -749,7 +761,8 @@ to be installed.
 
 @item -t
 @itemx --saveonexit
-Save a changed buffer without prompting (when exiting with @kbd{^X}).
+Save a modified, named buffer on exit without asking whether to save.
+An unnamed buffer still prompts for confirmation.
 This can be handy when @command{mano} is used as the composer of an
 email program.
 
@@ -874,7 +887,8 @@ Note that this overrides option @option{-p} (@option{--preserve}).
 @end table
 
 @sp 1
-Suspension is enabled by default, reachable via @kbd{^T^Z}.
+To suspend the editor, press @kbd{^T^Z} with classic bindings or
+@kbd{^E^Z} with modern bindings.  Restricted mode disables suspension.
 (If you want a plain @kbd{^Z} to suspend mano, add
 @code{bind ^Z suspend main} to your manorc.)
 
@@ -945,11 +959,13 @@ without using command-line options.  During startup @command{mano}
 normally reads the system-wide file first.  A default source installation
 uses @file{/usr/local/etc/manorc}, a build with @option{--sysconfdir=/etc}
 uses @file{/etc/manorc}, and Termux uses @file{$PREFIX/etc/manorc}.
+The portable Windows build uses @file{etc/manorc} in the extracted folder.
 Mano then reads the user-specific file, either @file{~/.manorc} or
 @file{$XDG_CONFIG_HOME/mano/manorc} or
 @file{~/.config/mano/manorc}, whichever exists first.
 However, if @option{--rcfile} is given, @command{mano} skips the
 above files and reads just the specified settings file.
+With @option{--ignorercfiles}, it skips all configuration files.
 
 A manorc file can contain @command{set} and @command{unset} commands for
 various options (@pxref{Settings}).  It can also contain commands that
@@ -1189,7 +1205,8 @@ Enable mouse support, so that mouse clicks can be used to place the
 cursor, set the mark (with two clicks), or execute shortcuts.
 
 @item set newbuffer
-When reading in a file with @kbd{^R}, put it in a new buffer by default.
+Read a file into a new buffer by default when using @kbd{^R}
+(classic bindings) or @kbd{^O} (modern bindings).
 (The old form of this option, @code{set multibuffer}, is deprecated.)
 
 @item set noconvert
@@ -1266,7 +1283,8 @@ Do regular-expression searches by default.
 Regular expressions in @command{mano} are of the extended type (ERE).
 
 @item set saveonexit
-Save a changed buffer automatically on exit (@kbd{^X}); don't prompt.
+Save a modified, named buffer on exit without asking whether to save.
+An unnamed buffer still prompts for confirmation.
 
 @item set scrollercolor @var{fgcolor},@var{bgcolor}
 Use this color combination for the indicator alias “scrollbar”.
@@ -1396,6 +1414,9 @@ By default, a source installation puts syntax definitions in
 @file{/usr/local/share/mano/} and its @file{extra/} subdirectory.
 The location follows the configured data directory.  In Termux,
 @file{$PREFIX/etc/manorc} includes @file{$PREFIX/share/mano/*.manorc}.
+The portable Windows build includes @file{/usr/share/mano/*.manorc}
+through its bundled configuration.  Run @command{mano --listsyntaxes}
+to see which syntax definitions have loaded.
 
 All regular expressions in @command{mano} are POSIX extended regular expressions
 (ERE).  This means that @code{.}, @code{?}, @code{*}, @code{+}, @code{^},
@@ -1618,7 +1639,7 @@ Rebinding @code{^[} (Esc) is not possible, because its keycode
 is the starter byte of Meta keystrokes and escape sequences.
 Rebinding any of the dedicated cursor-moving keys (Home, End,
 PageUp, PageDown, and the arrows) is not possible.
-On some terminals it's not possible to rebind @code{^H} (unless @code{--raw}
+On some terminals it's not possible to rebind @code{^H} (unless @code{--rawsequences}
 is used) because its keycode is identical to that of the Backspace key.
 
 @sp 1
@@ -2107,9 +2128,10 @@ it pauses at each found search string and asks whether to replace this
 instance.  You can then choose Yes, or No (skip this one), or All (don't
 ask any more), or Cancel (stop with replacing).
 
-@item Search and Replace History
+@item Search, Replace and Command History
 When the option @option{-H} or @option{--historylog} is given (or set in
-a manorc file), text entered as search or replace strings is stored.
+a manorc file), the editor saves searches, replacements and executed
+commands in @file{search_history}.
 These strings can be accessed with the up/down arrow keys at their
 respective prompts, or you can
 type the first few characters and then use @kbd{Tab} to cycle through the
@@ -2117,9 +2139,14 @@ matching strings.  A retrieved string can subsequently be edited.
 
 @item Position History
 When the option @option{-P} or @option{--positionlog} is given (or set in
-a manorc file), @command{mano} will store the position of the cursor
-when you close a file, and will place the cursor in that position
-again when you later reopen the file.
+a manorc file), @command{mano} saves the cursor position and anchors in
+@file{filepos_history} when you close a named file.  It remembers up to
+200 files and restores the saved positions when you reopen them.
+
+Both history files use @file{~/.mano/} if that directory exists.
+Otherwise Mano uses @file{$XDG_DATA_HOME/mano/} when @env{XDG_DATA_HOME}
+is set, or @file{~/.local/share/mano/} by default.  Restricted mode
+skips both history files.
 
 @item Current Cursor Position
 The output of the "Display Cursor Position" command (@kbd{^C}) displays
@@ -2133,7 +2160,7 @@ will be offered for correction separately.
 
 @item Writing Selected Text to Files
 When using the Write-Out key (@kbd{^O}), text that has been selected using the
-marking key (@kbd{^^}) can not just be written out to a new (or existing) file,
+marking key (@kbd{^6}) can not just be written out to a new (or existing) file,
 it can also be appended or prepended to an existing file.
 
 @item Reading Text from a Command
@@ -2298,8 +2325,9 @@ configure script auto-detects whether to enable UTF-8 support or not.
 You can use this or the previous option to override that detection.
 
 @item --enable-altrcname=@var{name}
-Use the file with the given @var{name} (in the user's home directory)
-as mano's settings file, instead of the default @code{.manorc}.
+Use @var{name} as the personal configuration filename in the home
+directory and in the two XDG configuration locations.  The name
+of the system-wide @file{manorc} file stays the same.
 
 @end table
 
