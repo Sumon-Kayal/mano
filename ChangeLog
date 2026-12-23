@@ -1,3 +1,48 @@
+Mano 9.4-mano
+-------------
+
+Editor and translations
+      Bring in GNU nano 9.4 from the upstream release tarball.  Keep the
+      Mano executable names, manorc paths and empty-buffer portrait.
+      Support 'set modernbindings' before the first 'bind' command and
+      'set arrowcolor' for the horizontal continuation markers.
+      Leave a leading tilde intact when the home directory cannot be
+      determined.  Check for a home directory before using ~/.mano/.
+      Match complete localized Yes/No/All responses across terminal reads.
+      Preserve the next key after an invalid UTF-8 sequence and handle
+      empty and multi-character bracketed pastes at confirmation prompts.
+      Add Afrikaans.  Check all 42 catalogs against the local template
+      and compare its editor message IDs with the C sources.
+
+Builds and releases
+      Accept current and legacy Gnulib header module names at bootstrap.
+      Keep --wordbounds as an editor option and drop the unsupported
+      --with-wordbounds configure argument from the Termux recipe.
+      Test GCC and Clang builds, terminal behavior and release handling.
+      Build and test the portable Windows x64 ZIP with both editors and
+      the MSYS2 runtime.  Reuse the Windows jobs from Test Builder CI.
+      Allow manual selection of targets, Linux and Windows runners, an
+      optional release tag and the 256-configuration regression build.
+      Pin builds to the selected commit.  Queue publication per tag,
+      verify local packages and remote asset digests, and resume only
+      drafts created by the original run.  Preserve the verified tag
+      when publishing a draft.
+
+
+Mano 9.3-mano
+-------------
+
+      Install mano and the restricted editor rmano.  Use Mano-specific
+      paths for configuration and history.  Keep the numeric version
+      in the lock-file label when it fits, omitting the fork suffix.
+      Draw a monochrome cat in empty buffers.  Allow users to hide it
+      by setting MANO_NO_CAT_BACKGROUND.
+      Add Termux packaging and Android temporary directory fallbacks.
+
+
+GNU nano change history (upstream)
+----------------------------------
+
 Changes between v9.3 and v9.4:
 ------------------------------
 

@@ -1,6 +1,7 @@
 Mano — an independent fork of GNU nano 9.4.
 
-See README.md for project information, build and installation instructions,
-configuration, manual translation maintenance, and licensing.
+See README.md for downloads, installation, configuration and licensing.
+See README.hacking for Git builds and tests, and po/README for translations.
+NEWS summarizes each release.  ChangeLog records the implementation details.
 
 Project: https://github.com/Sumon-Kayal/mano

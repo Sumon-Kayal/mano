@@ -6,13 +6,17 @@ The build does not download translations or synchronize them with upstream.
 - Use the local mano.pot template and edit the corresponding locale's .po file.
 - Preserve existing translator credits and copyright notices.
 - For a new language, add its locale to LINGUAS.
-- Validate with `msgfmt --check --check-format -o /dev/null po/<locale>.po` from the repository root (replace <locale> with the locale name).
+- From the repository root, run `msgfmt --check --check-format -o /dev/null po/ru.po`, substituting the catalog you changed.
 - Submit changes through a pull request in this repository.
 
-After configuring and building, `make -C po update-po` updates catalogs from local sources; review the resulting changes before committing.
+Keep Mano, mano and manorc in references to this editor. Review fuzzy messages before clearing the fuzzy flag. After configuring and building, run `make -C po update-po` to refresh the template and merge local catalogs. Review the resulting changes before committing.
+
+## Confirmation keys
+
+The `Yy`, `Nn` and `Aa` strings list accepted characters for Yes, No and All. Start each translation with a single-byte letter because the shortcut bar displays its first byte. Additional letters can be multibyte. Keep the three sets distinct. See `src/prompt.c` and the Russian examples in `.github/scripts/test-confirmation.py`.
+
+## Validation
+
+For Mano 9.4, LINGUAS lists 42 locales, including Afrikaans. The translation workflow compares the editor's 623 message IDs with the C sources in `po/POTFILES.in`. It checks each catalog against the entire template, including 25 Gnulib IDs, and validates format strings. Missing or stale IDs fail the check. Untranslated and fuzzy entries still need manual review.
 
 Report translation issues at https://github.com/Sumon-Kayal/mano/issues.
-
-Branding migration: keep upstream translator credits and copyright notices. Use Mano/mano/manorc for references to this editor. Review fuzzy messages before clearing the fuzzy flag. Run `make -C po update-po` after bootstrapping and configuring to regenerate the template and merge local catalogues. The translation workflow validates format strings and checks the checked-in catalogues against the template.
-
-For Mano 9.4, LINGUAS contains 42 locales, including Afrikaans. CI checks 623 editor and 25 Gnulib message IDs per locale, rejecting missing and stale entries while allowing untranslated strings. A passing check does not certify translation completeness or native-language accuracy.

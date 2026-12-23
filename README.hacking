@@ -1,8 +1,9 @@
 INSTRUCTIONS FOR COMPILING AND INSTALLING MANO FROM GIT
 =======================================================
 
-The latest changes and fixes for this independent fork of GNU nano are available via git, but
-building a Git checkout requires a bootstrap step that generated release tarballs do not need.
+Mano is maintained independently.  Changes from GNU nano are integrated
+manually from release tarballs.  A Git checkout requires a bootstrap step.
+The generated mano-9.4-mano.tar.gz distribution includes configure.
 
 
 Prerequisites
@@ -85,6 +86,30 @@ directories.
 If you're installing into the default install directory (/usr/local),
 you'll need to run that "make install" command with root privileges.
 If you are already in a root shell, use "make install" without sudo.
+
+
+Local checks
+------------
+
+Run these checks from the repository root.  Neither publishes a release.
+The bootstrap check uses temporary Gnulib fixtures.  The release tests
+need Bash, Git, jq, Python 3.11 or newer and PyYAML.
+
+    $ sh .github/scripts/test-bootstrap.sh
+    $ python3 .github/scripts/test-release.py
+
+For the editor and portrait tests, stage a default build after running
+make.  Install the Python packages pexpect and pyte first.  The tests
+use a pseudo-terminal and check the installed files, including rmano.
+
+    $ stage=$(mktemp -d)
+    $ make DESTDIR="$stage" install
+    $ python3 .github/scripts/test-editor.py "$stage/usr/local/bin/mano"
+    $ python3 .github/scripts/test-cat-background.py "$stage/usr/local/bin/mano"
+
+For the Russian prompt tests, see the locale and catalog setup in
+.github/workflows/feature-regression.yml.  The editor must be able to
+find the Russian catalog under its configured installation prefix.
 
 
 Regression builds

@@ -14,7 +14,8 @@
 <br>
 <h1 align="center">Mano keyboard shortcuts</h1>
 <p align="center"><a href="#classic">Classic shortcuts (default)</a> &middot;
-<a href="#modern">Modern shortcuts</a></p>
+<a href="#modern">Modern shortcuts</a> &middot;
+<a href="#prompts">Confirmation prompts</a></p>
 <h2 id="classic" align="center">Classic shortcuts</h2>
 
 <table align="center"><tbody>
@@ -64,7 +65,7 @@
 <b>Operations</b>
 <table><tbody>
 <tr><td>Ctrl+T &nbsp;&nbsp;</td><td>Execute some command</td></tr>
-<tr><td>Ctrl+T Ctrl+S</td><td>Run a spell check</td></tr>
+<tr><td>Ctrl+T Ctrl+T</td><td>Run a spell check (also Ctrl+T Ctrl+S by default)</td></tr>
 <tr><td>Ctrl+T Ctrl+Y</td><td>Run a syntax check</td></tr>
 <tr><td>Ctrl+T Ctrl+O &nbsp;</td><td>Run a formatter</td></tr>
 <tr><td>Tab</td><td>Indent marked region</td></tr>
@@ -105,6 +106,8 @@
 <table><tbody>
 <tr><td>Alt+G &nbsp;&nbsp;&nbsp;&nbsp;</td><td>Go to a specified line</td></tr>
 <tr><td>Alt+]</td><td>Go to complementary bracket</td></tr>
+<tr><td>Alt+Ins</td><td>Set or remove an anchor</td></tr>
+<tr><td>Alt+PgUp / Alt+PgDn</td><td>Jump to previous / next anchor</td></tr>
 <tr><td>Alt+&lt;</td><td>Scroll viewport to the left</td></tr>
 <tr><td>Alt+&gt;</td><td>Scroll viewport to the right</td></tr>
 <tr><td>Alt+<b>&uarr;</b></td><td>Scroll viewport up</td></tr>
@@ -171,6 +174,11 @@ before the first <code>bind</code> command in <code>~/.manorc</code>.</p>
 </tbody></table>
 <p align="center">Alt+P toggles visible tabs and spaces in both layouts.
 Some commands are unavailable in tiny builds or restricted mode.</p>
+
+<h2 id="prompts" align="center">Confirmation prompts</h2>
+<p align="center">In either layout, press <b>Ctrl+Y</b> for Yes, <b>Ctrl+N</b> for No,
+<b>Ctrl+A</b> for All when offered, or <b>Ctrl+C</b> to cancel.<br>
+These keys work in any language. The prompt also accepts the response letters shown on screen.</p>
 
 </body>
 

@@ -8,6 +8,10 @@
 ## Inside string parameters, quotes should not be escaped -- the last
 ## double quote on the line will be seen as the closing quote.
 
+## For modern shortcuts (^Q to quit, ^O to open, ^X to cut, ^C to copy
+## and ^V to paste), enable this setting before the first bind command.
+# set modernbindings
+
 ## If you want ^F, ^B, M-F and M-B to do what they did before version 8.0:
 # bind ^F forward main
 # bind ^B back main
@@ -98,15 +102,11 @@
 ## percentage in the area of the status bar.
 # set minibar
 
-## Use key bindings that most modern programs use, like ^Q for Quit,
-## ^O for Open, ^X for Cut, ^C for Copy, ^V for Paste, and so on.
-# set modernbindings
-
 ## Enable using the mouse to place the cursor (one click), set the mark
 ## (two clicks), and execute shortcuts (by clicking in the help lines).
 # set mouse
 
-## With ^R, insert a file into a separate buffer by default.
+## Read a file into a separate buffer by default (^R classic, ^O modern).
 # set newbuffer
 
 ## Don't convert files from DOS format.
@@ -147,7 +147,8 @@
 ## Do regular-expression searches (of the ERE type) by default.
 # set regexp
 
-## Save a changed buffer automatically on exit; don't prompt.
+## Save a changed, named buffer automatically on exit.
+## An unnamed buffer still prompts for confirmation.
 # set saveonexit
 
 ## Put the cursor on the highlighted item in the file browser, and
@@ -261,7 +262,8 @@
 ## === Key bindings ===
 ## For all details, see 'man manorc', section REBINDING KEYS.
 
-## If you want to suspend mano with one keystroke (instead of with ^T^Z):
+## To suspend with one keystroke (^T^Z classic, ^E^Z modern), bind ^Z.
+## This replaces Undo on ^Z when modern bindings are enabled.
 # bind ^Z suspend main
 
 ## The <Ctrl+Delete> keystroke deletes the word to the right of the cursor.
@@ -282,7 +284,8 @@
 ## When you sometimes type M-J instead of M-K, or M-T instead of M-R:
 # unbind M-J main
 # unbind M-T main
-## (Those functions are still accessible through ^T^J and ^T^V.)
+## To reach these functions, use ^T^J and ^T^V with classic bindings
+## or ^E^J and ^E^V with modern bindings.
 
 ## For quickly uppercasing or lowercasing the word that the cursor is on.
 ## (These effectively select a word and pipe it through a sed command.)

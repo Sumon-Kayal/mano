@@ -51,22 +51,29 @@ To disable it for a session, run `MANO_NO_CAT_BACKGROUND=1 mano`. Set the enviro
 
 GNU nano was started in 1999 by Chris Allegretta as a freely distributable alternative to Pico, whose distribution terms and missing features posed limitations at the time. Nano retained Pico's approachable interface while adding capabilities such as undo and redo, regular-expression search and replace, syntax highlighting and multiple buffers.
 
-Mano builds on GNU nano 9.4 as an independent fork, retaining that editing philosophy while maintaining its own development, configuration and release infrastructure.
+Mano is maintained independently. Updates from GNU nano are integrated manually from upstream release tarballs. Mano keeps its own configuration, history files, translations and release process.
 
 ## What's new in 9.4
 
-- Modern key bindings and configurable continuation-marker colors, including visible markers in monochrome mode.
-- Safer home-directory expansion and history storage.
-- Updated lock-file version labels and translation validation.
-- The runtime `--wordbounds` option remains available; it is not a configure option.
+- Add `set modernbindings` before the first `bind` in your manorc to use familiar shortcuts such as Ctrl+Q to quit. Try them for one session with `mano --modernbindings`.
+- Use `set arrowcolor black,sky` to customize the `<` and `>` markers for text beyond the screen edges. The markers remain visible in monochrome.
+- Confirmation prompts recognize localized UTF-8 letters even when the terminal delivers a character in separate reads. In a bracketed paste, only the first character answers the prompt.
+- Mano keeps a leading `~` intact when it cannot determine the home directory.
+- Afrikaans brings the translation catalog count to 42.
+- Windows 10/11 x64 joins the Linux and Termux build targets.
 
-See [NEWS](NEWS) for Mano's version history and the original GNU nano release notes.
+See [NEWS](NEWS) for release highlights and [ChangeLog](ChangeLog) for implementation details. Both preserve the original GNU nano history.
 
 ## Releases
 
 Current source version: **9.4-mano**.
 
-For a published version, check [Releases](https://github.com/Sumon-Kayal/mano/releases). If the version or platform you need is missing, sign in to GitHub, open a successful [Mano Release run](https://github.com/Sumon-Kayal/mano/actions/workflows/mano-release.yml) and download the matching ZIP under **Artifacts**. These downloads expire after 72 hours. You can also [build from Git](#build-from-source).
+Check [Releases](https://github.com/Sumon-Kayal/mano/releases) for published builds. For temporary downloads, sign in to GitHub, open a successful run and choose the matching ZIP under **Artifacts**. These downloads expire 72 hours after upload.
+
+- [Mano Release](https://github.com/Sumon-Kayal/mano/actions/workflows/mano-release.yml) builds the selected platforms on manual runs. Pull requests targeting `master` automatically build Ubuntu 24.04 and Ubuntu latest.
+- [Test Builder CI](https://github.com/Sumon-Kayal/mano/actions/workflows/test-builder.yml) provides the Windows ZIP for pull requests, plus GCC default and Clang tiny Linux test builds.
+
+Only a manual Mano Release run with a release tag can publish assets. You can also [build from Git](#build-from-source).
 
 See [Windows 10 and 11](#windows-10-and-11) for the portable ZIP or [Install on Termux](#install-on-termux) for Android.
 
@@ -89,13 +96,13 @@ gh workflow run mano-release.yml --ref master \
   -f linux_runner=ubuntu-24.04 -f windows_runner=windows-2022
 ```
 
-| 64-bit target | Download |
+| 64-bit target | Files alongside `SHA256SUMS` in the Actions ZIP |
 | --- | --- |
-| Ubuntu 24.04 LTS (x86_64) | Installation archive |
-| Ubuntu latest (x86_64) | Installation archive and source archive |
-| Debian latest (x86_64) | Installation archive |
-| Termux (aarch64) | Android ARM64 `.deb` package |
-| Windows 10/11 (x86_64) | Portable ZIP with `mano.exe`, `rmano.exe` and the MSYS2 runtime |
+| Ubuntu 24.04 LTS (x86_64) | `mano-ubuntu-24.04-x86_64.tar.gz` |
+| Ubuntu latest (x86_64) | `mano-ubuntu-latest-x86_64.tar.gz` and `mano-9.4-mano.tar.gz` (source) |
+| Debian latest (x86_64) | `mano-debian-latest-x86_64.tar.gz` |
+| Termux (aarch64) | `mano_9.4_aarch64.deb` for Android ARM64 |
+| Windows 10/11 (x86_64) | `mano-windows-x86_64.zip` with the MSYS2 runtime |
 
 The workflow pins every job and any new tag to the same source commit. Manual builds can run in parallel. Publications for the same tag wait in a queue. Select **All** for one draft containing every platform, or add platforms later to a published release that allows additional assets.
 
@@ -111,7 +118,10 @@ The release workflow pins GitHub actions to full commit IDs. When refreshing Ter
 
 ### Windows 10 and 11
 
-Choose **Windows 10/11 (x86_64)** for 64-bit Intel and AMD PCs. For an Actions download, extract the **mano-windows-x86_64** artifact first. It contains `mano-windows-x86_64.zip` and `SHA256SUMS`. For a published release, download the ZIP and `SHA256SUMS-mano-windows-x86_64` together and rename the checksum file to `SHA256SUMS`.
+Choose **Windows 10/11 (x86_64)** for 64-bit Intel and AMD PCs.
+
+- **GitHub Actions** — Download **mano-windows-x86_64** and extract it once to get `mano-windows-x86_64.zip` and `SHA256SUMS`. The separate `windows-input` artifact contains source and build scripts. It has no executables.
+- **Published release** — Download `mano-windows-x86_64.zip` and `SHA256SUMS-mano-windows-x86_64` together. Rename the checksum file to `SHA256SUMS`.
 
 In PowerShell, open the folder containing those two files. Use a new destination folder for each build.
 
@@ -124,7 +134,9 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\Mano
 .\Mano\usr\bin\mano.exe notes.txt
 ```
 
-Keep the extracted folder together. The editor uses its bundled DLLs, terminal definitions, translations and syntax files. A separate MSYS2 installation or WSL is unnecessary. Use `rmano.exe` in the same folder for restricted mode. External commands such as a spell checker require separate tools. This build uses filename and content patterns for syntax detection with libmagic disabled.
+Keep the extracted folder together. Both `usr\bin\mano.exe` and the restricted editor `usr\bin\rmano.exe` use the bundled DLLs, terminal definitions and translations. A separate MSYS2 installation or WSL is unnecessary. The supplied `etc\manorc` loads syntax definitions from `usr\share\mano`. This build uses filename and header patterns with libmagic disabled. External commands such as a spell checker require separate tools.
+
+Open `doc\mano.html` for the offline manual or `doc\cheatsheet.html` for shortcuts. The `source` folder contains the matching Mano source archive. See `licenses\SOURCES.txt` for runtime package versions and source URLs.
 
 ### Install on Termux
 
@@ -150,7 +162,7 @@ For another version, use the exact filename listed in `SHA256SUMS`. On a fresh i
 
 After installation on ARM64 Android, `mano --version` reported `9.4-mano` with `--disable-nls --enable-utf8`. This build supports UTF-8 text and uses English interface messages.
 
-Termux uses `$PREFIX/etc/manorc` for system settings and `$PREFIX/share/mano/` for syntax files. For temporary files Mano tries a writable `$TMPDIR`, then `$PREFIX/tmp` or the standard Termux temporary directory.
+The Termux package loads `$PREFIX/share/mano/*.manorc` through `$PREFIX/etc/manorc`. For temporary files Mano tries a writable `$TMPDIR`, then `$PREFIX/tmp` if the prefix is absolute, then `/data/data/com.termux/files/usr/tmp` before the system fallbacks.
 
 ## Build from source
 
@@ -176,6 +188,8 @@ sudo make install
 ```
 
 The bootstrap uses locally installed Gnulib or previously imported sources. It prefers `stdarg-h`, `sys_wait-h` and `wchar-h` and falls back to `stdarg`, `sys_wait` and `wchar` on older distributions. Missing required modules stop the build with a diagnostic. The workflow also tests Ubuntu 24.04, the base of Linux Mint 22.
+
+Use `./configure --help` for build options and `mano --help` for common editor options. Word-boundary detection is a runtime setting. Use `mano --wordbounds` or add `set wordbounds` to your manorc.
 
 ### Build from a release source archive
 
@@ -207,31 +221,29 @@ Use `man mano`, `man rmano`, `man manorc` or `info mano` for documentation.
 
 ## Configuration
 
-With the build options above, Mano uses the following independent paths:
+With the build options above, Mano reads `/etc/manorc` if it exists, then the **first** personal file it finds in this order.
 
-| Purpose | Path |
-| --- | --- |
-| System configuration | `/etc/manorc` |
-| Personal configuration | `~/.manorc` |
-| XDG configuration | `${XDG_CONFIG_HOME:-$HOME/.config}/mano/manorc` |
-| Syntax definitions | `/usr/local/share/mano/*.manorc` |
-| History data | `~/.mano/` (if present), otherwise the Mano directory under XDG data home |
+1. `~/.manorc`
+2. `$XDG_CONFIG_HOME/mano/manorc` if `XDG_CONFIG_HOME` is set
+3. `~/.config/mano/manorc`
 
-To start with the generated sample configuration, if you do not already have a personal configuration:
+Run `mano --rcfile FILE` to read only that file or `mano --ignorercfiles` to skip configuration entirely. If you have no personal configuration yet, run this from the configured source tree.
 
 ```sh
 cp -n doc/sample.manorc ~/.manorc
 ```
 
-Edit the file and uncomment the syntax include line if desired.
+To enable syntax highlighting, uncomment `include /usr/local/share/mano/*.manorc` in the sample you copied. Adjust the path for a different prefix. Run `mano --listsyntaxes` to see which definitions loaded.
 
-To use modern keyboard shortcuts, put `set modernbindings` before the first `bind` command in your `.manorc`. For example, Ctrl+Q quits and Ctrl+S saves. Use `set arrowcolor black,sky` to customize the `<` and `>` markers that indicate text beyond the edge of the screen.
+To show tabs and spaces at startup, use `mano --whitespacedisplay` or add `set whitespacedisplay` to your manorc. Alt+P toggles the markers while editing. The [shortcut guide](doc/cheatsheet.html) covers both classic and modern bindings.
 
-To show tabs and spaces at startup, use `mano --whitespacedisplay` or add `set whitespacedisplay` to `~/.manorc`. Alt+P toggles the markers while editing. The [shortcut guide](doc/cheatsheet.html) covers both classic and modern bindings.
+### History files
+
+History is opt-in. Use `set historylog` (`-H`) to keep searches, replacements and commands in `search_history`. Use `set positionlog` (`-P`) to keep cursor positions and anchors for up to 200 files in `filepos_history`.
+
+Mano uses `~/.mano/` if that directory already exists. Otherwise it uses `$XDG_DATA_HOME/mano/` when `XDG_DATA_HOME` is set, or `~/.local/share/mano/` by default. Restricted mode skips both history files.
 
 ## Development and translations
-
-Mano is maintained independently. There is no automatic upstream source synchronization, release publishing to GNU infrastructure, or Translation Project download.
 
 Three checks run on branch and tag pushes, pull request updates and merge queue entries. Each also supports manual runs from [Actions](https://github.com/Sumon-Kayal/mano/actions).
 
@@ -239,7 +251,7 @@ Three checks run on branch and tag pushes, pull request updates and merge queue 
 - [Test Builder CI](.github/workflows/test-builder.yml) checks default GCC and tiny Clang builds on Linux. It calls [Mano Release](.github/workflows/mano-release.yml) in Windows-only test mode using the default runners. The test verifies both executables and saves an edited file in a Windows console. Test downloads include SHA-256 checksums and expire after 72 hours.
 - [Feature regression](.github/workflows/feature-regression.yml) exercises editing, restricted mode, syntax definitions, the cat background and localized prompts in a terminal. It also tests release selection and checksum verification without publishing anything.
 
-Afrikaans joins the 41 existing translation catalogs in Mano 9.4, bringing the total to 42 locales. Translation CI checks 623 editor and 25 Gnulib message IDs per locale for missing or stale entries and validates format strings. Untranslated entries are permitted; catalogue synchronization does not imply complete translation or native-language proofreading. Translations are maintained manually using MTL and reviewed locally. See [po/README](po/README) for the catalog workflow.
+[Translation validation](.github/workflows/translations.yml) runs for changes to `po/`, `src/` or the validation workflow itself, on any pull request or a push to `master`. It can also run manually. It checks all 42 catalogs against 623 editor and 25 Gnulib message IDs and validates format strings. Untranslated entries are allowed. See [po/README](po/README) for the local translation workflow.
 
 ## Project and bug reports
 
@@ -258,4 +270,3 @@ Mano derives from GNU nano, originally created by Chris Allegretta in 1999. The 
 The code is licensed under GPL-3.0-or-later, except for two functions inherited from BusyBox under a BSD license and any applicable third-party license notices. The documentation is also available under GFDL-1.2-or-later. See [COPYING](COPYING), [COPYING.DOC](COPYING.DOC), [AUTHORS](AUTHORS) and [THANKS](THANKS) for details.
 
 A copyright year range denotes every year in that interval.
-x
